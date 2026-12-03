@@ -6197,6 +6197,14 @@ export interface PayloadMcpApiKey {
      */
     uploadPhoto?: boolean | null;
     /**
+     * Add a file to a school's Documents: a brand font (WOFF, WOFF2, OTF, TTF) to use in School settings > brandFonts, or a PDF / office file to link to. Give `school` (id) and `title`, then EITHER `url` (a public https address) OR `data` (the file as base64, up to 3 MB) with `filename` (e.g. "DINPro-Bold.woff2"). `description` is optional. Returns the new document's id.
+     */
+    uploadDocument?: boolean | null;
+    /**
+     * Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, tour, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. Domains are added in the admin at launch. Banner 61 admins only.
+     */
+    createSchool?: boolean | null;
+    /**
      * Get a signed preview link for a school in Setup or Review: it shows that school's draft pages, without signing in, for 14 days. Give `school` (id). Share it only with that school's leaders.
      */
     previewLink?: boolean | null;
@@ -9831,6 +9839,8 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         updatePage?: T;
         editorLinks?: T;
         uploadPhoto?: T;
+        uploadDocument?: T;
+        createSchool?: T;
         previewLink?: T;
       };
   updatedAt?: T;

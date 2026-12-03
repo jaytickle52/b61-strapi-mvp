@@ -78,27 +78,43 @@ export function checkPhotoUrl(raw: string): URL {
   return url
 }
 
-function getOnce(url: URL, deadline: number): Promise<{ status: number; location?: string; type: string; body?: Buffer }> {
+/**
+ * Decides whether a response is a file we take: given its Content-Type and
+ * address, returns the type to save it as, or null to refuse it.
+ */
+export type Accept = (type: string, url: URL) => string | null
+
+/** Photos: the Content-Type must be one of the photo types. */
+const acceptPhoto: Accept = (type) => (TYPES[type] ? type : null)
+
+function getOnce(
+  url: URL,
+  deadline: number,
+  accept: Accept,
+  refuse: (type: string) => string,
+  acceptHeader: string,
+): Promise<{ status: number; location?: string; type: string; body?: Buffer }> {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { lookup: safeLookup, timeout: Math.max(1, deadline - Date.now()), headers: { accept: 'image/*', 'user-agent': 'Banner61-Schools/1.0' } }, (res) => {
+    const req = https.get(url, { lookup: safeLookup, timeout: Math.max(1, deadline - Date.now()), headers: { accept: acceptHeader, 'user-agent': 'Banner61-Schools/1.0' } }, (res) => {
       const status = res.statusCode ?? 0
-      const type = String(res.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
+      const header = String(res.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
       if (status >= 300 && status < 400) {
         res.resume()
-        return resolve({ status, location: res.headers.location, type })
+        return resolve({ status, location: res.headers.location, type: header })
       }
       if (status !== 200) {
         res.resume()
         return reject(new Error(`The address answered ${status}.`))
       }
-      if (!TYPES[type]) {
+      const type = accept(header, url)
+      if (!type) {
         res.resume()
-        return reject(new Error(`That isn’t a photo (${type || 'unknown type'}). JPEG, PNG, WebP, GIF or AVIF only.`))
+        return reject(new Error(refuse(header)))
       }
       const declared = Number(res.headers['content-length'] ?? 0)
       if (declared > MAX_BYTES) {
         res.destroy()
-        return reject(new Error('That photo is over 25 MB.'))
+        return reject(new Error('That file is over 25 MB.'))
       }
       const chunks: Buffer[] = []
       let size = 0
@@ -106,32 +122,46 @@ function getOnce(url: URL, deadline: number): Promise<{ status: number; location
         size += c.length
         if (size > MAX_BYTES) {
           res.destroy()
-          reject(new Error('That photo is over 25 MB.'))
+          reject(new Error('That file is over 25 MB.'))
         } else chunks.push(c)
       })
       res.on('end', () => resolve({ status, type, body: Buffer.concat(chunks) }))
       res.on('error', reject)
     })
-    req.on('timeout', () => req.destroy(new Error('The photo took too long to download.')))
+    req.on('timeout', () => req.destroy(new Error('The file took too long to download.')))
     req.on('error', (e: any) => reject(e?.code === 'EBLOCKED' ? new Error('That address isn’t public.') : e))
   })
 }
 
-/** Downloads a photo from a public https address, following up to 3 redirects. */
-export async function fetchPhoto(raw: string): Promise<{ data: Buffer; mimetype: string; name: string }> {
+/** Downloads a file from a public https address, following up to 3 redirects. */
+export async function fetchFile(
+  raw: string,
+  accept: Accept,
+  refuse: (type: string) => string,
+  acceptHeader = '*/*',
+): Promise<{ data: Buffer; mimetype: string; url: URL }> {
   let url = checkPhotoUrl(raw)
   const deadline = Date.now() + TIMEOUT_MS
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const r = await getOnce(url, deadline)
+    const r = await getOnce(url, deadline, accept, refuse, acceptHeader)
     if (r.location) {
       if (hop === MAX_REDIRECTS) throw new Error('Too many redirects.')
       url = checkPhotoUrl(new URL(r.location, url).toString())
       continue
     }
-    const base = decodeURIComponent(url.pathname.split('/').pop() || 'photo').replace(/\.[a-z0-9]+$/i, '').replace(/[^a-zA-Z0-9-_]+/g, '-').slice(0, 60) || 'photo'
-    return { data: r.body!, mimetype: r.type, name: `${base}.${TYPES[r.type]}` }
+    return { data: r.body!, mimetype: r.type, url }
   }
   throw new Error('Too many redirects.')
+}
+
+/** A safe file name (without extension) from the last part of an address. */
+export const baseName = (url: URL, fallback: string) =>
+  decodeURIComponent(url.pathname.split('/').pop() || fallback).replace(/\.[a-z0-9]+$/i, '').replace(/[^a-zA-Z0-9-_]+/g, '-').slice(0, 60) || fallback
+
+/** Downloads a photo from a public https address, following up to 3 redirects. */
+export async function fetchPhoto(raw: string): Promise<{ data: Buffer; mimetype: string; name: string }> {
+  const file = await fetchFile(raw, acceptPhoto, (type) => `That isn’t a photo (${type || 'unknown type'}). JPEG, PNG, WebP, GIF or AVIF only.`, 'image/*')
+  return { data: file.data, mimetype: file.mimetype, name: `${baseName(file.url, 'photo')}.${TYPES[file.mimetype]}` }
 }
 
 export const uploadPhoto = {
