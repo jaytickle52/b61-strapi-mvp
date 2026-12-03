@@ -68,7 +68,7 @@ const allOn = {
   pages: { find: true },
   news: { find: true, create: true, update: true },
   media: { find: true, update: true },
-  'payload-mcp-tool': { pageSections: true, createPage: true, updatePage: true, editorLinks: true, uploadPhoto: true, previewLink: true },
+  'payload-mcp-tool': { pageSections: true, createPage: true, updatePage: true, editorLinks: true, uploadPhoto: true, uploadDocument: true, createSchool: true, previewLink: true },
 }
 const made = await api('/api/payload-mcp-api-keys', {
   token,
@@ -157,6 +157,50 @@ if (photoId) {
   ok(String(m.json?.school) === String(school.id) && m.json?.alt === 'Two students with backpacks', 'the photo is in that school\u2019s library with its alt text')
 }
 
+// uploadDocument: fonts and PDFs into Documents, from a public address or as base64.
+const fontB64 = Buffer.concat([Buffer.from('wOF2', 'latin1'), Buffer.alloc(60, 1)]).toString('base64')
+const font = await call(KEY, 'uploadDocument', { school: school.id, title: 'Test font', data: fontB64, filename: 'Test-Bold.woff2' })
+const fontId = font.match(/id (\d+)/)?.[1]
+ok(Boolean(fontId) && /brandFonts/.test(font), `uploadDocument adds a font from base64 (${font.slice(0, 80)})`)
+if (fontId) {
+  const d = await api(`/api/documents/${fontId}?depth=0`, { token })
+  ok(String(d.json?.school) === String(school.id) && /\.woff2$/.test(d.json?.filename ?? ''), 'the font is in that school’s Documents')
+}
+ok(/isn’t a WOFF2 font/.test(await call(KEY, 'uploadDocument', { school: school.id, title: 'Fake', data: Buffer.from('not a font at all').toString('base64'), filename: 'fake.woff2' })), 'uploadDocument refuses a file that isn’t really a font')
+ok(/isn’t a TTF font/.test(await call(KEY, 'uploadDocument', { school: school.id, title: 'Tiny', data: 'AAA=', filename: 'tiny.ttf' })), 'uploadDocument refuses a tiny fake font cleanly')
+ok(/filename/.test(await call(KEY, 'uploadDocument', { school: school.id, title: 'Script', data: Buffer.from('alert(1)').toString('base64'), filename: 'x.js' })), 'uploadDocument refuses kinds Documents doesn’t take')
+ok(/either/.test(await call(KEY, 'uploadDocument', { school: school.id, title: 'Nothing' })), 'uploadDocument needs a url or data')
+ok(/over 3 MB/.test(await call(KEY, 'uploadDocument', { school: school.id, title: 'Big', data: 'A'.repeat(4_300_000), filename: 'big.pdf' })), 'uploadDocument refuses base64 over 3 MB')
+for (const [url, why] of [
+  ['https://127.0.0.1/a.pdf', 'a loopback address'],
+  ['https://169.254.169.254/latest/meta-data', 'the cloud metadata address'],
+  ['http://example.com/a.pdf', 'plain http'],
+]) ok(/Couldn't add the document/.test(await call(KEY, 'uploadDocument', { school: school.id, title: 'T', url })), `uploadDocument refuses ${why}`)
+const notDoc = await call(KEY, 'uploadDocument', { school: school.id, title: 'T', url: 'https://raw.githubusercontent.com/jaytickle52/b61-strapi-mvp/main/payload/demo-photos/backpack-friends.jpg' })
+ok(/isn’t a file Documents takes/.test(notDoc), `uploadDocument refuses a photo by address (${notDoc.slice(0, 80)})`)
+
+// createSchool: a new site with its settings, standard forms and published pages.
+// One fixed test site, made once and reused, so repeated runs don't pile up sites (nothing can be deleted over MCP).
+const TEST_SLUG = 'mcp-test-academy'
+const existing = (await api(`/api/schools?where[slug][equals]=${TEST_SLUG}&depth=0`, { token })).json?.docs?.[0]
+let testSchoolId = existing?.id
+if (!existing) {
+  const made2 = await call(KEY, 'createSchool', { name: 'MCP Test Academy' })
+  testSchoolId = made2.match(/id (\d+), slug/)?.[1]
+  ok(Boolean(testSchoolId) && made2.includes(`slug ${TEST_SLUG}`), `createSchool adds a site, slug made from the name (${made2.slice(0, 90)})`)
+}
+if (testSchoolId) {
+  const st = await api(`/api/school-settings?where[school][equals]=${testSchoolId}&depth=0`, { token })
+  ok(st.json?.docs?.length === 1, 'the new site has its School settings')
+  const pg = await api(`/api/pages?where[school][equals]=${testSchoolId}&where[slug][equals]=inquire&depth=0`, { token })
+  ok(pg.json?.docs?.[0]?._status === 'published', 'its standard Inquire page is published, not left as a draft')
+}
+ok(/is taken by/.test(await call(KEY, 'createSchool', { name: 'Anything', slug: TEST_SLUG })), 'createSchool won\u2019t reuse a slug')
+const twinName = await call(KEY, 'createSchool', { name: 'MCP Test Academy' })
+ok(/is taken by|already a site/.test(twinName) && /slug/.test(twinName), 'createSchool won\u2019t add the same site twice, and says how to add a namesake')
+ok(/won.t work as a slug/.test(await call(KEY, 'createSchool', { name: 'Another', slug: 'Bad Slug!' })), 'createSchool checks the slug')
+ok(/won.t work as a slug/.test(await call(KEY, 'createSchool', { name: '!!!' })), 'createSchool refuses a name with no letters or numbers')
+
 // previewLink: only for a school in Setup or Review
 ok(/isn't in Setup or Review/.test(await call(KEY, 'previewLink', { school: school.id })), 'previewLink refuses a school that isn\u2019t in setup')
 await api(`/api/schools/${school.id}`, { token, method: 'PATCH', body: { setupStage: 'setup' } })
@@ -186,6 +230,7 @@ const refused = await api('/api/payload-mcp-api-keys', {
 ok(refused.status === 403, `an editor can't make a key (${refused.status})`)
 
 // Put things back so later checks see the demo as it was.
+if (fontId) await api(`/api/documents/${fontId}`, { token, method: 'DELETE' })
 await api(`/api/payload-mcp-api-keys/${made.json?.doc?.id}`, { token, method: 'DELETE' })
 ok((await mcp('tools/list', {}, { key: KEY })).status === 401, 'a deleted key stops working')
 

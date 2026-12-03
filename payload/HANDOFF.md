@@ -222,7 +222,8 @@ additive migration (`*_canterbury_patterns`); demo page `/more-layout-ideas`.
 ## MCP connector (PR #37)
 
 Claude (or any MCP client) reads and edits school content at `/api/mcp`, like Respira for the
-WordPress sites. Code in `src/mcp/` (`config.ts`, `pages.ts`), checks in `scripts/mcp.mjs` (CI).
+WordPress sites. Code in `src/mcp/` (`config.ts`, `pages.ts`), checks in `scripts/mcp.mjs` (CI). Tools: `pageSections`, `createPage`, `updatePage`, `editorLinks`,
+`uploadPhoto`, `uploadDocument`, `createSchool`, `previewLink`.
 - **Keys:** Banner 61 > MCP keys, Banner 61 admins only; a key acts as the admin who made it
   (normal access rules + school scoping apply). Every switch on a new key starts off; turn on
   what the key may do. Delete a key to switch it off.
@@ -234,6 +235,17 @@ WordPress sites. Code in `src/mcp/` (`config.ts`, `pages.ts`), checks in `script
   The server fetches it, so only public addresses are allowed: every connection (redirects too) is
   checked at connect time against private, loopback and link-local ranges; max 3 redirects, 25 MB,
   30 s; JPEG, PNG, WebP, GIF or AVIF only. Then the normal Media rules apply.
+- **Documents (`uploadDocument`, `src/mcp/documents.ts`):** adds a brand font (WOFF2, WOFF, OTF, TTF), PDF
+  or office file to a school's Documents, from a public https address (same checks as `uploadPhoto`, via the
+  shared `fetchFile` in `photos.ts`; a generic Content-Type is accepted when the address's extension is
+  one Documents takes) or as base64 in the call (up to 3 MB, under Vercel's 4.5 MB request limit). Font
+  and PDF files must start with the right bytes. Fonts then go in School settings > `brandFonts` (send it as
+  a JSON array, not a string; the connector refuses a string).
+- **New sites (`createSchool`, `src/mcp/schools.ts`):** Banner 61 admins' keys only. Name plus optional slug;
+  refuses a duplicate name or slug. Created with the Local API *without* the MCP `req`, so the school starter
+  (`src/school/starter.ts`) publishes the standard pages instead of `draftsOnlyOverMcp` forcing them to
+  drafts. Like a school added in the admin, its School settings start as a draft. Domains and the Schoolbox
+  stage stay admin-only.
 - **Preview links (`previewLink`, `src/mcp/preview.ts`):** the signed setup preview link for a school
   in Setup or Review (Banner 61 admins' keys only), so Claude can hand it over after a build.
 - **Pages:** the generated page create/update tools were ~170 KB each, so pages use custom
