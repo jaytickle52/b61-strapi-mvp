@@ -70,10 +70,10 @@ jobs:
         working-directory: .
         run: echo "stamp=$(date -u +%Y-%m-%d-%H%M)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.secrets.outputs.ready == 'true'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.secrets.outputs.ready == 'true'
         with:
           node-version: 22
@@ -129,7 +129,7 @@ jobs:
         working-directory: .
         run: echo "days=$([ "$(date -u +%u)" = 7 ] && echo 90 || echo 30)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.secrets.outputs.ready == 'true'
         with:
           name: b61-backup-${{ steps.stamp.outputs.stamp }}
@@ -159,9 +159,9 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/b61
       FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full_check || (github.event_name == 'schedule' && 'weekly') || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: b61-backup-${{ needs.backup.outputs.stamp }}
           path: /tmp/in
@@ -199,7 +199,7 @@ jobs:
         run: |
           if [ "$FULL" = "true" ] || { [ "$FULL" = "weekly" ] && [ "$(date -u +%u)" = 7 ]; }; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.full.outputs.run == 'true'
         with:
           node-version: 22
