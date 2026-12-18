@@ -55,3 +55,17 @@
 @media (max-width: 640px) {
   .b61-split__region--cols3 .b61-split__grid { --b61-split-cols: 2; }
 }
+
+/* Photo shape: Screen (design fidelity, Dec 2026): the photo in a browser window
+   (styles/screen.css). Room around it so a tilted window isn't clipped. */
+.b61-split__media--screen { padding: 20px; }
+.b61-split__screen { margin: 0; }
+.b61-split__screen .b61-screen { height: var(--b61-split-screen-height, 400px); }
+/* Text column height: Match the image: the window fills the row's height. */
+.b61-split__inner--hfill .b61-split__media--screen,
+.b61-split__inner--hfill .b61-split__screen { height: 100%; }
+.b61-split__inner--hfill .b61-split__screen .b61-screen { height: 100%; min-height: 320px; }
+@media (max-width: 767px) {
+  .b61-split__media--screen { padding: 0; }
+  .b61-split__screen .b61-screen { height: auto; aspect-ratio: 4 / 3; }
+}

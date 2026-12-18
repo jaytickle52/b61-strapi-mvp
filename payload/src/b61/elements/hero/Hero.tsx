@@ -8,6 +8,7 @@ import { resolveHeadingLevel } from '../../kit/groups'
 import { bunnyBackground } from '../../kit/video'
 import { headingText } from '../../kit/heading'
 import { anchorAttr } from '../../kit/render/anchor'
+import { ScreenFrame } from '../../kit/render/ScreenFrame'
 
 export type HeroBlock = Extract<NonNullable<Page['sections']>[number], { blockType: 'b61Hero' }>
 
@@ -17,9 +18,10 @@ export type HeroBlock = Extract<NonNullable<Page['sections']>[number], { blockTy
  * plugin's own stylesheet (hero.css, copied unchanged) styles it.
  */
 export default function B61Hero({ block, index = 0 }: { block: HeroBlock; index?: number }) {
-  // Four kinds. Split screen and Big headline are Payload-only layouts (L2) and
-  // render on the band structure: a coloured surface carrying the text.
-  const kind = block.layoutMode === 'band' || block.layoutMode === 'split' || block.layoutMode === 'type' ? block.layoutMode : 'cover'
+  // Five kinds. Split screen, Big headline and Product stage are Payload-only layouts (L2)
+  // and render on the band structure: a coloured surface carrying the text.
+  const lm = block.layoutMode as string | null | undefined
+  const kind = lm === 'band' || lm === 'split' || lm === 'type' || lm === 'stage' ? lm : 'cover'
   const mode = kind === 'cover' ? 'cover' : 'band'
   const side = block.splitSide === 'left' ? 'left' : 'right'
   const bgtype = block.backgroundType ?? 'image'
@@ -52,11 +54,17 @@ export default function B61Hero({ block, index = 0 }: { block: HeroBlock; index?
   // Big headline's showcase picture: framed under the words (design fidelity, Nov 2026).
   const showcase = kind === 'type' ? imgProps((block as any).showcase, '(max-width: 1200px) 100vw, 1120px') : null
 
+  // Product stage: up to three screenshots in window frames, fanned beside the words.
+  const screens = kind === 'stage' ? (((block as any).screens ?? []) as any[]).filter((s) => asMedia(s?.image)?.url).slice(0, 3) : []
+  const stageStill = Boolean((block as any).stageStill)
+
   const hasMotion = (bgtype === 'video' && (bunny || video?.url)) || (bgtype === 'slideshow' && slides.length > 0)
   const hasMedia =
     kind === 'type'
       ? false
-      : kind === 'split'
+      : kind === 'stage'
+        ? screens.length > 0
+        : kind === 'split'
         ? Boolean(bgImage)
         : mode === 'band'
       ? collage.length > 0
@@ -76,9 +84,10 @@ export default function B61Hero({ block, index = 0 }: { block: HeroBlock; index?
     kind === 'split' && `b61-hero--split b61-hero--split-${side}`,
     kind === 'type' && `b61-hero--type b61-hero--type-${block.bandSize === 'compact' ? 'compact' : 'standard'}`,
     showcase && 'b61-hero--showcase',
+    kind === 'stage' && `b61-hero--stage b61-hero--stage-${block.bandSize === 'compact' ? 'compact' : 'standard'}`,
     // Split's surface is painted on the root, behind both halves.
     kind === 'split' && `b61-hero__band--${surface}`,
-    hasMedia && mode === 'band' && `b61-hero--band-${block.bandSize === 'compact' ? 'compact' : 'standard'}`,
+    hasMedia && mode === 'band' && kind !== 'stage' && `b61-hero--band-${block.bandSize === 'compact' ? 'compact' : 'standard'}`,
     hasMedia && mode === 'cover' && `b61-hero--h-${block.height ?? 'tall'}`,
     `b61-hero--ta-${talign}`,
     block.eyebrowRule && block.eyebrowRule !== 'site' && `b61-hero--rule-${block.eyebrowRule}`,
@@ -233,6 +242,11 @@ export default function B61Hero({ block, index = 0 }: { block: HeroBlock; index?
           <div className={`b61-hero__grid b61-hero__grid--split b61-hero__grid--split-${side}`}>
             <div className="b61-hero__text">{text}</div>
           </div>
+        ) : kind === 'stage' ? (
+          <div className={`b61-hero__grid b61-hero__grid--stage${screens.length === 0 ? ' b61-hero__grid--text-only' : ''}`}>
+            <div className="b61-hero__text">{text}</div>
+            {screens.length > 0 && <Stage screens={screens} still={stageStill} id={`b61-hero-${block.id ?? index}-stage`} isFirst={isFirst} ri={ri} />}
+          </div>
         ) : mode === 'band' ? (
           <div className={`b61-hero__grid${collage.length === 0 ? ' b61-hero__grid--text-only' : ''}`}>
             <div className="b61-hero__text">{text}</div>
@@ -268,5 +282,61 @@ export default function B61Hero({ block, index = 0 }: { block: HeroBlock; index?
       <span className="b61-hero__edge" aria-hidden="true" />
       <HeroBehavior />
     </Root>
+  )
+}
+
+/*
+ * Product stage (design fidelity, Dec 2026). Server-rendered in its resting state: the
+ * first screen in front, the others stepped back behind it. HeroBehavior turns them and
+ * shows the switcher; without script the first screen simply stays in front.
+ */
+function Stage({ screens, still, id, isFirst, ri }: { screens: any[]; still: boolean; id: string; isFirst: boolean; ri: ReturnType<typeof revealAttr> }) {
+  const multi = screens.length > 1
+  const tabId = (i: number) => `${id}-tab-${i}`
+  return (
+    <div className={`b61-stage b61-stage--n${screens.length}`} data-b61-stage={still ? 'still' : 'turn'} {...ri}>
+      <div className="b61-stage__panel" id={`${id}-panel`} {...(multi ? { role: 'tabpanel', 'aria-labelledby': tabId(0) } : {})}>
+        <div className="b61-stage__floater">
+          {screens.map((s, i) => {
+            const media = asMedia(s.image)!
+            return (
+              <ScreenFrame key={s.id ?? i} className="b61-stage__screen" pos={i} title={s.title} tag={s.tag} hidden={i > 0}>
+                <img
+                  {...imgProps(s.image, '(max-width: 900px) 100vw, 680px')!}
+                  alt={media.alt ?? ''}
+                  {...(i === 0 && isFirst ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
+                />
+              </ScreenFrame>
+            )
+          })}
+        </div>
+      </div>
+      {multi && (
+        <div className="b61-stage__controls">
+        {!still && (
+          <button type="button" className="b61-stage__pause" aria-pressed="false" aria-label="Pause the screens" hidden>
+            <span className="b61-stage__pause-icon" aria-hidden="true" />
+          </button>
+        )}
+        <div className="b61-stage__switch" role="tablist" aria-label="Choose a view" hidden>
+          {screens.map((s, i) => (
+            <button
+              key={s.id ?? i}
+              type="button"
+              role="tab"
+              id={tabId(i)}
+              className="b61-stage__tab"
+              aria-selected={i === 0 ? 'true' : 'false'}
+              aria-controls={`${id}-panel`}
+              tabIndex={i === 0 ? 0 : -1}
+              data-b61-stage-tab={i}
+            >
+              {s.label || `View ${i + 1}`}
+            </button>
+          ))}
+        </div>
+        </div>
+      )}
+    </div>
   )
 }

@@ -2,7 +2,7 @@ import { defineElement, panel } from '../../kit/element'
 import { bunnyBackgroundField } from '../../kit/video'
 import { splitWords } from './words'
 import { emphasizedPhrase, headingText } from '../../kit/heading'
-import { dropdown, link, segmented, step, unit, type WhenRule } from '../../kit/controls'
+import { dropdown, link, segmented, step, toggle, unit, type WhenRule } from '../../kit/controls'
 import type { NumberField } from 'payload'
 import {
   buttonsPanel,
@@ -44,8 +44,9 @@ function validateChangingWords(value: unknown, { siblingData }: any): true | str
 const cover: WhenRule = { field: 'layoutMode', in: ['cover'] }
 const band: WhenRule = { field: 'layoutMode', in: ['band'] }
 const split: WhenRule = { field: 'layoutMode', in: ['split'] }
-// Split, Big headline and Band sit on a coloured surface; Cover on a photo.
-const onSurface: WhenRule = { field: 'layoutMode', in: ['band', 'split', 'type'] }
+const stage: WhenRule = { field: 'layoutMode', in: ['stage'] }
+// Split, Big headline, Product stage and Band sit on a coloured surface; Cover on a photo.
+const onSurface: WhenRule = { field: 'layoutMode', in: ['band', 'split', 'type', 'stage'] }
 const isCover = (s: any) => (s?.layoutMode ?? 'cover') === 'cover'
 const coverBg = (t: string) => (_: unknown, s: any) => isCover(s) && (s?.backgroundType ?? 'image') === t
 
@@ -54,7 +55,7 @@ export const B61Hero = defineElement({
   name: 'Hero',
   plural: 'Heroes',
   open: 'Heading',
-  mode: { field: 'layoutMode', labels: { cover: 'Cover', band: 'Band', split: 'Split', type: 'Big headline' } },
+  mode: { field: 'layoutMode', labels: { cover: 'Cover', band: 'Band', split: 'Split', type: 'Big headline', stage: 'Product stage' } },
 
   content: [
     // A dropdown: four two-word choices crowd a row of buttons (EDITING-STANDARD.md section 4).
@@ -66,6 +67,7 @@ export const B61Hero = defineElement({
         ['band', 'Band with collage'],
         ['split', 'Split screen'],
         ['type', 'Big headline'],
+        ['stage', 'Product stage'],
       ],
       { default: 'cover' },
     ),
@@ -178,6 +180,41 @@ export const B61Hero = defineElement({
       { when: [cover, split] },
     ),
 
+    // Product stage (design fidelity, Dec 2026): up to three screenshots, each in a
+    // browser-window frame, fanned in 3D beside the words. A switcher under them picks one.
+    list(
+      'screens',
+      'Screens',
+      'Screen',
+      [
+        { name: 'image', label: 'Screenshot', type: 'upload', relationTo: 'media', filterOptions: onlyImages, required: true },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'label',
+              label: 'Switcher label',
+              type: 'text',
+              admin: { width: '50%', placeholder: 'e.g. Websites', description: 'Needed when there is more than one screen.' },
+            },
+            { name: 'title', label: 'Window title', type: 'text', admin: { width: '50%', placeholder: 'e.g. yourschool.org', description: 'Shown in the window bar.' } },
+          ],
+        },
+        { name: 'tag', label: 'Tag', type: 'text', admin: { placeholder: 'e.g. Sample', description: 'Optional: a small label at the right of the window bar.' } },
+      ],
+      {
+        maxRows: 3,
+        // A switcher button needs words; a single screen has no switcher.
+        validate: (rows: unknown) => {
+          const list = Array.isArray(rows) ? rows : []
+          if (list.length > 3) return 'Up to 3 screens.'
+          if (list.length > 1 && list.some((r: any) => !String(r?.label ?? '').trim())) return 'Give each screen a short Switcher label.'
+          return true
+        },
+        admin: { condition: (_, s) => s?.layoutMode === 'stage', description: '1 to 3 screenshots beside the words. The first shows first.' },
+      },
+    ),
+
     list('collage', 'Collage', 'Photo', [{ name: 'image', type: 'upload', relationTo: 'media', filterOptions: onlyImages, required: true }], {
       maxRows: 3,
       admin: { condition: (_, s) => s?.layoutMode === 'band', description: '1 to 3 photos beside the text.' },
@@ -257,6 +294,17 @@ export const B61Hero = defineElement({
         { default: 'primary', when: [onSurface, { field: 'overlay', in: ['wash'] }] },
       ),
     ],
-    accents: [eyebrowRuleField(), entranceField()],
+    accents: [
+      eyebrowRuleField(),
+      entranceField(),
+      // Off by default, so the stage turns; nothing moves under reduced motion either way.
+      {
+        ...toggle('stageStill', 'Keep the screens still', { when: stage }),
+        admin: {
+          ...toggle('stageStill', 'Keep the screens still', { when: stage }).admin,
+          description: 'By default the screens take turns every 5 seconds until a visitor picks one, and float gently.',
+        },
+      },
+    ],
   },
 })
