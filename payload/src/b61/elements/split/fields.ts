@@ -5,6 +5,7 @@ import {
   buttonsPanel,
   entranceField,
   eyebrowRuleField,
+  dotsField,
   frameColorField,
   headingAlignField,
   headingFields,
@@ -185,6 +186,7 @@ export const B61Split = defineElement({
     accents: [
       eyebrowRuleField(),
       entranceField(),
+      dotsField(),
       {
         ...toggle('screenTilt', 'Tilt the screen toward the words', { when: [{ all: [isPhoto, { field: 'imageShape', in: ['screen'] }] }] }),
         admin: {

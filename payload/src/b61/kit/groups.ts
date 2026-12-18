@@ -293,7 +293,7 @@ export function eyebrowRuleField(): Field {
   )
 }
 
-export function entranceField(): Field {
+export function entranceField(o: { when?: When } = {}): Field {
   return segmented(
     'entrance',
     'Entrance animation',
@@ -301,7 +301,7 @@ export function entranceField(): Field {
       ['on', 'On'],
       ['off', 'Off'],
     ],
-    { default: 'on' },
+    { default: 'on', when: o.when },
   )
 }
 
@@ -325,3 +325,17 @@ export function bandHeadFields(o: { levels?: ('h1' | 'h2' | 'h3' | 'h4')[]; intr
     after: o.intro ? [{ name: 'intro', label: 'Intro', type: 'richText', editor: simpleEditor() } as Field] : [subheadsField()],
   })
 }
+
+/**
+ * Accents > Dot texture (design fidelity, Dec 2026): a quiet 22px dot grid behind the
+ * band's content, in its own text colour. It fades downward on light bands and pools
+ * toward the top right on Dark and Accent ones. Render with `dotsClass()`.
+ */
+export function dotsField(o: { when?: When } = {}): Field {
+  return {
+    ...toggle('dots', 'Dot texture', { when: o.when }),
+    admin: { description: 'A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.' },
+  } as Field
+}
+export const dotsClass = (on: unknown, surface: string | null | undefined) =>
+  on ? `b61-dots b61-dots--${surface === 'dark' || surface === 'accent' ? 'pool' : 'fade'}` : null

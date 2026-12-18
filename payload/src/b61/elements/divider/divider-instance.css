@@ -1,3 +1,22 @@
 /* Divider per-instance width (css.twig): width step overrides the fixed length. */
 .b61-rule--wstep .b61-rule__line,
 .b61-rule--wstep .b61-rule__ornament { width: var(--b61-div-len); max-width: 100%; }
+
+/* Show: A swoop (design fidelity, Dec 2026). Full width, no gap: the box takes the band
+   above's colour and the curve fills with the band below's, so no stray strip shows. */
+.b61-swoop { display: block; width: 100%; line-height: 0; margin: 0; background: var(--b61-swoop-from); color: var(--b61-swoop-into); }
+.b61-swoop svg { display: block; width: 100%; height: var(--b61-swoop-h, 72px); }
+.b61-swoop--short { --b61-swoop-h: clamp(32px, 4vw, 56px); }
+.b61-swoop--medium { --b61-swoop-h: clamp(40px, 5vw, 72px); }
+.b61-swoop--tall { --b61-swoop-h: clamp(48px, 6.6vw, 96px); }
+.b61-swoop--from-page { --b61-swoop-from: var(--b61-page, var(--paper, #fff)); }
+.b61-swoop--from-white { --b61-swoop-from: var(--b61-surface); }
+.b61-swoop--from-soft { --b61-swoop-from: var(--b61-surface-soft); }
+.b61-swoop--from-dark { --b61-swoop-from: var(--b61-surface-dark); }
+.b61-swoop--from-accent { --b61-swoop-from: var(--b61-surface-accent); }
+.b61-swoop--into-page { --b61-swoop-into: var(--b61-page, var(--paper, #fff)); }
+.b61-swoop--into-white { --b61-swoop-into: var(--b61-surface); }
+.b61-swoop--into-soft { --b61-swoop-into: var(--b61-surface-soft); }
+.b61-swoop--into-dark { --b61-swoop-into: var(--b61-surface-dark); }
+.b61-swoop--into-accent { --b61-swoop-into: var(--b61-surface-accent); }
+.b61-swoop--into-footer { --b61-swoop-into: var(--b61-footer-bg, var(--b61-surface-dark)); }

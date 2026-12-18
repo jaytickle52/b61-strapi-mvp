@@ -1,6 +1,6 @@
 import { defineElement, panel } from '../../kit/element'
 import { dropdown, segmented, step, toggle, unit, type WhenRule } from '../../kit/controls'
-import { entranceField, paddingFields, photo } from '../../kit/groups'
+import { dotsField, entranceField, paddingFields, photo } from '../../kit/groups'
 import { innerField } from '../../inner'
 
 /*
@@ -66,7 +66,7 @@ export const B61Section = defineElement({
       ],
     },
     color: [segmented('surface', 'Surface', [['none', 'None'], ['plain', 'White'], ['soft', 'Light wash'], ['dark', 'Dark'], ['accent', 'Accent']], { default: 'none' })],
-    accents: [entranceField()],
+    accents: [entranceField(), dotsField({ when: { all: [{ field: 'image', in: [null] }, { field: 'patternOn', in: [false, null] }] } })],
     advanced: [
       toggle('duotone', 'Duotone photo', { when: hasPhoto }),
     ],

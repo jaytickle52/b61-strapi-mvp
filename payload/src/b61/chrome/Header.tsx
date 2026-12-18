@@ -23,9 +23,19 @@ function A({ l, className, onClick, current }: { l: NavLink; className?: string;
   const isCurrent = l.href && current && (l.href === current || (l.href !== '/' && current.startsWith(l.href + '/')))
   if (!l.href) return <span className={className}>{l.label}</span>
   return (
-    <Link href={l.href} className={className} onClick={onClick} aria-current={isCurrent ? 'page' : undefined} {...props}>
-      {l.label}
-      {l.description && <span className="b61-hdr__desc">{l.description}</span>}
+    <Link href={l.href} className={[className, l.icon && 'b61-hdr__link--icon'].filter(Boolean).join(' ')} onClick={onClick} aria-current={isCurrent ? 'page' : undefined} {...props}>
+      {l.icon && <img className="b61-hdr__icon" {...l.icon} alt="" loading="lazy" />}
+      {l.icon ? (
+        <span className="b61-hdr__words">
+          {l.label}
+          {l.description && <span className="b61-hdr__desc">{l.description}</span>}
+        </span>
+      ) : (
+        <>
+          {l.label}
+          {l.description && <span className="b61-hdr__desc">{l.description}</span>}
+        </>
+      )}
     </Link>
   )
 }
@@ -237,7 +247,7 @@ export default function Header({ brand, items, utility, button }: { brand: Brand
                           <ul>
                             {c.links.map((l, k) => (
                               <li key={k}>
-                                <A l={{ ...l, description: null }} className="b61-hdr__mlink" current={pathname} onClick={closeMobile} />
+                                <A l={{ ...l, description: null, icon: null }} className="b61-hdr__mlink" current={pathname} onClick={closeMobile} />
                               </li>
                             ))}
                           </ul>
@@ -266,7 +276,20 @@ export default function Header({ brand, items, utility, button }: { brand: Brand
 }
 
 function Feature({ f }: { f: NonNullable<Extract<NavItem, { kind: 'mega' }>['feature']> }) {
-  const body = (
+  const dark = f.style === 'dark'
+  const body = dark ? (
+    <>
+      {f.eyebrow && <span className="b61-hdr__feat-eyebrow">{f.eyebrow}</span>}
+      {f.title && <span className="b61-hdr__feat-title">{f.title}</span>}
+      {f.text && <span className="b61-hdr__feat-text">{f.text}</span>}
+      {f.buttonLabel && f.href && (
+        <span className="b61-hdr__feat-btn">
+          {f.buttonLabel}
+          <span aria-hidden="true"> &rarr;</span>
+        </span>
+      )}
+    </>
+  ) : (
     <>
       {f.img && (
         <span className="b61-hdr__feat-media">
@@ -282,11 +305,12 @@ function Feature({ f }: { f: NonNullable<Extract<NavItem, { kind: 'mega' }>['fea
       {f.text && <span className="b61-hdr__feat-text">{f.text}</span>}
     </>
   )
+  const cls = `b61-hdr__feat${dark ? ' b61-hdr__feat--dark' : ''}`
   return f.href ? (
-    <Link href={f.href} className="b61-hdr__feat" {...(f.newTab ? { target: '_blank', rel: 'noopener' } : {})}>
+    <Link href={f.href} className={cls} {...(f.newTab ? { target: '_blank', rel: 'noopener' } : {})}>
       {body}
     </Link>
   ) : (
-    <div className="b61-hdr__feat">{body}</div>
+    <div className={cls}>{body}</div>
   )
 }

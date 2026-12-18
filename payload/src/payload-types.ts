@@ -471,6 +471,10 @@ export interface Page {
             eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
             entrance?: ('on' | 'off') | null;
             /**
+             * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+             */
+            dots?: boolean | null;
+            /**
              * Turned slightly in 3D; it straightens when a visitor points at it.
              */
             screenTilt?: boolean | null;
@@ -1302,6 +1306,10 @@ export interface Page {
                             eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                             entrance?: ('on' | 'off') | null;
                             /**
+                             * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+                             */
+                            dots?: boolean | null;
+                            /**
                              * Turned slightly in 3D; it straightens when a visitor points at it.
                              */
                             screenTilt?: boolean | null;
@@ -1809,6 +1817,10 @@ export interface Page {
                             eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                             entrance?: ('on' | 'off') | null;
                             /**
+                             * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+                             */
+                            dots?: boolean | null;
+                            /**
                              * Turned slightly in 3D; it straightens when a visitor points at it.
                              */
                             screenTilt?: boolean | null;
@@ -2148,6 +2160,10 @@ export interface Page {
                       frameColor?: ('primary' | 'secondary' | 'accent') | null;
                       eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                       entrance?: ('on' | 'off') | null;
+                      /**
+                       * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+                       */
+                      dots?: boolean | null;
                       /**
                        * Turned slightly in 3D; it straightens when a visitor points at it.
                        */
@@ -2798,6 +2814,10 @@ export interface Page {
                       eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                       entrance?: ('on' | 'off') | null;
                       /**
+                       * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+                       */
+                      dots?: boolean | null;
+                      /**
                        * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
                        */
                       anchor?: string | null;
@@ -2895,14 +2915,18 @@ export interface Page {
                       blockType: 'b61ButtonBar';
                     }
                   | {
-                      lineStyle?: ('rule' | 'ornament') | null;
+                      lineStyle?: ('rule' | 'ornament' | 'swoop') | null;
                       /**
                        * To set the focal point, click the pencil on the photo, then Edit image.
                        */
                       ornament?: (number | null) | Media;
+                      swoopShape?: ('gentle' | 'rolling') | null;
+                      swoopHeight?: ('short' | 'medium' | 'tall') | null;
                       alignment?: ('left' | 'center' | 'right') | null;
                       widthStep?: number | null;
                       weight?: ('hairline' | 'regular' | 'heavy') | null;
+                      swoopFrom?: ('page' | 'white' | 'soft' | 'dark' | 'accent') | null;
+                      swoopInto?: ('page' | 'white' | 'soft' | 'dark' | 'accent' | 'footer') | null;
                       lineColor?: ('accent' | 'ink' | 'muted') | null;
                       entrance?: ('on' | 'off') | null;
                       /**
@@ -3272,6 +3296,10 @@ export interface Page {
                       eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                       entrance?: ('on' | 'off') | null;
                       /**
+                       * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+                       */
+                      dots?: boolean | null;
+                      /**
                        * Turned slightly in 3D; it straightens when a visitor points at it.
                        */
                       screenTilt?: boolean | null;
@@ -3921,6 +3949,10 @@ export interface Page {
                       eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                       entrance?: ('on' | 'off') | null;
                       /**
+                       * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+                       */
+                      dots?: boolean | null;
+                      /**
                        * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
                        */
                       anchor?: string | null;
@@ -4018,14 +4050,18 @@ export interface Page {
                       blockType: 'b61ButtonBar';
                     }
                   | {
-                      lineStyle?: ('rule' | 'ornament') | null;
+                      lineStyle?: ('rule' | 'ornament' | 'swoop') | null;
                       /**
                        * To set the focal point, click the pencil on the photo, then Edit image.
                        */
                       ornament?: (number | null) | Media;
+                      swoopShape?: ('gentle' | 'rolling') | null;
+                      swoopHeight?: ('short' | 'medium' | 'tall') | null;
                       alignment?: ('left' | 'center' | 'right') | null;
                       widthStep?: number | null;
                       weight?: ('hairline' | 'regular' | 'heavy') | null;
+                      swoopFrom?: ('page' | 'white' | 'soft' | 'dark' | 'accent') | null;
+                      swoopInto?: ('page' | 'white' | 'soft' | 'dark' | 'accent' | 'footer') | null;
                       lineColor?: ('accent' | 'ink' | 'muted') | null;
                       entrance?: ('on' | 'off') | null;
                       /**
@@ -4138,6 +4174,10 @@ export interface Page {
             surface?: ('none' | 'plain' | 'soft' | 'dark' | 'accent') | null;
             entrance?: ('on' | 'off') | null;
             /**
+             * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+             */
+            dots?: boolean | null;
+            /**
              * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
              */
             anchor?: string | null;
@@ -4238,6 +4278,10 @@ export interface Page {
             textPanel?: ('none' | 'plain' | 'soft' | 'dark' | 'accent') | null;
             eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
             entrance?: ('on' | 'off') | null;
+            /**
+             * A quiet dot pattern behind the band. Best on heroes and feature bands, not long text.
+             */
+            dots?: boolean | null;
             /**
              * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
              */
@@ -4361,14 +4405,18 @@ export interface Page {
             blockType: 'b61ButtonBar';
           }
         | {
-            lineStyle?: ('rule' | 'ornament') | null;
+            lineStyle?: ('rule' | 'ornament' | 'swoop') | null;
             /**
              * To set the focal point, click the pencil on the photo, then Edit image.
              */
             ornament?: (number | null) | Media;
+            swoopShape?: ('gentle' | 'rolling') | null;
+            swoopHeight?: ('short' | 'medium' | 'tall') | null;
             alignment?: ('left' | 'center' | 'right') | null;
             widthStep?: number | null;
             weight?: ('hairline' | 'regular' | 'heavy') | null;
+            swoopFrom?: ('page' | 'white' | 'soft' | 'dark' | 'accent') | null;
+            swoopInto?: ('page' | 'white' | 'soft' | 'dark' | 'accent' | 'footer') | null;
             lineColor?: ('accent' | 'ink' | 'muted') | null;
             entrance?: ('on' | 'off') | null;
             /**
@@ -4550,6 +4598,8 @@ export interface Document {
    * Optional. One or two lines on what is inside.
    */
   description?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -4619,6 +4669,7 @@ export interface Media {
    * Photographer or source, e.g. "Photo: Jane Smith".
    */
   credit?: string | null;
+  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -5428,6 +5479,8 @@ export interface FormSubmission {
 export interface FormUpload {
   id: number;
   school?: (number | null) | School;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -5768,6 +5821,10 @@ export interface SchoolSetting {
                       url?: string | null;
                     };
                     description?: string | null;
+                    /**
+                     * Optional. An SVG or PNG on a see-through background, shown at 40px beside the link, in its own colours.
+                     */
+                    icon?: (number | null) | Media;
                     id?: string | null;
                   }[]
                 | null;
@@ -5775,13 +5832,15 @@ export interface SchoolSetting {
             }[]
           | null;
         /**
-         * A photo card at the right of the mega menu, e.g. "Schedule a visit".
+         * A card at the right of the mega menu, e.g. "Schedule a visit".
          */
         feature?: {
+          style?: ('photo' | 'dark') | null;
           /**
            * To set the focal point, click the pencil on the photo, then Edit image.
            */
           image?: (number | null) | Media;
+          eyebrow?: string | null;
           title?: string | null;
           text?: string | null;
           link?: {
@@ -5790,6 +5849,7 @@ export interface SchoolSetting {
             document?: (number | null) | Document;
             url?: string | null;
           };
+          buttonLabel?: string | null;
         };
         id?: string | null;
       }[]
@@ -6721,6 +6781,7 @@ export interface PagesSelect<T extends boolean = true> {
               frameColor?: T;
               eyebrowRule?: T;
               entrance?: T;
+              dots?: T;
               screenTilt?: T;
               anchor?: T;
               cssClass?: T;
@@ -7150,6 +7211,7 @@ export interface PagesSelect<T extends boolean = true> {
                                 frameColor?: T;
                                 eyebrowRule?: T;
                                 entrance?: T;
+                                dots?: T;
                                 screenTilt?: T;
                                 anchor?: T;
                                 cssClass?: T;
@@ -7414,6 +7476,7 @@ export interface PagesSelect<T extends boolean = true> {
                                 frameColor?: T;
                                 eyebrowRule?: T;
                                 entrance?: T;
+                                dots?: T;
                                 screenTilt?: T;
                                 anchor?: T;
                                 cssClass?: T;
@@ -7606,6 +7669,7 @@ export interface PagesSelect<T extends boolean = true> {
                           frameColor?: T;
                           eyebrowRule?: T;
                           entrance?: T;
+                          dots?: T;
                           screenTilt?: T;
                           anchor?: T;
                           cssClass?: T;
@@ -7945,6 +8009,7 @@ export interface PagesSelect<T extends boolean = true> {
                           textPanel?: T;
                           eyebrowRule?: T;
                           entrance?: T;
+                          dots?: T;
                           anchor?: T;
                           cssClass?: T;
                           id?: T;
@@ -8011,9 +8076,13 @@ export interface PagesSelect<T extends boolean = true> {
                       | {
                           lineStyle?: T;
                           ornament?: T;
+                          swoopShape?: T;
+                          swoopHeight?: T;
                           alignment?: T;
                           widthStep?: T;
                           weight?: T;
+                          swoopFrom?: T;
+                          swoopInto?: T;
                           lineColor?: T;
                           entrance?: T;
                           anchor?: T;
@@ -8223,6 +8292,7 @@ export interface PagesSelect<T extends boolean = true> {
                           frameColor?: T;
                           eyebrowRule?: T;
                           entrance?: T;
+                          dots?: T;
                           screenTilt?: T;
                           anchor?: T;
                           cssClass?: T;
@@ -8562,6 +8632,7 @@ export interface PagesSelect<T extends boolean = true> {
                           textPanel?: T;
                           eyebrowRule?: T;
                           entrance?: T;
+                          dots?: T;
                           anchor?: T;
                           cssClass?: T;
                           id?: T;
@@ -8628,9 +8699,13 @@ export interface PagesSelect<T extends boolean = true> {
                       | {
                           lineStyle?: T;
                           ornament?: T;
+                          swoopShape?: T;
+                          swoopHeight?: T;
                           alignment?: T;
                           widthStep?: T;
                           weight?: T;
+                          swoopFrom?: T;
+                          swoopInto?: T;
                           lineColor?: T;
                           entrance?: T;
                           anchor?: T;
@@ -8699,6 +8774,7 @@ export interface PagesSelect<T extends boolean = true> {
               watermarkStrength?: T;
               surface?: T;
               entrance?: T;
+              dots?: T;
               anchor?: T;
               duotone?: T;
               cssClass?: T;
@@ -8748,6 +8824,7 @@ export interface PagesSelect<T extends boolean = true> {
               textPanel?: T;
               eyebrowRule?: T;
               entrance?: T;
+              dots?: T;
               anchor?: T;
               cssClass?: T;
               id?: T;
@@ -8831,9 +8908,13 @@ export interface PagesSelect<T extends boolean = true> {
           | {
               lineStyle?: T;
               ornament?: T;
+              swoopShape?: T;
+              swoopHeight?: T;
               alignment?: T;
               widthStep?: T;
               weight?: T;
+              swoopFrom?: T;
+              swoopInto?: T;
               lineColor?: T;
               entrance?: T;
               anchor?: T;
@@ -9041,6 +9122,7 @@ export interface MediaSelect<T extends boolean = true> {
   altAuto?: T;
   caption?: T;
   credit?: T;
+  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9116,6 +9198,8 @@ export interface DocumentsSelect<T extends boolean = true> {
   school?: T;
   title?: T;
   description?: T;
+  prefix?: T;
+  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9420,6 +9504,8 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
  */
 export interface FormUploadsSelect<T extends boolean = true> {
   school?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -9599,6 +9685,7 @@ export interface SchoolSettingsSelect<T extends boolean = true> {
                           url?: T;
                         };
                     description?: T;
+                    icon?: T;
                     id?: T;
                   };
               id?: T;
@@ -9606,7 +9693,9 @@ export interface SchoolSettingsSelect<T extends boolean = true> {
         feature?:
           | T
           | {
+              style?: T;
               image?: T;
+              eyebrow?: T;
               title?: T;
               text?: T;
               link?:
@@ -9617,6 +9706,7 @@ export interface SchoolSettingsSelect<T extends boolean = true> {
                     document?: T;
                     url?: T;
                   };
+              buttonLabel?: T;
             };
         id?: T;
       };
