@@ -213,7 +213,7 @@ export interface Page {
   sections?:
     | (
         | {
-            layoutMode?: ('cover' | 'band' | 'split' | 'type') | null;
+            layoutMode?: ('cover' | 'band' | 'split' | 'type' | 'stage') | null;
             /**
              * The pages above this one, in order, shown above the eyebrow. The last step is this page and needs no link; a step with no link shows as plain text.
              */
@@ -303,6 +303,27 @@ export interface Page {
              */
             overlayStrength?: number | null;
             /**
+             * 1 to 3 screenshots beside the words. The first shows first.
+             */
+            screens?:
+              | {
+                  image: number | Media;
+                  /**
+                   * Needed when there is more than one screen.
+                   */
+                  label?: string | null;
+                  /**
+                   * Shown in the window bar.
+                   */
+                  title?: string | null;
+                  /**
+                   * Optional: a small label at the right of the window bar.
+                   */
+                  tag?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            /**
              * 1 to 3 photos beside the text.
              */
             collage?:
@@ -324,6 +345,10 @@ export interface Page {
             surface?: ('light' | 'primary' | 'secondary') | null;
             eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
             entrance?: ('on' | 'off') | null;
+            /**
+             * By default the screens take turns every 5 seconds until a visitor picks one, and float gently.
+             */
+            stageStill?: boolean | null;
             /**
              * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
              */
@@ -418,7 +443,15 @@ export interface Page {
              * A YouTube or Vimeo link, or upload a video. The player loads only when someone presses play.
              */
             video?: string | null;
-            imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide') | null;
+            imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide' | 'screen') | null;
+            /**
+             * Shown in the window bar.
+             */
+            screenTitle?: string | null;
+            /**
+             * Optional: a small label at the right of the bar.
+             */
+            screenTag?: string | null;
             /**
              * A seal or award on the outer corner of the photo, e.g. an anniversary seal. A PNG with a see-through background works best.
              */
@@ -437,6 +470,10 @@ export interface Page {
             frameColor?: ('primary' | 'secondary' | 'accent') | null;
             eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
             entrance?: ('on' | 'off') | null;
+            /**
+             * Turned slightly in 3D; it straightens when a visitor points at it.
+             */
+            screenTilt?: boolean | null;
             /**
              * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
              */
@@ -1237,7 +1274,15 @@ export interface Page {
                              * A YouTube or Vimeo link, or upload a video. The player loads only when someone presses play.
                              */
                             video?: string | null;
-                            imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide') | null;
+                            imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide' | 'screen') | null;
+                            /**
+                             * Shown in the window bar.
+                             */
+                            screenTitle?: string | null;
+                            /**
+                             * Optional: a small label at the right of the bar.
+                             */
+                            screenTag?: string | null;
                             /**
                              * A seal or award on the outer corner of the photo, e.g. an anniversary seal. A PNG with a see-through background works best.
                              */
@@ -1256,6 +1301,10 @@ export interface Page {
                             frameColor?: ('primary' | 'secondary' | 'accent') | null;
                             eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                             entrance?: ('on' | 'off') | null;
+                            /**
+                             * Turned slightly in 3D; it straightens when a visitor points at it.
+                             */
+                            screenTilt?: boolean | null;
                             /**
                              * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
                              */
@@ -1732,7 +1781,15 @@ export interface Page {
                              * A YouTube or Vimeo link, or upload a video. The player loads only when someone presses play.
                              */
                             video?: string | null;
-                            imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide') | null;
+                            imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide' | 'screen') | null;
+                            /**
+                             * Shown in the window bar.
+                             */
+                            screenTitle?: string | null;
+                            /**
+                             * Optional: a small label at the right of the bar.
+                             */
+                            screenTag?: string | null;
                             /**
                              * A seal or award on the outer corner of the photo, e.g. an anniversary seal. A PNG with a see-through background works best.
                              */
@@ -1751,6 +1808,10 @@ export interface Page {
                             frameColor?: ('primary' | 'secondary' | 'accent') | null;
                             eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                             entrance?: ('on' | 'off') | null;
+                            /**
+                             * Turned slightly in 3D; it straightens when a visitor points at it.
+                             */
+                            screenTilt?: boolean | null;
                             /**
                              * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
                              */
@@ -2060,7 +2121,15 @@ export interface Page {
                        * A YouTube or Vimeo link, or upload a video. The player loads only when someone presses play.
                        */
                       video?: string | null;
-                      imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide') | null;
+                      imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide' | 'screen') | null;
+                      /**
+                       * Shown in the window bar.
+                       */
+                      screenTitle?: string | null;
+                      /**
+                       * Optional: a small label at the right of the bar.
+                       */
+                      screenTag?: string | null;
                       /**
                        * A seal or award on the outer corner of the photo, e.g. an anniversary seal. A PNG with a see-through background works best.
                        */
@@ -2079,6 +2148,10 @@ export interface Page {
                       frameColor?: ('primary' | 'secondary' | 'accent') | null;
                       eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                       entrance?: ('on' | 'off') | null;
+                      /**
+                       * Turned slightly in 3D; it straightens when a visitor points at it.
+                       */
+                      screenTilt?: boolean | null;
                       /**
                        * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
                        */
@@ -3171,7 +3244,15 @@ export interface Page {
                        * A YouTube or Vimeo link, or upload a video. The player loads only when someone presses play.
                        */
                       video?: string | null;
-                      imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide') | null;
+                      imageShape?: ('fixed' | 'portrait' | 'square' | 'landscape' | 'wide' | 'screen') | null;
+                      /**
+                       * Shown in the window bar.
+                       */
+                      screenTitle?: string | null;
+                      /**
+                       * Optional: a small label at the right of the bar.
+                       */
+                      screenTag?: string | null;
                       /**
                        * A seal or award on the outer corner of the photo, e.g. an anniversary seal. A PNG with a see-through background works best.
                        */
@@ -3190,6 +3271,10 @@ export interface Page {
                       frameColor?: ('primary' | 'secondary' | 'accent') | null;
                       eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
                       entrance?: ('on' | 'off') | null;
+                      /**
+                       * Turned slightly in 3D; it straightens when a visitor points at it.
+                       */
+                      screenTilt?: boolean | null;
                       /**
                        * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
                        */
@@ -4465,8 +4550,6 @@ export interface Document {
    * Optional. One or two lines on what is inside.
    */
   description?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -4536,7 +4619,6 @@ export interface Media {
    * Photographer or source, e.g. "Photo: Jane Smith".
    */
   credit?: string | null;
-  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -5346,8 +5428,6 @@ export interface FormSubmission {
 export interface FormUpload {
   id: number;
   school?: (number | null) | School;
-  prefix?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -6546,6 +6626,15 @@ export interface PagesSelect<T extends boolean = true> {
               bunnyVideo?: T;
               poster?: T;
               overlayStrength?: T;
+              screens?:
+                | T
+                | {
+                    image?: T;
+                    label?: T;
+                    title?: T;
+                    tag?: T;
+                    id?: T;
+                  };
               collage?:
                 | T
                 | {
@@ -6565,6 +6654,7 @@ export interface PagesSelect<T extends boolean = true> {
               surface?: T;
               eyebrowRule?: T;
               entrance?: T;
+              stageStill?: T;
               anchor?: T;
               cssClass?: T;
               id?: T;
@@ -6614,6 +6704,8 @@ export interface PagesSelect<T extends boolean = true> {
               galleryLayout?: T;
               video?: T;
               imageShape?: T;
+              screenTitle?: T;
+              screenTag?: T;
               badge?: T;
               imageSide?: T;
               verticalPosition?: T;
@@ -6629,6 +6721,7 @@ export interface PagesSelect<T extends boolean = true> {
               frameColor?: T;
               eyebrowRule?: T;
               entrance?: T;
+              screenTilt?: T;
               anchor?: T;
               cssClass?: T;
               id?: T;
@@ -7040,6 +7133,8 @@ export interface PagesSelect<T extends boolean = true> {
                                 galleryLayout?: T;
                                 video?: T;
                                 imageShape?: T;
+                                screenTitle?: T;
+                                screenTag?: T;
                                 badge?: T;
                                 imageSide?: T;
                                 verticalPosition?: T;
@@ -7055,6 +7150,7 @@ export interface PagesSelect<T extends boolean = true> {
                                 frameColor?: T;
                                 eyebrowRule?: T;
                                 entrance?: T;
+                                screenTilt?: T;
                                 anchor?: T;
                                 cssClass?: T;
                                 id?: T;
@@ -7301,6 +7397,8 @@ export interface PagesSelect<T extends boolean = true> {
                                 galleryLayout?: T;
                                 video?: T;
                                 imageShape?: T;
+                                screenTitle?: T;
+                                screenTag?: T;
                                 badge?: T;
                                 imageSide?: T;
                                 verticalPosition?: T;
@@ -7316,6 +7414,7 @@ export interface PagesSelect<T extends boolean = true> {
                                 frameColor?: T;
                                 eyebrowRule?: T;
                                 entrance?: T;
+                                screenTilt?: T;
                                 anchor?: T;
                                 cssClass?: T;
                                 id?: T;
@@ -7490,6 +7589,8 @@ export interface PagesSelect<T extends boolean = true> {
                           galleryLayout?: T;
                           video?: T;
                           imageShape?: T;
+                          screenTitle?: T;
+                          screenTag?: T;
                           badge?: T;
                           imageSide?: T;
                           verticalPosition?: T;
@@ -7505,6 +7606,7 @@ export interface PagesSelect<T extends boolean = true> {
                           frameColor?: T;
                           eyebrowRule?: T;
                           entrance?: T;
+                          screenTilt?: T;
                           anchor?: T;
                           cssClass?: T;
                           id?: T;
@@ -8104,6 +8206,8 @@ export interface PagesSelect<T extends boolean = true> {
                           galleryLayout?: T;
                           video?: T;
                           imageShape?: T;
+                          screenTitle?: T;
+                          screenTag?: T;
                           badge?: T;
                           imageSide?: T;
                           verticalPosition?: T;
@@ -8119,6 +8223,7 @@ export interface PagesSelect<T extends boolean = true> {
                           frameColor?: T;
                           eyebrowRule?: T;
                           entrance?: T;
+                          screenTilt?: T;
                           anchor?: T;
                           cssClass?: T;
                           id?: T;
@@ -8936,7 +9041,6 @@ export interface MediaSelect<T extends boolean = true> {
   altAuto?: T;
   caption?: T;
   credit?: T;
-  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9012,8 +9116,6 @@ export interface DocumentsSelect<T extends boolean = true> {
   school?: T;
   title?: T;
   description?: T;
-  prefix?: T;
-  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9318,8 +9420,6 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
  */
 export interface FormUploadsSelect<T extends boolean = true> {
   school?: T;
-  prefix?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;

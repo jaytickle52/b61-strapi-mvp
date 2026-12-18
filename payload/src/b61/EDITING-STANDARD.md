@@ -478,3 +478,23 @@ any school's design with the same pattern can use it. All are opt-in; existing p
   Center, so a centred heading can sit over left-aligned cards.
 - **CTA Band > Design > Layout > Buttons: Beside the words** (left-aligned bands): the words on the
   left, the buttons at the right, centred on them; stacked again below 900px.
+
+## 23. Product screens (Dec 2026)
+
+From the Banner 61 "Spotlight" design, where software is shown in 3D browser windows. General:
+any school or product page can use them. Both are opt-in; existing pages don't change.
+
+- **Screen frame** (`kit/render/ScreenFrame.tsx`, `styles/screen.css`): a screenshot in a light
+  browser window (three dots, optional window title, optional tag such as "Sample"). The window
+  keeps its own fixed light colours, so it reads the same on every band and on dark-tone sites.
+- **Hero > Hero type: Product stage**: the words on the left, 1 to 3 screenshots (**Screens**:
+  screenshot, Switcher label, Window title, Tag) fanned in 3D on the right, on the hero's surface,
+  with a quiet dot texture behind them. With 2 or 3 screens a pill switcher (a tab list: arrow
+  keys, Home, End) picks one, and the screens take turns every 5 seconds with a gentle float until
+  a visitor picks one. A Pause button sits beside the switcher; pointing at or focusing the stage
+  also pauses it, and nothing moves under reduced motion. **Accents > Keep the screens still**
+  turns the turning and float off. Height (Standard / Compact) sets the stage's height. Phones
+  show only the front screen. Without script the first screen shows and the switcher stays hidden.
+- **Split > Media > Photo shape: Screen (browser window)** (photos only): the photo in the window,
+  with Window title and Tag. **Accents > Tilt the screen toward the words** turns it 9° toward the
+  text; it straightens when pointed at or focused.

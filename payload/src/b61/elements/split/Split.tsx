@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Page } from '@/payload-types'
 import { asMedia, focusOf, imgProps } from '../../lib/media'
+import { ScreenFrame } from '../../kit/render/ScreenFrame'
 import { resolveHeadingLevel } from '../../kit/groups'
 import { Buttons, ContentBlocks, HeadingLines, revealAttr } from '../../kit/render/parts'
 import { fromBody } from '../../kit/body'
@@ -25,7 +26,8 @@ export default function B61Split({ block, index = 0 }: { block: SplitBlock; inde
   const pb = block.padBottom ?? 'normal'
   const surface = block.surface ?? 'none'
   const media = block.media ?? 'photo'
-  const shape = block.imageShape ?? 'fixed'
+  // Screen is a photo-only shape; a gallery left on it falls back to Fixed height.
+  const shape = block.imageShape === 'screen' && (block.media ?? 'photo') !== 'photo' ? 'fixed' : (block.imageShape ?? 'fixed')
 
   const gallery = (block.images ?? []).filter((i) => asMedia(i?.image)?.url)
   const video = media === 'video' && parseVideo(block.video) ? block.video! : null
@@ -61,6 +63,11 @@ export default function B61Split({ block, index = 0 }: { block: SplitBlock; inde
   const focus = media === 'photo' ? focusOf(block.image) : undefined
   // A seal or award on the photo's outer corner (away from the text).
   const badge = imgProps((block as any).badge, '160px')
+
+  // Photo shape: Screen (design fidelity, Dec 2026): the photo in a browser window,
+  // optionally turned toward the words. Replaces the usual frame.
+  const asScreen = media === 'photo' && shape === 'screen' && Boolean(single)
+  const tilt = asScreen && Boolean((block as any).screenTilt)
 
   return (
     <div {...anchorAttr(block)} className={rootClass} style={rootStyle}>
@@ -112,7 +119,19 @@ export default function B61Split({ block, index = 0 }: { block: SplitBlock; inde
           </div>
 
           {hasMedia && (
-            <div className="b61-split__media" {...ri}>
+            <div className={`b61-split__media${asScreen ? ' b61-split__media--screen' : ''}`} {...ri}>
+              {asScreen ? (
+                <figure className="b61-split__screen" style={focus ? ({ '--b61-photo-focus': focus } as CSSProperties) : undefined}>
+                  <ScreenFrame
+                    title={(block as any).screenTitle}
+                    tag={(block as any).screenTag}
+                    className={tilt ? `b61-screen--tilt b61-screen--turn-${side === 'left' ? 'right' : 'left'}` : undefined}
+                  >
+                    <img {...single!} alt={asMedia(block.image)?.alt ?? ''} loading="lazy" />
+                  </ScreenFrame>
+                  {block.caption && <figcaption className="b61-split__caption">{block.caption}</figcaption>}
+                </figure>
+              ) : (
               <div className={`b61-split__frame b61-split__frame--${block.frameColor ?? 'primary'}`}>
                 <div className={`b61-split__frame-media b61-split__frame-media--${frameKind}`}>
                   {frameKind === 'video' && video ? (
@@ -129,6 +148,7 @@ export default function B61Split({ block, index = 0 }: { block: SplitBlock; inde
                   ) : null}
                 </div>
               </div>
+              )}
               {badge && <img className="b61-split__badge" {...badge} alt={asMedia(block.badge as any)?.alt ?? ''} loading="lazy" />}
             </div>
           )}

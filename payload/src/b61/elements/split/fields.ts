@@ -84,18 +84,32 @@ export const B61Split = defineElement({
         { default: 'grid', when: isGallery },
       ),
       videoLinkField((s) => s?.media === 'video'),
-      dropdown(
-        'imageShape',
-        'Photo shape',
-        [
-          ['fixed', 'Fixed height'],
-          ['portrait', 'Portrait'],
-          ['square', 'Square'],
-          ['landscape', 'Landscape'],
-          ['wide', 'Wide'],
+      {
+        ...dropdown(
+          'imageShape',
+          'Photo shape',
+          [
+            ['fixed', 'Fixed height'],
+            ['portrait', 'Portrait'],
+            ['square', 'Square'],
+            ['landscape', 'Landscape'],
+            ['wide', 'Wide'],
+            // Design fidelity (Dec 2026): a screenshot in a browser window. One photo only.
+            ['screen', 'Screen (browser window)'],
+          ],
+          { default: 'fixed', when: [isPhoto, { all: [isGallery, { field: 'galleryLayout', in: ['grid', 'strip', null] }] }] },
+        ),
+        filterOptions: ({ options, siblingData }: any) =>
+          (siblingData?.media ?? 'photo') === 'photo' ? options : options.filter((o: any) => (typeof o === 'string' ? o : o.value) !== 'screen'),
+      } as any,
+      {
+        type: 'row',
+        admin: { condition: (_: unknown, s: any) => (s?.media ?? 'photo') === 'photo' && s?.imageShape === 'screen' },
+        fields: [
+          { name: 'screenTitle', label: 'Window title', type: 'text', admin: { width: '50%', placeholder: 'e.g. yourschool.org', description: 'Shown in the window bar.' } },
+          { name: 'screenTag', label: 'Tag', type: 'text', admin: { width: '50%', placeholder: 'e.g. Sample', description: 'Optional: a small label at the right of the bar.' } },
         ],
-        { default: 'fixed', when: [isPhoto, { all: [isGallery, { field: 'galleryLayout', in: ['grid', 'strip', null] }] }] },
-      ),
+      },
       {
         ...photo('badge', 'Badge'),
         admin: { description: 'A seal or award on the outer corner of the photo, e.g. an anniversary seal. A PNG with a see-through background works best.' },
@@ -168,6 +182,16 @@ export const B61Split = defineElement({
       ),
       frameColorField(),
     ],
-    accents: [eyebrowRuleField(), entranceField()],
+    accents: [
+      eyebrowRuleField(),
+      entranceField(),
+      {
+        ...toggle('screenTilt', 'Tilt the screen toward the words', { when: [{ all: [isPhoto, { field: 'imageShape', in: ['screen'] }] }] }),
+        admin: {
+          ...toggle('screenTilt', 'Tilt the screen toward the words', { when: [{ all: [isPhoto, { field: 'imageShape', in: ['screen'] }] }] }).admin,
+          description: 'Turned slightly in 3D; it straightens when a visitor points at it.',
+        },
+      },
+    ],
   },
 })

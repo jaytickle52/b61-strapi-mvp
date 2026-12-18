@@ -1,0 +1,81 @@
+/*
+ * Screen frame (design fidelity, Dec 2026): a screenshot in a browser window.
+ * Used by Hero > Product stage and Split > Photo shape: Screen. Markup: kit/render/ScreenFrame.tsx.
+ * The window is a picture of software, so it stays light on every band and its own words
+ * are ink on that light bar.
+ */
+.b61-screen {
+  /* Fixed colours of its own: the window is light even on a dark-tone site, where the
+     site's --b61-ink and --b61-border turn light (styles/tone.css). */
+  --b61-screen-ink: #1a1d21;
+  --b61-screen-line: #e2e5df;
+  --b61-screen-face: #fff;
+  --b61-screen-bar: color-mix(in srgb, var(--b61-screen-line) 30%, var(--b61-screen-face));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--b61-screen-face);
+  border: 1px solid var(--b61-screen-line);
+  border-radius: var(--b61-screen-radius, 16px);
+  box-shadow: var(--b61-screen-shadow, 0 30px 70px rgba(17, 24, 39, 0.18));
+  color: var(--b61-screen-ink);
+}
+.b61-screen__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 14px;
+  background: var(--b61-screen-bar);
+  border-bottom: 1px solid var(--b61-screen-line);
+  font-family: var(--b61-font-ui, inherit);
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--b61-screen-ink);
+}
+.b61-screen__dots { display: inline-flex; gap: 7px; }
+.b61-screen__dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--b61-screen-ink) 16%, var(--b61-screen-face));
+}
+.b61-screen__title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.b61-screen__tag {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--b61-screen-line) 60%, var(--b61-screen-face));
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.b61-screen__media { position: relative; flex: 1 1 auto; min-height: 0; background: var(--b61-screen-face); }
+.b61-screen__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--b61-photo-focus, 50% 0%);
+  border-radius: 0;
+}
+
+/* Tilt (Split > Screen > Tilt toward the words): turned 9° toward the words, straightening
+   on hover or when something inside takes focus. The frame turns, never its layout box. */
+.b61-screen--tilt {
+  transform: perspective(1800px) rotateY(var(--b61-screen-turn, -9deg)) rotateX(3deg);
+  transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 600ms ease;
+}
+.b61-screen--tilt.b61-screen--turn-right { --b61-screen-turn: 9deg; }
+.b61-screen--tilt:hover,
+.b61-screen--tilt:focus-within {
+  transform: perspective(1800px) rotateY(0) rotateX(0);
+  box-shadow: 0 18px 48px rgba(17, 24, 39, 0.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  .b61-screen--tilt,
+  .b61-screen--tilt:hover,
+  .b61-screen--tilt:focus-within { transform: none; transition: none; }
+}
