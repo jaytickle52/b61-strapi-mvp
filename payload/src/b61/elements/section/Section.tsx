@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { asMedia, focusOf, imgProps } from '../../lib/media'
 import Inner from '../../kit/render/Inner'
 import { anchorAttr } from '../../kit/render/anchor'
+import { dotsClass } from '../../kit/groups'
 
 /* Ported from elements/Section/html.twig and elements/Sidebar (plugin 1.77.1). */
 export default function B61Section({ block, path }: { block: any; index?: number; path?: string }) {
@@ -42,6 +43,7 @@ export default function B61Section({ block, path }: { block: any; index?: number
         className={[
           'b61-section__region',
           `b61-surface--${surface}`,
+          !bg && !block.patternOn && dotsClass(block.dots, surface),
           surface !== 'none' && `b61-band--${surface}`,
           bg && 'b61-has-bg b61-on-photo',
           block.patternOn && 'b61-deco-pattern',

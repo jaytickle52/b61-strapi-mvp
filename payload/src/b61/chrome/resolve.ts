@@ -3,7 +3,7 @@ import type { SchoolSetting, Media } from '@/payload-types'
 import { imgProps } from '../lib/media'
 
 /** Plain, serialisable menu data for the header (links resolved to hrefs). */
-export type NavLink = { label: string; href: string | null; newTab: boolean; description?: string | null }
+export type NavLink = { label: string; href: string | null; newTab: boolean; description?: string | null; icon?: ReturnType<typeof imgProps> }
 export type NavItem =
   | ({ kind: 'link' } & NavLink)
   | { kind: 'dropdown'; label: string; links: NavLink[] }
@@ -11,22 +11,50 @@ export type NavItem =
       kind: 'mega'
       label: string
       columns: { heading?: string | null; links: NavLink[] }[]
-      feature: { img: ReturnType<typeof imgProps>; alt: string; title?: string | null; text?: string | null; href: string | null; newTab: boolean } | null
+      feature: {
+        style: 'photo' | 'dark'
+        img: ReturnType<typeof imgProps>
+        alt: string
+        eyebrow?: string | null
+        title?: string | null
+        text?: string | null
+        buttonLabel?: string | null
+        href: string | null
+        newTab: boolean
+      } | null
     }
 
-const nl = (x: any): NavLink => ({ label: x?.label ?? '', ...resolveLink(x?.link), description: x?.description ?? null })
+const nl = (x: any): NavLink => ({
+  label: x?.label ?? '',
+  ...resolveLink(x?.link),
+  description: x?.description ?? null,
+  ...(x?.icon && typeof x.icon === 'object' ? { icon: imgProps(x.icon, '40px') } : {}),
+})
 
 export function resolveMenu(s: Partial<SchoolSetting>): { items: NavItem[]; utility: NavLink[]; button: NavLink | null } {
   const items: NavItem[] = (s.menu ?? []).filter((m) => m?.label).map((m: any) => {
     if (m.kind === 'dropdown') return { kind: 'dropdown', label: m.label, links: (m.links ?? []).filter((x: any) => x?.label).map(nl) }
     if (m.kind === 'mega') {
       const f = m.feature
-      const img = f?.image ? imgProps(f.image, '360px') : null
+      const dark = f?.style === 'dark'
+      const img = !dark && f?.image ? imgProps(f.image, '360px') : null
       return {
         kind: 'mega',
         label: m.label,
         columns: (m.columns ?? []).map((c: any) => ({ heading: c?.heading ?? null, links: (c?.links ?? []).filter((x: any) => x?.label).map(nl) })),
-        feature: f && (img || f.title) ? { img, alt: (f.image as Media)?.alt ?? '', title: f.title, text: f.text, ...resolveLink(f.link) } : null,
+        feature:
+          f && (dark ? f.title || f.eyebrow || f.buttonLabel : img || f.title)
+            ? {
+                style: dark ? 'dark' : 'photo',
+                img,
+                alt: (f.image as Media)?.alt ?? '',
+                eyebrow: dark ? f.eyebrow : null,
+                title: f.title,
+                text: f.text,
+                buttonLabel: dark ? f.buttonLabel : null,
+                ...resolveLink(f.link),
+              }
+            : null,
       }
     }
     return { kind: 'link', ...nl(m) }

@@ -4,6 +4,7 @@ import { dropdown, segmented, step, unit } from '../../kit/controls'
 import type { NumberField } from 'payload'
 import {
   buttonsPanel,
+  dotsField,
   entranceField,
   eyebrowRuleField,
   headingFields,
@@ -107,6 +108,6 @@ export const B61Cta = defineElement({
         { default: 'none' },
       ),
     ],
-    accents: [eyebrowRuleField(), entranceField()],
+    accents: [eyebrowRuleField(), entranceField(), dotsField({ when: { field: 'image', in: [null] } })],
   },
 })

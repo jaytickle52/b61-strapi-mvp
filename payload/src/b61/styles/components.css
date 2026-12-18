@@ -1020,3 +1020,25 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Accents > Dot texture (design fidelity, Dec 2026; kit/groups.ts dotsField). A 22px dot grid
+   in the band's own text colour, behind its content: fading downward on light bands, pooling
+   toward the top right on Dark and Accent. Decorative only. */
+.b61-dots { position: relative; isolation: isolate; }
+.b61-dots::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(circle, color-mix(in srgb, currentColor 20%, transparent) 1.2px, transparent 1.8px);
+  background-size: 22px 22px;
+  pointer-events: none;
+}
+.b61-dots--fade::before {
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 92%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 92%);
+}
+.b61-dots--pool::before {
+  -webkit-mask-image: radial-gradient(ellipse at 75% 30%, #000 0%, transparent 65%);
+  mask-image: radial-gradient(ellipse at 75% 30%, #000 0%, transparent 65%);
+}

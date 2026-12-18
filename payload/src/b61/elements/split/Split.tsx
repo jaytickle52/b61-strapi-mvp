@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import type { Page } from '@/payload-types'
 import { asMedia, focusOf, imgProps } from '../../lib/media'
 import { ScreenFrame } from '../../kit/render/ScreenFrame'
-import { resolveHeadingLevel } from '../../kit/groups'
+import { dotsClass, resolveHeadingLevel } from '../../kit/groups'
 import { Buttons, ContentBlocks, HeadingLines, revealAttr } from '../../kit/render/parts'
 import { fromBody } from '../../kit/body'
 import LiteVideo from '../../kit/render/LiteVideo'
@@ -75,6 +75,7 @@ export default function B61Split({ block, index = 0 }: { block: SplitBlock; inde
         className={[
           'b61-split__region',
           `b61-surface--${surface}`,
+          dotsClass(block.dots, surface),
           surface !== 'none' && `b61-band--${surface}`,
           `b61-split__region--shape-${shape}`,
           `b61-split__region--pt-${pt}`,

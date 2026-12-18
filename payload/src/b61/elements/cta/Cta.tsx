@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Page } from '@/payload-types'
 import { asMedia, focusOf, imgProps } from '../../lib/media'
-import { resolveHeadingLevel } from '../../kit/groups'
+import { dotsClass, resolveHeadingLevel } from '../../kit/groups'
 import { Buttons, ContentBlocks, HeadingLines, revealAttr } from '../../kit/render/parts'
 import { fromBody } from '../../kit/body'
 import { headingText } from '../../kit/heading'
@@ -59,6 +59,7 @@ export default function B61Cta({ block, index = 0, nested = false }: { block: Ct
         className={[
           'b61-cta__region',
           `b61-surface--${surface}`,
+          !bg && dotsClass(block.dots, surface),
           surface !== 'none' && `b61-band--${surface}`,
           bg && 'b61-has-bg',
           bare && 'b61-on-photo',

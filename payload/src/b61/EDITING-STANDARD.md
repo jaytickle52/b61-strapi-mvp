@@ -498,3 +498,22 @@ any school or product page can use them. Both are opt-in; existing pages don't c
 - **Split > Media > Photo shape: Screen (browser window)** (photos only): the photo in the window,
   with Window title and Tag. **Accents > Tilt the screen toward the words** turns it 9° toward the
   text; it straightens when pointed at or focused.
+
+## 24. Menu, swoop and dot options (Dec 2026)
+
+Also from the Spotlight design, and general. All opt-in; existing sites and pages don't change.
+
+- **School settings > Menu > Mega menu > a column's link > Icon**: an uploaded icon (SVG or PNG)
+  in a 40px square beside the link's words and description. Phones show the words only.
+- **Menu > Featured card > Card: Photo card / Dark card**: Photo card is the card as before. Dark card drops
+  the photo and shows an eyebrow, the title, the text and a pill button (**Button label**) on the
+  site's dark surface; the whole card is the link.
+- **Divider > Show: A swoop**: a curved edge between two bands, full width. **Shape**
+  (Gentle / Rolling), **Height** (Short / Medium / Tall), **From** (the band above: Page background,
+  White, Light wash, Dark, Accent) and **Into** (the band below, or the Footer). It takes the site's own
+  surface colours, so it fits every theme. Place it between the two sections it joins, not inside a Section's content (it would sit inside
+  the padded band). Entrance animation is hidden for a swoop.
+- **Split, Section and CTA Band > Accents > Dot texture**: a quiet dot grid behind the band in the
+  band's own text colour. On Dark and Accent bands it pools at the upper right; on light bands it
+  fades from the top. It is hidden on bands with a background photo or a Section Pattern. The footer now reads `--b61-footer-bg` when a theme sets it, so a swoop
+  "Into: Footer" always matches.
