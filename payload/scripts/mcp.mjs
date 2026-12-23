@@ -74,7 +74,7 @@ const allOn = {
   pages: { find: true },
   news: { find: true, create: true, update: true },
   media: { find: true, update: true },
-  'payload-mcp-tool': { pageSections: true, createPage: true, updatePage: true, editorLinks: true, uploadPhoto: true, uploadDocument: true, createSchool: true, previewLink: true, publish: true },
+  'payload-mcp-tool': { pageSections: true, createPage: true, updatePage: true, editorLinks: true, uploadPhoto: true, uploadDocument: true, createSchool: true, previewLink: true, previewImage: true, publish: true },
 }
 const made = await api('/api/payload-mcp-api-keys', {
   token,
@@ -174,6 +174,17 @@ ok(Boolean(photoId), `uploadPhoto adds a photo from a public address (${photo.sl
 if (photoId) {
   const m = await api(`/api/media/${photoId}?depth=0`, { token })
   ok(String(m.json?.school) === String(school.id) && m.json?.alt === 'Two students with backpacks', 'the photo is in that school\u2019s library with its alt text')
+}
+
+// previewImage: shows a photo and its hero crops, and changes nothing.
+if (photoId) {
+  const r = await mcp('tools/call', { name: 'previewImage', arguments: { media: photoId, focalX: 70, focalY: 20 } }, { key: KEY })
+  const content = r.json?.result?.content ?? []
+  const images = content.filter((c) => c.type === 'image' && c.mimeType === 'image/jpeg' && c.data?.length > 1000)
+  ok(images.length === 2 && /not saved/.test(content[0]?.text ?? ''), `previewImage returns the photo and its crops (${(content[0]?.text ?? JSON.stringify(r.json)).slice(0, 90)})`)
+  const after = await api(`/api/media/${photoId}?depth=0`, { token })
+  ok(after.json?.focalX !== 70, '… without saving the focal point it tried')
+  ok(/media id/.test(await call(KEY, 'previewImage', { media: 'abc' })), 'previewImage needs a media id')
 }
 
 // uploadDocument: fonts and PDFs into Documents, from a public address or as base64.
