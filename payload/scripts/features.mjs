@@ -609,7 +609,7 @@ async function main() {
     check((await pGet('/parents/calendar', 'b61-school=schoolbox')).status === 307 && !/Pay tuition|Coming up/.test(visible(demoPw)), '… and nothing to anyone else')
     const pub = await (await fetch(`${BASE}/api/school-settings?where[school][equals]=${sbId}`)).json()
     check(pub.docs?.length === 1 && !(pub.docs[0].parentLinks ?? []).length && !JSON.stringify(pub).includes('Pay tuition'), '… and the public API leaves parent resources out')
-    const side = front.match(/b61-quick[\s\S]{0,900}/)?.[0] ?? ''
+    const side = front.match(/b61-quick[\s\S]*?<\/ul>/)?.[0] ?? ''
     check(/Get Started/.test(side) && side.includes('https://basecamp.banner61.com/start/schoolbox') && !/Inquire/.test(side), 'the side tab is Get Started, to the Launch Site form')
     const feat = await sbGet('/features', 'heritage')
     check(feat.status === 200 && ['practically unbreakable', 'Snow day?', 'every phone', 'Accessibility Guidelines', 'weeks, not months', '$35 a month'].every((w) => feat.text.includes(w)), 'the Features page covers the editor, phones, announcements, accessibility and price')
