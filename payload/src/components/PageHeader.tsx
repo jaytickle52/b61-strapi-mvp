@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import JsonLd from "@/seo/JsonLd";
 import { breadcrumbSchema } from "@/seo/schema";
+import { activeTheme } from "@/lib/active-theme";
+import { titleCase } from "@/b61/lib/title-case";
 
 export type Crumb = { name: string; path: string };
 
@@ -11,6 +13,7 @@ export type Crumb = { name: string; path: string };
  * same trail as BreadcrumbList data for search engines. Home is added first.
  */
 export default async function PageHeader({ eyebrow, title, intro, crumbs }: { eyebrow?: string; title: string; intro?: ReactNode; crumbs?: Crumb[] }) {
+  const shown = (await activeTheme()) === "bold" ? titleCase(title) : title;
   const trail = crumbs ? [{ name: "Home", path: "/" }, ...crumbs] : null;
   return (
     <section className="b61-pagehead tone-muted">
@@ -41,7 +44,7 @@ export default async function PageHeader({ eyebrow, title, intro, crumbs }: { ey
           </nav>
         )}
         {eyebrow && <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-brand">{eyebrow}</p>}
-        <h1 className="text-4xl sm:text-5xl">{title}</h1>
+        <h1 className="text-4xl sm:text-5xl">{shown}</h1>
         {intro && <div className="soft mt-4 max-w-2xl text-lg">{intro}</div>}
       </div>
     </section>

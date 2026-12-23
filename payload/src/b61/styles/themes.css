@@ -167,7 +167,8 @@
 }
 
 /* ===========================================================================
-   BOLD: poster-like. Thick accent bars, square solid cards, big type.
+   BOLD: confident. Thick accent bars, square solid cards, large headings in
+   title case (lib/title-case.ts), nothing in all capitals.
    =========================================================================== */
 
 /* A thick accent bar over each bordered card. */
@@ -182,11 +183,16 @@
   padding-top: var(--b61-space-md, 16px);
 }
 
-/* Card titles and eyebrows in the heavy capital voice of the headings. */
+/* Card titles in the headings' voice. */
 [data-b61-theme='bold'] .b61-cards__title {
-  text-transform: uppercase;
   letter-spacing: -0.01em;
-  font-weight: var(--b61-text-display-weight, 800);
+  font-weight: var(--b61-text-display-weight, 700);
+}
+
+/* Small labels as typed too (dates, names, list headings). */
+[data-b61-theme='bold'] :is(.b61-cards__eyebrow-item, .b61-quote__cite, .b61-rail__label, .b61-ftr__colhead, [class*='eyebrow']) {
+  text-transform: none;
+  letter-spacing: 0.01em;
 }
 
 /* Quotes are set large and straight, without the italic. */

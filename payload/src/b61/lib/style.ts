@@ -301,11 +301,11 @@ export const THEMES: Record<ThemeName, Theme> = {
   },
   bold: {
     label: 'Bold',
-    description: 'Poster-like: heavy capital headings at dramatic sizes, square edges, hard colour bands, cards that overlap the hero and a big wordmark footer.',
+    description: 'Confident and modern: large bold headings in title case, square edges, solid colour bands, cards that overlap the hero and a big wordmark footer.',
     fonts: { headingFont: 'Montserrat', bodyFont: 'Inter', uiFont: 'Montserrat' },
     dials: {
-      footer: 'wordmark', corners: 'square', buttons: 'square', buttonCase: 'capitals', headingCase: 'capitals', headingWeight: 'heavy',
-      headingTracking: 'tight', typeScale: 'dramatic', emphasis: 'colour', frames: 'none', spacing: 'compact', width: 'wide', motion: 'rise',
+      footer: 'wordmark', corners: 'square', buttons: 'square', headingWeight: 'bold', eyebrowCase: 'typed', cardLinkCase: 'typed',
+      headingTracking: 'tight', emphasis: 'colour', frames: 'none', spacing: 'compact', width: 'wide', motion: 'rise',
     },
   },
 }

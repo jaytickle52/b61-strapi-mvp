@@ -10,6 +10,8 @@ import { B61Icon } from '../../kit/render/icons'
 import CarouselInit from '../../kit/render/CarouselInit'
 import { formatDate, getEvents, getNews, getPrograms, getSettings, eventWhen } from '@/lib/data'
 import { getPeople, inDepartment } from '@/lib/staff'
+import { activeTheme } from '@/lib/active-theme'
+import { titleCase } from '../../lib/title-case'
 import { schoolFacts } from '@/school/facts'
 import { headingText } from '../../kit/heading'
 import { anchorAttr } from '../../kit/render/anchor'
@@ -89,7 +91,9 @@ async function loadCards(block: CardGridBlock): Promise<Card[]> {
  * Same classes and structure, so the plugin's stylesheets style it unchanged.
  */
 export default async function B61CardGrid({ block, index = 0, nested = false }: { block: CardGridBlock; index?: number; nested?: boolean }) {
-  const cards = await loadCards(block)
+  // Bold shows titles in Title Case, including ones pulled from events and news.
+  const bold = (await activeTheme()) === 'bold'
+  const cards = (await loadCards(block)).map((c) => (bold && c.title ? { ...c, title: titleCase(c.title) } : c))
   const ri = revealAttr(block.entrance)
   const rv = block.entrance === 'off' ? 'off' : 'on'
   const title = headingText(block.heading)

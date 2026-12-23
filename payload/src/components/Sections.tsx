@@ -19,6 +19,7 @@ import B61Form from "@/b61/elements/form/Form";
 import EditMark, { elementName } from "@/b61/kit/preview/EditMark";
 import { Fragment } from "react";
 import { alternateSurfaces } from "@/b61/lib/alternate";
+import { titleCaseHeadings } from "@/b61/lib/title-case";
 import { activeTheme } from "@/lib/active-theme";
 
 // Every section is a Banner 61 element; each renders the plugin's own markup.
@@ -46,10 +47,12 @@ const ELEMENTS: Record<string, (p: { block: any; index?: number; path?: string }
  * `editable` (live preview only) adds click-to-edit markers; see b61/kit/preview.
  * `titled`: the page already shows its own H1 (PageHeader), so an element set to
  * "Automatic" heading level never makes another one: its index starts at 1.
- * In the Schoolbox themes, neighbouring sections never share a colour (b61/lib/alternate.ts).
+ * Bold shows headings in Title Case (b61/lib/title-case.ts). In the Schoolbox themes, neighbouring sections never share a colour (b61/lib/alternate.ts).
  */
 export default async function Sections({ sections, editable = false, titled = false }: { sections: any[]; editable?: boolean; titled?: boolean }) {
-  const shown = (await activeTheme()) === "classic" ? sections : alternateSurfaces(sections, titled ? "soft" : null);
+  const theme = await activeTheme();
+  const set = theme === "classic" ? sections : alternateSurfaces(sections, titled ? "soft" : null);
+  const shown = theme === "bold" ? titleCaseHeadings(set) : set;
   return (
     <>
       {shown.map((s, i) => {

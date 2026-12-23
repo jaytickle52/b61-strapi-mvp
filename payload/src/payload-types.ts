@@ -5733,7 +5733,7 @@ export interface SchoolSetting {
    */
   style?: {
     /**
-     * Classic: The original B61 look: rounded corners, pill buttons, italic accent lines, offset photo frames. Heritage: Traditional and collegiate: serif headings, square corners, thin rules, boxed cards and framed photos. Warm: Friendly and open: header over the hero, a curved hero edge, rounded type and corners, soft colour washes and icon cards. Bold: Poster-like: heavy capital headings at dramatic sizes, square edges, hard colour bands, cards that overlap the hero and a big wordmark footer. Picking Heritage, Warm or Bold also sets its fonts; change them after if you like.
+     * Classic: The original B61 look: rounded corners, pill buttons, italic accent lines, offset photo frames. Heritage: Traditional and collegiate: serif headings, square corners, thin rules, boxed cards and framed photos. Warm: Friendly and open: header over the hero, a curved hero edge, rounded type and corners, soft colour washes and icon cards. Bold: Confident and modern: large bold headings in title case, square edges, solid colour bands, cards that overlap the hero and a big wordmark footer. Picking Heritage, Warm or Bold also sets its fonts; change them after if you like.
      */
     theme?: ('classic' | 'heritage' | 'warm' | 'bold') | null;
     /**
