@@ -527,6 +527,7 @@ async function main() {
     check([303, 307, 308].includes(pv.status) && pvCookie === 'heritage' && (pv.headers.get('location') ?? '').endsWith('/about'), 'a theme preview link remembers the theme and opens the page asked for')
     const viaPv = await fetch(`${BASE}/`, { headers: { cookie: `b61-school=harbor-oaks; b61-theme-preview=heritage` } }).then((r) => r.text())
     check(viaPv.includes('data-b61-theme="heritage"') && !viaPv.includes('data-b61-header="centred"') && viaPv.includes('class="b61-theme-bar"'), '… shows the school in that theme, with the preview bar')
+    check(/<strong aria-current="true">Heritage<\/strong>/.test(viaPv) && viaPv.includes('href="/next/theme/warm"') && viaPv.includes('href="/next/theme/bold"') && !viaPv.includes('/next/theme/off'), '… whose bar offers all three themes, marks this one, and has no way to switch itself off')
     check(/Cormorant(\+|\s|&quot;|\\u0026quot;)?Garamond/.test(viaPv) && !/Playfair/.test(viaPv), "… and in the theme's fonts")
     const still = (await api('GET', `/school-settings/${hs2.id}?depth=0`, { token: admin })).json
     check((still?.style?.theme ?? null) === (hs2.style?.theme ?? null), "… without changing the school's own settings")
