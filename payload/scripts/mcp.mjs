@@ -4,6 +4,9 @@
 //   - page and news edits through MCP are saved as drafts: the live version
 //     doesn't change until someone publishes
 //   - no delete tools; private collections (users, form answers) aren't offered
+//   - publish: off on a key unless switched on; publishes named drafts; a
+//     site-wide publish lists with a code first and holds back [bracketed] drafts.
+//     Publishing is only tested on the throwaway MCP Test Academy site.
 //   - only Banner 61 admins can make keys
 //
 // BASE_URL, SMOKE_EMAIL / SMOKE_PASSWORD (a Banner 61 admin), as the other checks.
@@ -68,7 +71,7 @@ const allOn = {
   pages: { find: true },
   news: { find: true, create: true, update: true },
   media: { find: true, update: true },
-  'payload-mcp-tool': { pageSections: true, createPage: true, updatePage: true, editorLinks: true, uploadPhoto: true, uploadDocument: true, createSchool: true, previewLink: true },
+  'payload-mcp-tool': { pageSections: true, createPage: true, updatePage: true, editorLinks: true, uploadPhoto: true, uploadDocument: true, createSchool: true, previewLink: true, publish: true },
 }
 const made = await api('/api/payload-mcp-api-keys', {
   token,
@@ -124,6 +127,19 @@ if (post) {
   const live = await api(`/api/news/${post.id}?depth=0`, { token })
   ok(live.json?.title === post.title && live.json?._status === 'published', 'updateNews with draft:false still leaves the live post alone')
 } else ok(false, 'a published demo news post to test with')
+
+// publish: off on a key unless switched on.
+const KEY2 = `${KEY}-nopublish`
+const made2key = await api('/api/payload-mcp-api-keys', {
+  token,
+  method: 'POST',
+  body: { label: 'CI no publish', enableAPIKey: true, apiKey: KEY2, pages: { find: true } },
+})
+ok(made2key.status === 201, 'admin makes a second key without touching publish')
+const names2 = ((await mcp('tools/list', {}, { key: KEY2 })).json?.result?.tools ?? []).map((t) => t.name)
+ok(names2.includes('findPages') && !names2.includes('publish'), 'publish is off unless switched on')
+ok(names.includes('publish'), 'publish is listed when switched on')
+await api(`/api/payload-mcp-api-keys/${made2key.json?.doc?.id}`, { token, method: 'DELETE' })
 
 const sections = await call(KEY, 'pageSections', {})
 ok(/b61Hero/.test(sections), 'pageSections lists the section types')
@@ -200,6 +216,44 @@ const twinName = await call(KEY, 'createSchool', { name: 'MCP Test Academy' })
 ok(/is taken by|already a site/.test(twinName) && /slug/.test(twinName), 'createSchool won\u2019t add the same site twice, and says how to add a namesake')
 ok(/won.t work as a slug/.test(await call(KEY, 'createSchool', { name: 'Another', slug: 'Bad Slug!' })), 'createSchool checks the slug')
 ok(/won.t work as a slug/.test(await call(KEY, 'createSchool', { name: '!!!' })), 'createSchool refuses a name with no letters or numbers')
+
+// publish: only ever on the throwaway test site, never a real school's drafts.
+if (testSchoolId) {
+  const T = Number(testSchoolId)
+  const stamp = Date.now()
+  const mk = async (title) => (await call(KEY, 'createPage', { data: JSON.stringify({ school: T, title, slug: `mcp-pub-${stamp}-${title.length}`, sections: [] }) })).match(/id (\d+)/)?.[1]
+  const live = async (id) => (await api(`/api/pages/${id}?depth=0`, { token })).json
+  const latestDraft = async (id) => (await api(`/api/pages/${id}?depth=0&draft=true`, { token })).json
+
+  const a = await mk('MCP publish test')
+  ok(/Published 1 of 1/.test(await call(KEY, 'publish', { collection: 'pages', ids: [a] })), 'publish puts a new draft page live')
+  ok((await live(a))?._status === 'published', 'the page is live')
+  await call(KEY, 'updatePage', { id: Number(a), data: JSON.stringify({ title: 'MCP publish test, changed' }) })
+  ok((await live(a))?.title === 'MCP publish test', 'a later edit is only a draft until published')
+  await call(KEY, 'publish', { collection: 'pages', ids: [a] })
+  ok((await live(a))?.title === 'MCP publish test, changed', 'publishing again puts the latest draft live')
+  ok(/already live/.test(await call(KEY, 'publish', { collection: 'pages', ids: [a] })), 'publishing with nothing new says so')
+  ok(/not found/.test(await call(KEY, 'publish', { collection: 'pages', ids: [99999999] })), 'publish says when an item doesn\u2019t exist')
+  ok(/Give `collection`/.test(await call(KEY, 'publish', { ids: [a] })), 'publish needs a collection with ids')
+
+  // A whole site: list with a code, publish only what was listed, hold back [bracketed] drafts.
+  const b = await mk('MCP plain draft')
+  const c = await mk('[Add tuition amounts] MCP')
+  const list1 = await call(KEY, 'publish', { school: T })
+  const code1 = list1.match(/confirm "([0-9a-f]+)"/)?.[1]
+  ok(/Nothing has been published/.test(list1) && Boolean(code1), 'a site-wide publish lists first and gives a confirm code')
+  ok(list1.includes(`/pages/${b}`) && /new, never live/.test(list1) && /bracketed notes/.test(list1), 'the list marks new items and [bracketed] drafts')
+  ok((await latestDraft(b))?._status === 'draft', 'listing published nothing')
+  ok(/doesn’t match/.test(await call(KEY, 'publish', { school: T, confirm: 'not-the-code' })), 'a wrong confirm code publishes nothing')
+  await call(KEY, 'updatePage', { id: Number(b), data: JSON.stringify({ title: 'MCP plain draft, edited after listing' }) })
+  ok(/doesn’t match/.test(await call(KEY, 'publish', { school: T, confirm: code1 })), 'a code goes stale when something changes after listing')
+  ok((await latestDraft(b))?._status === 'draft', 'so nothing was published')
+  const code2 = (await call(KEY, 'publish', { school: T })).match(/confirm "([0-9a-f]+)"/)?.[1]
+  const done = await call(KEY, 'publish', { school: T, confirm: code2 })
+  ok(/published \d+ item/.test(done) && /Held back/.test(done), `a confirmed site-wide publish runs (${done.slice(0, 70)})`)
+  ok((await live(b))?.title === 'MCP plain draft, edited after listing', 'the listed draft went live as last edited')
+  ok((await latestDraft(c))?._status === 'draft', 'the [bracketed] draft was held back')
+}
 
 // previewLink: only for a school in Setup or Review
 ok(/isn't in Setup or Review/.test(await call(KEY, 'previewLink', { school: school.id })), 'previewLink refuses a school that isn\u2019t in setup')
