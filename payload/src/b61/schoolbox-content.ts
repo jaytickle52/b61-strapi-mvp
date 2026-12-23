@@ -3,6 +3,7 @@ import type { School } from '../payload-types'
 import { addDays, ymd, zoned } from '../events/time'
 import { fetchPhoto } from '../mcp/photos'
 import { plainToRich } from './kit/plain'
+import { SCHOOLBOX_PAGES, schoolboxMenus } from './schoolbox-pages'
 import { schoolboxProgram, schoolboxPrograms, type ProgramCopy } from '../templates/schoolbox-programs'
 
 /*
@@ -222,10 +223,32 @@ async function ensurePrograms({ payload, school, mine }: Ctx, photo: (name: stri
   }
 }
 
+/** Admissions, Student Life and the footer's policy pages: made once, then left to edit. */
+async function ensurePages({ payload, school, mine }: Ctx, photo: (name: string) => number | undefined) {
+  const have = new Set(((await payload.find({ collection: 'pages', where: mine, pagination: false, depth: 0, draft: true, overrideAccess: true, select: { slug: true } })).docs as any[]).map((d) => d.slug))
+  for (const page of SCHOOLBOX_PAGES) {
+    if (have.has(page.slug)) continue
+    await payload.create({
+      collection: 'pages',
+      data: { school: school.id, title: page.title, slug: page.slug, generateSlug: false, meta: { description: page.description }, sections: page.sections(photo, school.name), _status: 'published' } as any,
+      overrideAccess: true,
+    })
+  }
+}
+
+/** The header and footer menus (Jay, 23 Dec 2026), set once: later changes in School settings stay. */
+async function ensureMenus({ payload, mine }: Ctx) {
+  const s = (await payload.find({ collection: 'school-settings', where: mine, limit: 1, depth: 0, draft: true, overrideAccess: true })).docs[0] as any
+  if (!s || (s.menu ?? []).some((m: any) => m.label === 'Admissions')) return
+  await payload.update({ collection: 'school-settings', id: s.id, data: { ...s, ...schoolboxMenus(), _status: 'published' } as any, overrideAccess: true, context: { b61AllowDelete: true } })
+}
+
 export async function ensureSchoolboxContent(payload: Payload, school: School, photo: (name: string) => number | undefined) {
   const ctx: Ctx = { payload, school, mine: { school: { equals: school.id } } }
   await ensurePeople(ctx)
   await ensureEvents(ctx, photo)
   await ensurePrograms(ctx, photo)
+  await ensurePages(ctx, photo)
+  await ensureMenus(ctx)
   payload.logger.info(`[b61] Schoolbox demo staff, events and programs ready for ${school.name}`)
 }

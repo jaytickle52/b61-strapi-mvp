@@ -26,30 +26,30 @@ export type ProgramCopy = {
   day: { heading: string; rows: string[] }
 }
 
-type Photo = (name: string) => number | undefined
+export type Photo = (name: string) => number | undefined
 
 const text = (t: string) => ({ type: 'text', text: t, format: 0, style: '', mode: 'normal', detail: 0, version: 1 })
-const p = (t: string) => ({ type: 'paragraph', format: '', indent: 0, version: 1, direction: 'ltr', textFormat: 0, textStyle: '', children: [text(t)] })
-const h3 = (t: string) => ({ type: 'heading', tag: 'h3', format: '', indent: 0, version: 1, direction: 'ltr', children: [text(t)] })
-const rich = (...children: any[]) => ({ root: { type: 'root', format: '', indent: 0, version: 1, direction: 'ltr', children } })
-const url = (u: string) => ({ type: 'url', url: u })
-const heading = (t: string) => [{ text: t, emphasize: false }]
-const VISIT = '/schedule-a-visit'
+export const p = (t: string) => ({ type: 'paragraph', format: '', indent: 0, version: 1, direction: 'ltr', textFormat: 0, textStyle: '', children: [text(t)] })
+export const h3 = (t: string) => ({ type: 'heading', tag: 'h3', format: '', indent: 0, version: 1, direction: 'ltr', children: [text(t)] })
+export const rich = (...children: any[]) => ({ root: { type: 'root', format: '', indent: 0, version: 1, direction: 'ltr', children } })
+export const url = (u: string) => ({ type: 'url', url: u })
+export const heading = (t: string) => [{ text: t, emphasize: false }]
+export const VISIT = '/schedule-a-visit'
 
-const hero = (o: { eyebrow: string; title: string; intro: string; image?: number }) => ({
+export const hero = (o: { eyebrow: string; title: string; intro: string; image?: number }) => ({
   blockType: 'b61Hero', eyebrow: o.eyebrow, headingLevel: 'auto', heading: heading(o.title), subheadline: o.intro,
   buttons: [], layoutMode: o.image ? 'cover' : 'band', bandSize: 'compact', height: 'short', verticalPosition: 'center',
   ...(o.image ? { backgroundType: 'image', image: o.image, overlay: 'wash', overlayStrength: 65 } : {}),
   textAlign: 'left', surface: 'primary', entrance: 'on',
 })
 
-const outcomes = (title: string, items: ProgramCopy['outcomes']['items'], intro?: string) => ({
+export const outcomes = (title: string, items: ProgramCopy['outcomes']['items'], intro?: string) => ({
   blockType: 'b61CardGrid', headingLevel: 'auto', heading: heading(title), ...(intro ? { intro: rich(p(intro)) } : {}),
   source: 'manual', mediaType: 'icon', cards: items.map((i) => ({ icon: i.icon, title: i.title, body: rich(p(i.body)) })),
   arrangement: 'grid', columns: '3', textAlign: 'center', cardStyle: 'bordered', cardSurface: 'light', surface: 'soft', entrance: 'on',
 })
 
-const invite = (title: string, body: string) => ({
+export const invite = (title: string, body: string) => ({
   blockType: 'b61Cta', headingLevel: 'auto', heading: heading(title), body: toBody([{ type: 'body', body: rich(p(body)) }], { quotePhoto: false }),
   buttons: [{ label: 'Schedule a visit', link: url(VISIT), variant: 'primary' }, { label: 'Ask a question', link: url('/contact'), variant: 'secondary' }],
   textAlign: 'center', position: 'center', surface: 'soft', textPanel: 'none', eyebrowRule: 'both', entrance: 'on',

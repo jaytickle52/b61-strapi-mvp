@@ -127,6 +127,13 @@ html { scroll-padding-top: calc(var(--b61-sticky-h, 76px) + 16px); }
   outline-offset: var(--b61-focus-offset, 2px);
 }
 
+/* Narrow laptops: tighter labels, so a two-word label stays on one line. */
+@media (max-width: 1180px) {
+  .b61-hdr__top { gap: 4px; padding-inline: 7px; }
+}
+/* Up to four menus fit beside the name, so their labels never break. Longer menus may still wrap. */
+.b61-hdr__menu:not(:has(> :nth-child(5))) .b61-hdr__top { white-space: nowrap; }
+
 /* Dropdown */
 .b61-hdr__drop {
   position: absolute;

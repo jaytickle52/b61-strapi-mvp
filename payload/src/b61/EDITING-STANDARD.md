@@ -271,6 +271,8 @@ values in the header ("Padding · Normal / Tight"), so nothing is hidden.
 - **One page width.** Section content is `--b61-width` wide with its padding outside. Anything that carries
   its own side padding (header, page title, list pages, footer, cover hero) uses `--b61-page-max`, or the
   `.b61-wrap` class, so left and right edges line up on every page.
+- **Bold is not in capitals** (Jay, 23 Dec 2026): headings and card titles show in Title Case
+  (`src/b61/lib/title-case.ts`, when the page is shown), buttons and labels as typed.
 - **Families schedule a visit, never a tour** (Jay, 23 Dec 2026): buttons, pages, forms and menus say
   "visit" (`/schedule-a-visit`, "Visit request"). "Tour" only describes what happens during one ("tour the
   classrooms").

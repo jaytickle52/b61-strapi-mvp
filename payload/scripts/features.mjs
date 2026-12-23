@@ -485,7 +485,7 @@ async function main() {
     check(!before.includes('data-b61-hcase') && !before.includes('--b61-radius-btn'), 'Classic (no theme) adds no style to the page')
     await api('PATCH', `/school-settings/${hs2.id}`, { token: admin, body: { style: { theme: 'bold' }, _status: 'published' } })
     const bold = (await page('/', 'harbor-oaks')).text
-    check(bold.includes('data-b61-hcase="upper"') && bold.includes('--b61-radius-btn:0px'), 'the Bold theme sets capitals and square buttons')
+    check(!bold.includes('data-b61-hcase') && bold.includes('--b61-radius-btn:0px'), 'the Bold theme sets square buttons and no capitals')
     check(!(await page('/', 'cedar-ridge')).text.includes('data-b61-hcase'), "another school's style is untouched")
     check(bold.includes('data-b61-theme="bold"') && !before.includes('data-b61-theme'), "a Schoolbox theme marks the page for its own element styles; Classic doesn't")
     await api('PATCH', `/school-settings/${hs2.id}`, { token: admin, body: { style: { theme: 'bold', buttons: 'pill', headingCase: 'typed' }, _status: 'published' } })
@@ -578,6 +578,17 @@ async function main() {
         if (bad) check(false, `${slug}${p} still says "${bad}"`)
       }
     check((await fetch(`${BASE}/schedule-a-visit`, { headers: { cookie: 'b61-school=schoolbox' } })).status === 200, 'the visit page is at /schedule-a-visit')
+
+    // Menus, footer links and Bold's headings (Jay, 23 Dec 2026).
+    const front = (await sbGet('/home-bold', 'bold')).text
+    const tops = [...front.matchAll(/class="b61-hdr__top"[^>]*>([^<]+)</g)].map((m) => m[1])
+    check(JSON.stringify(tops) === JSON.stringify(['About', 'Admissions', 'Academics', 'Student Life']), `the demo menu is About, Admissions, Academics, Student Life (${tops.join(', ')})`)
+    const hrefs = new Set([...front.matchAll(/class="b61-(?:hdr|ftr)__link[^"]*" href="(\/[a-z-]*)"/g)].map((m) => m[1]))
+    check(hrefs.has('/privacy-policy') && hrefs.has('/accessibility'), 'the footer links to the privacy policy and accessibility')
+    for (const h of hrefs) if (h !== '/admin') { const r = await sbGet(h, 'bold'); if (r.status !== 200) check(false, `menu link ${h} opens (${r.status})`) }
+    check(hrefs.size > 15, `every menu and footer link opens (${hrefs.size})`)
+    check(/Faith at the Center/.test(front) && /You Want More Than Good Grades\./.test(front) && !front.includes('data-b61-hcase="upper"') && !front.includes('data-b61-btn-case'), 'Bold sets headings in Title Case, nothing in capitals')
+    check((await sbGet('/home-heritage', 'heritage')).text.includes('You want more than good grades.'), '… and Heritage keeps them as typed')
 
     const demoPw = (await sbGet('/parents', 'heritage')).text
     check(demoPw.includes('This is a demo') && demoPw.includes('banner'), 'the demo shows its parent feed password')
