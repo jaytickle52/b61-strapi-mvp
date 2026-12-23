@@ -275,7 +275,8 @@
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: var(--b61-width);
+  /* Padding included, so the words start where the sections below do (chrome.css). */
+  max-width: var(--b61-page-max, var(--b61-width));
   margin: 0 auto;
   padding: var(--b61-hero-pad-top, var(--b61-space-2xl)) var(--b61-pad-inline) var(--b61-hero-pad-bottom, calc(var(--b61-space-2xl) + var(--b61-space-lg)));
   color: var(--b61-white);

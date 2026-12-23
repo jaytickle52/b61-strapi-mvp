@@ -5413,10 +5413,13 @@ export interface Staff {
   school?: (number | null) | School;
   name: string;
   role: string;
+  /**
+   * Visitors can filter the staff page by this, e.g. Administration or Elementary. Spell it the same way for everyone in the group.
+   */
   department?: string | null;
   email?: string | null;
   /**
-   * Shown on staff cards. Use + or / for a Quote, Emphasis line or Callout; headings for parts of a longer bio.
+   * Shown on the person's own page; staff cards show the first sentence or two. Use + or / for a Quote, Emphasis line or Callout; headings for parts of a longer bio.
    */
   bio?: {
     root: {
@@ -5730,7 +5733,7 @@ export interface SchoolSetting {
    */
   style?: {
     /**
-     * Classic: The original B61 look: rounded corners, pill buttons, italic accent lines, offset photo frames. Heritage: Traditional and collegiate: centred logo, serif headings, square corners, thin rules, boxed cards and framed photos. Warm: Friendly and open: header over the hero, a curved hero edge, rounded type and corners, soft colour washes and icon cards. Bold: Poster-like: heavy capital headings at dramatic sizes, square edges, hard colour bands, cards that overlap the hero and a big wordmark footer. Picking Heritage, Warm or Bold also sets its fonts; change them after if you like.
+     * Classic: The original B61 look: rounded corners, pill buttons, italic accent lines, offset photo frames. Heritage: Traditional and collegiate: serif headings, square corners, thin rules, boxed cards and framed photos. Warm: Friendly and open: header over the hero, a curved hero edge, rounded type and corners, soft colour washes and icon cards. Bold: Poster-like: heavy capital headings at dramatic sizes, square edges, hard colour bands, cards that overlap the hero and a big wordmark footer. Picking Heritage, Warm or Bold also sets its fonts; change them after if you like.
      */
     theme?: ('classic' | 'heritage' | 'warm' | 'bold') | null;
     /**

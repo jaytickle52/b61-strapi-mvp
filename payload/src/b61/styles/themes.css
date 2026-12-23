@@ -32,6 +32,25 @@
   --b61-hero-pad-bottom: calc(var(--b61-pad-block) + var(--b61-overlap-y));
 }
 
+/* Every theme: in a hero, a Light button beside a Primary one is drawn as an
+   outline. On a dark or photo hero both would be the same solid white, so the
+   second action read as a second first one (Jay, 23 Dec 2026). */
+[data-b61-theme] .b61-hero__inner .b61-btn--primary ~ .b61-btn--light {
+  --b61-btn-bg: transparent;
+  --b61-btn-text: var(--hero-on, var(--b61-white));
+  --b61-btn-border: color-mix(in srgb, var(--hero-on, var(--b61-white)) var(--b61-btn-outline-strength-on-dark), transparent);
+  --b61-btn-bg-hover: var(--hero-on, var(--b61-white));
+  --b61-btn-border-hover: var(--hero-on, var(--b61-white));
+  --b61-btn-text-hover: var(--hero-on-inverse, var(--b61-ink));
+}
+
+/* Every theme: subheads inside running text carry the heading weight, so a
+   long page (a program page) can be skimmed. */
+[data-b61-theme] .b61-prose__body h3 {
+  font-size: calc(var(--b61-text-h3) * 0.92);
+  font-weight: var(--b61-text-display-weight, 700);
+}
+
 /* ===========================================================================
    HERITAGE: traditional and collegiate. Serif headings set with care, thin
    rules, boxed cards with an inner keyline, quotes between rules.
@@ -68,6 +87,13 @@
   font-weight: var(--b61-text-display-weight, 600);
   letter-spacing: 0.01em;
 }
+
+/* The close frame sets the photo one step past its column. Keep it inside, so
+   photos end where the header, titles and footer do (Jay, 23 Dec 2026). */
+[data-b61-theme='heritage'] .b61-split__frame { margin-inline: 0 var(--b61-frame-offset); }
+[data-b61-theme='heritage'] .b61-split--img-left .b61-split__frame { margin-inline: var(--b61-frame-offset) 0; }
+[data-b61-theme='heritage'] .b61-fimg__frame { width: calc(100% - var(--b61-frame-offset)); margin-inline: 0 auto; }
+[data-b61-theme='heritage'] .b61-fimg__frame--flip { margin-inline: auto 0; }
 
 /* Quotes between two rules, set like a printed page. */
 [data-b61-theme='heritage'] .b61-quote__figure {
@@ -130,8 +156,9 @@
 
 /* The quote mark becomes a filled bubble. */
 [data-b61-theme='warm'] .b61-quote__mark {
-  display: inline-grid;
+  display: grid;
   place-items: center;
+  margin-inline: var(--b61-align-inline, auto);
   width: 64px;
   height: 64px;
   border-radius: 999px;

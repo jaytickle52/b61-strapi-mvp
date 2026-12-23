@@ -26,6 +26,22 @@ html { scroll-padding-top: calc(var(--b61-sticky-h, 76px) + 16px); }
 .b61-skip:focus { transform: none; outline: 3px solid var(--b61-focus, #1f3a5f); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .b61-skip { transition: transform 0.15s ease; } }
 
+/* ---------- Page width ----------
+   Every band's content is --b61-width wide with its side padding OUTSIDE it.
+   --b61-page-max is that width plus the padding, for boxes that carry the padding
+   themselves (header, page title, list pages, footer), so their left and right
+   edges line up with the sections (Jay, 23 Dec 2026). */
+:root { --b61-page-max: calc(var(--b61-width) + 2 * var(--b61-pad-inline, 20px)); }
+.b61-wrap {
+  width: 100%;
+  max-width: var(--b61-page-max);
+  margin-inline: auto;
+  padding-inline: var(--b61-pad-inline, 20px);
+}
+/* The space above and below, in step with the site's Section spacing. */
+.b61-wrap--band { padding-block: min(56px, var(--b61-pad-block)); }
+.b61-pagehead { padding-block: min(80px, var(--b61-pad-block)); }
+
 /* ---------- Header ---------- */
 .b61-hdr {
   --b61-hdr-h: 76px;
@@ -42,7 +58,7 @@ html { scroll-padding-top: calc(var(--b61-sticky-h, 76px) + 16px); }
   align-items: center;
   gap: var(--b61-space-md);
   min-height: var(--b61-hdr-h);
-  max-width: var(--b61-width);
+  max-width: var(--b61-page-max);
   margin: 0 auto;
   padding: 0 var(--b61-pad-inline, 20px);
 }
@@ -155,7 +171,7 @@ html { scroll-padding-top: calc(var(--b61-sticky-h, 76px) + 16px); }
   display: grid;
   grid-template-columns: repeat(var(--b61-mega-cols, 3), minmax(0, 1fr));
   gap: var(--b61-space-lg);
-  max-width: var(--b61-width);
+  max-width: var(--b61-page-max);
   margin: 0 auto;
   padding: var(--b61-space-lg) var(--b61-pad-inline, 20px) var(--b61-space-xl);
 }
@@ -356,7 +372,7 @@ html.b61-hdr-lock { overflow: hidden; }
   display: grid;
   gap: var(--b61-space-xl) var(--b61-space-lg);
   grid-template-columns: minmax(0, 1fr);
-  max-width: var(--b61-width);
+  max-width: var(--b61-page-max);
   margin: 0 auto;
   padding: var(--b61-space-2xl, 64px) var(--b61-pad-inline, 20px) var(--b61-space-xl);
 }
@@ -398,9 +414,11 @@ html.b61-hdr-lock { overflow: hidden; }
 }
 .b61-ftr__col ul { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .b61-ftr__base {
+  /* Its rule is as wide as the content, so the padding is outside it. */
+  width: calc(100% - 2 * var(--b61-pad-inline, 20px));
   max-width: var(--b61-width);
   margin: 0 auto;
-  padding: var(--b61-space-md) var(--b61-pad-inline, 20px) var(--b61-space-lg);
+  padding: var(--b61-space-md) 0 var(--b61-space-lg);
   border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   font-size: 0.85rem;
 }
@@ -447,7 +465,7 @@ html.b61-hdr-lock { overflow: hidden; }
   display: flex;
   align-items: center;
   gap: var(--b61-space-sm, 12px);
-  max-width: var(--b61-width);
+  max-width: var(--b61-page-max);
   margin: 0 auto;
   padding: 10px var(--b61-pad-inline, 20px);
 }
@@ -546,7 +564,7 @@ html.b61-hdr-lock { overflow: hidden; }
 [data-b61-footer='wordmark'] .b61-ftr { overflow: hidden; }
 [data-b61-footer='wordmark'] .b61-ftr__wordmark {
   display: block;
-  max-width: var(--b61-width);
+  max-width: var(--b61-page-max);
   margin: var(--b61-space-lg) auto -0.14em;
   padding: 0 var(--b61-pad-inline, 20px);
   font-family: var(--b61-font-display);
@@ -575,3 +593,37 @@ html.b61-hdr-lock { overflow: hidden; }
   /* Centred logo keeps its centred brand; the Menu button sits at the right. */
   [data-b61-menu='panel'][data-b61-header='centred'] .b61-hdr__bar { grid-template-areas: '. brand end'; padding-bottom: 12px; }
 }
+
+/* A photo on an event, news or staff page: the site's own corners. */
+.b61-photo { border-radius: var(--b61-radius, 14px); }
+
+/* Filter chips (News categories, staff departments). */
+.b61-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.b61-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 18px;
+  border: 1px solid var(--b61-border-strong, var(--b61-border));
+  border-radius: var(--b61-radius-btn, 999px);
+  color: var(--b61-ink);
+  font-family: var(--b61-font-ui, inherit);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.b61-chip:hover { border-color: var(--b61-primary-text, var(--b61-primary)); color: var(--b61-primary-text, var(--b61-primary)); }
+.b61-chip[aria-current] { background: var(--b61-primary); border-color: var(--b61-primary); color: var(--b61-on-primary, #fff); }
+.b61-chip:focus-visible { outline: var(--b61-focus-width, 2px) solid var(--b61-focus, currentColor); outline-offset: 2px; }
+
+/* A staff member's page: portrait beside the bio. */
+.b61-person { display: grid; gap: var(--b61-space-lg) clamp(32px, 5vw, 72px); }
+.b61-person__photo { width: 100%; max-width: 360px; aspect-ratio: 4 / 5; object-fit: cover; object-position: var(--b61-photo-focus, center); }
+.b61-person__back a { color: var(--b61-primary-text, var(--b61-primary)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.b61-person__back { margin: var(--b61-space-lg) 0 0; }
+@media (min-width: 768px) { .b61-person:has(.b61-person__photo) { grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); align-items: start; } }
+
+/* Parent feed: cards and the sign-in box follow the site's corners. */
+.b61-feedcard { padding: 20px 24px; border: 1px solid var(--b61-border); border-radius: var(--b61-radius, 14px); }
+.b61-demo-hint { padding: 12px 16px; border: 1px dashed var(--b61-border-strong, var(--b61-border)); border-radius: var(--b61-radius-sm, 8px); background: var(--b61-surface-soft); font-size: 0.95rem; }

@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
-import { getEvents, getNews, getStaff, hiddenFromSearch, payloadClient, siteOrigin, currentSchool } from '@/lib/data'
+import { getEvents, getNews, hiddenFromSearch, payloadClient, siteOrigin, currentSchool } from '@/lib/data'
+import { getPeople } from '@/lib/staff'
 import { mainDomainResponse } from '@/seo/domains'
 
 /* This school's sitemap: every published, public page (programs are pages), event and news post. */
@@ -21,12 +22,13 @@ export async function GET() {
       if (p.meta?.noindex) continue
       urls.push({ loc: p.slug === 'home' ? `${origin}/` : `${origin}/${p.slug}`, lastmod: p.updatedAt })
     }
-    const [events, news, staff] = await Promise.all([getEvents({ limit: 500 }), getNews({ limit: 500 }), getStaff(500)])
+    const [events, news, staff] = await Promise.all([getEvents({ limit: 500 }), getNews({ limit: 500 }), getPeople()])
     // A list page changes when anything on it does: its newest item's date. Empty lists are left out.
     const newest = (docs: any[]) => docs.map((d) => d.updatedAt as string).filter(Boolean).sort().at(-1)
     const lists: [string, any[]][] = [['events', events], ['news', news], ['staff', staff]]
     for (const [path, docs] of lists) if (docs.length) urls.push({ loc: `${origin}/${path}`, lastmod: newest(docs) })
     for (const x of events as any[]) if (x.audience === 'public' && !x.meta?.noindex) urls.push({ loc: `${origin}/events/${x.slug}`, lastmod: x.updatedAt })
+    for (const p of staff) if (p.hasBio) urls.push({ loc: `${origin}/staff/${p.slug}`, lastmod: p.updatedAt })
     for (const x of news as any[]) if (x.audience === 'public' && !x.meta?.noindex) urls.push({ loc: `${origin}/news/${x.slug}`, lastmod: x.updatedAt })
   }
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')

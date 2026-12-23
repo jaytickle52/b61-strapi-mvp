@@ -270,7 +270,9 @@ type Theme = {
  * The themes. Heritage, Warm and Bold are the three Schoolbox looks: each sets
  * its dials and fonts here, and its own treatment of the elements in
  * styles/themes.css (keyed on data-b61-theme), so the three differ in
- * arrangement and character, not only in colour. Classic is the original B61
+ * arrangement and character, not only in colour. All three share one header
+ * arrangement (logo left, menu right; Jay, 23 Dec 2026): Warm's lies over the
+ * hero photo, and none of them centres the logo. Classic is the original B61
  * look and the fallback for any school without a theme (it emits nothing).
  */
 export const THEMES: Record<ThemeName, Theme> = {
@@ -281,11 +283,11 @@ export const THEMES: Record<ThemeName, Theme> = {
   },
   heritage: {
     label: 'Heritage',
-    description: 'Traditional and collegiate: centred logo, serif headings, square corners, thin rules, boxed cards and framed photos.',
+    description: 'Traditional and collegiate: serif headings, square corners, thin rules, boxed cards and framed photos.',
     fonts: { headingFont: 'Cormorant Garamond', bodyFont: 'Source Sans 3', uiFont: 'Lato' },
     dials: {
-      header: 'centred', corners: 'square', buttons: 'square', buttonCase: 'capitals', headingWeight: 'semibold',
-      emphasis: 'italic', frames: 'close', spacing: 'airy', heroEdge: 'hidden', motion: 'fade',
+      corners: 'square', buttons: 'square', buttonCase: 'capitals', headingWeight: 'semibold',
+      emphasis: 'italic', frames: 'close', spacing: 'compact', heroEdge: 'hidden', motion: 'fade',
     },
   },
   warm: {
@@ -294,7 +296,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     fonts: { headingFont: 'Nunito', bodyFont: 'Nunito Sans', uiFont: 'Nunito Sans' },
     dials: {
       header: 'overlay', corners: 'round', buttons: 'pill', headingWeight: 'heavy', headingTracking: 'tight', emphasis: 'colour',
-      eyebrow: 'none', eyebrowCase: 'typed', frames: 'none', spacing: 'airy', heroEdge: 'hidden', motion: 'float',
+      eyebrow: 'none', eyebrowCase: 'typed', frames: 'none', spacing: 'compact', heroEdge: 'hidden', motion: 'float',
     },
   },
   bold: {
@@ -303,7 +305,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     fonts: { headingFont: 'Montserrat', bodyFont: 'Inter', uiFont: 'Montserrat' },
     dials: {
       footer: 'wordmark', corners: 'square', buttons: 'square', buttonCase: 'capitals', headingCase: 'capitals', headingWeight: 'heavy',
-      headingTracking: 'tight', typeScale: 'dramatic', emphasis: 'colour', frames: 'none', width: 'wide', motion: 'rise',
+      headingTracking: 'tight', typeScale: 'dramatic', emphasis: 'colour', frames: 'none', spacing: 'compact', width: 'wide', motion: 'rise',
     },
   },
 }

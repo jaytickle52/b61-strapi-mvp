@@ -260,10 +260,19 @@ values in the header ("Padding · Normal / Tight"), so nothing is hidden.
 - **Schoolbox themes (Heritage, Warm, Bold; 16 Nov 2026)** replace Modern, Soft and Editorial (the migration
   maps Soft to Warm, Editorial to Heritage, Modern to Classic). Each sets dials, **fonts** and
   `data-b61-theme` on `<html>`; `src/b61/styles/themes.css` holds each theme's own element treatment
-  (Heritage: keylined boxed cards, rules under headings, quotes between rules; Warm: curved hero corner, soft
+  (all three: logo left, menu right; Heritage: keylined boxed cards, rules under headings, quotes between rules; Warm: curved hero corner, soft
   card shadows, icons in circles; Bold: accent bars on cards, heavy rules, capital card titles). Rules there
   key on the theme attribute only, so Classic schools never change. Picking a theme in the admin also sets
   its three fonts in the form (`ThemeSelect.tsx`); the school can change them after.
+- **Neighbouring sections never share a colour in the Schoolbox themes** (Jay, 23 Dec 2026).
+  `src/b61/lib/alternate.ts` draws the second of two same-coloured sections on the other light ground
+  (none <-> soft) when the page is shown; what the editor saved doesn't change. Classic sites keep every
+  surface as picked.
+- **One page width.** Section content is `--b61-width` wide with its padding outside. Anything that carries
+  its own side padding (header, page title, list pages, footer, cover hero) uses `--b61-page-max`, or the
+  `.b61-wrap` class, so left and right edges line up on every page.
+- **Staff bios** have their own page at `/staff/<name>` (from the name; nothing to fill in). Staff cards show
+  the first words and link to it. `/staff` filters by Department, in the order people are listed.
 - The **arrangement** of a Schoolbox home page comes from the **Home (Schoolbox)** page template
   (`src/templates/schoolbox.ts`): the same slots for every theme, laid out with ordinary element options
   (Heritage: centred photo hero, boxed cards; Warm: curved photo hero, icon cards on a wash; Bold: split hero

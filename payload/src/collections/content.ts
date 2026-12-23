@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import { ymd, zoned } from '../events/time'
+import { slugify } from '../lib/slugify'
 import { slugField } from 'payload'
 import { descriptionEditor, tidyRemovedNodes } from '../b61/kit/editors'
 
@@ -237,7 +238,7 @@ export const Staff: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'role', 'department'],
     description: 'Drag the handle at the start of each row to change the order on the website.',
-    livePreview: livePreview(() => '/staff'),
+    livePreview: livePreview((d) => (d.name ? `/staff/${slugify(String(d.name))}` : '/staff')),
   },
   access: { read: publishedOrSignedIn, ...writeAccess },
   versions: drafts,
@@ -248,9 +249,9 @@ export const Staff: CollectionConfig = {
   fields: [
     { name: 'name', type: 'text', required: true },
     { name: 'role', type: 'text', required: true },
-    { name: 'department', type: 'text' },
+    { name: 'department', type: 'text', admin: { description: 'Visitors can filter the staff page by this, e.g. Administration or Elementary. Spell it the same way for everyone in the group.' } },
     { name: 'email', type: 'email' },
-    describedField('bio', { admin: { description: 'Shown on staff cards. Use + or / for a Quote, Emphasis line or Callout; headings for parts of a longer bio.' } }),
+    describedField('bio', { admin: { description: 'Shown on the person\'s own page; staff cards show the first sentence or two. Use + or / for a Quote, Emphasis line or Callout; headings for parts of a longer bio.' } }),
     { name: 'photo', type: 'upload', relationTo: 'media' },
   ],
 }

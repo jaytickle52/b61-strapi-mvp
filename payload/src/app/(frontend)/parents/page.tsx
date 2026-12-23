@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
-import { currentSchool, formatDate, getParentFeed, getParentPassword, eventWhen } from "@/lib/data";
+import { currentSchool, formatDate, getParentFeed, getParentPassword, shownParentPassword, eventWhen } from "@/lib/data";
 
 export const metadata = { title: "Parent feed", robots: { index: false } };
 
@@ -41,18 +41,24 @@ function Badge({ audience }: { audience: string }) {
 export default async function ParentsPage({ searchParams }: PageProps<"/parents">) {
   const signedIn = Boolean(await getParentPassword()) && (await cookies()).get(COOKIE)?.value === (await accessKey());
   const { error } = await searchParams;
+  const demoPassword = signedIn ? null : await shownParentPassword();
 
   if (!signedIn) {
     return (
       <>
         <PageHeader eyebrow="Families" title="Parent feed" intro="Events and updates for current families. Enter the parent password from the school office." />
-        <section className="mx-auto w-full max-w-md px-5 py-14">
-          <form action={signIn} className="space-y-4 rounded-2xl border border-line p-6">
+        <section className="b61-wrap b61-wrap--band">
+          <form action={signIn} className="b61-feedcard max-w-md space-y-4">
+            {demoPassword && (
+              <p className="b61-demo-hint">
+                This is a demo. To see what parents see, use the password <strong>{demoPassword}</strong>.
+              </p>
+            )}
             <label className="block text-sm font-semibold" htmlFor="password">Parent password</label>
             <input id="password" name="password" type="password" required autoComplete="current-password"
-              className="w-full rounded-xl border border-line px-4 py-3 text-base outline-none focus:border-brand" />
+              className="b61-search__input w-full" />
             {error && <p role="alert" className="text-sm text-red-700">That password didn't work. Please try again.</p>}
-            <button type="submit" className="btn btn-primary w-full justify-center">See the parent feed</button>
+            <button type="submit" className="b61-btn b61-btn--primary b61-btn--block">See the parent feed</button>
           </form>
         </section>
       </>
@@ -64,12 +70,12 @@ export default async function ParentsPage({ searchParams }: PageProps<"/parents"
   return (
     <>
       <PageHeader eyebrow="Families" title="Parent feed" intro="Everything for current families, in one place. Parents-only items never appear on the public website." />
-      <div className="mx-auto grid w-full max-w-5xl gap-12 px-5 py-14 sm:px-8 lg:grid-cols-2">
+      <div className="b61-wrap b61-wrap--band grid gap-12 lg:grid-cols-2">
         <section aria-labelledby="feed-events">
           <h2 id="feed-events" className="mb-5 text-2xl">Coming up</h2>
           <ul className="space-y-4">
             {events.map((e) => (
-              <li key={e.id} className="rounded-2xl border border-line p-5">
+              <li key={e.id} className="b61-feedcard">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <span className="text-sm font-semibold text-brand">{eventWhen(e)}</span>
                   <Badge audience={e.audience} />
@@ -86,7 +92,7 @@ export default async function ParentsPage({ searchParams }: PageProps<"/parents"
           <h2 id="feed-news" className="mb-5 text-2xl">Updates</h2>
           <ul className="space-y-4">
             {news.map((n) => (
-              <li key={n.id} className="rounded-2xl border border-line p-5">
+              <li key={n.id} className="b61-feedcard">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <span className="text-sm font-semibold text-brand">{formatDate(n.date)}</span>
                   <Badge audience={n.audience} />
@@ -99,7 +105,7 @@ export default async function ParentsPage({ searchParams }: PageProps<"/parents"
           </ul>
         </section>
       </div>
-      <form action={signOut} className="mx-auto w-full max-w-5xl px-5 pb-14 sm:px-8">
+      <form action={signOut} className="b61-wrap pb-14">
         <button type="submit" className="text-sm underline">Sign out</button>
       </form>
     </>

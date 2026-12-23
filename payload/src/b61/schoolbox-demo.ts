@@ -3,6 +3,8 @@ import type { School } from '../payload-types'
 import { ensureDemoImages } from './demo'
 import { schoolboxHome, type SchoolboxCopy } from '../templates/schoolbox'
 import type { ThemeName } from './lib/style'
+import { photoSetFor } from './demo-photos'
+import { ensureSchoolboxContent } from './schoolbox-content'
 
 /*
  * The Schoolbox demo school (Hourglass Christian School). The seed gives it
@@ -81,5 +83,8 @@ export async function ensureSchoolboxDemo(payload: Payload, school: School) {
       overrideAccess: true,
     })
   }
+  // Staff, events and program pages, with the school's demo photos by name.
+  const names = photoSetFor(school.slug).order
+  await ensureSchoolboxContent(payload, school, (name) => (names.includes(name) ? imgs[names.indexOf(name)] : undefined))
   payload.logger.info(`[b61] Schoolbox demo pages ready for ${school.name}`)
 }

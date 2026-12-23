@@ -27,9 +27,11 @@ export default async function NewsPostPage({ params }: PageProps<"/news/[slug]">
     <>
       <JsonLd data={await articleSchema(post)} />
       <PageHeader eyebrow={[formatDate(post.date), ...cats.map((c) => c.name)].join(" · ")} title={post.title} intro={post.summary} crumbs={[{ name: "News", path: "/news" }, { name: post.title, path: `/news/${slug}` }]} />
-      <article className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-8">
-        {img && <img {...img} alt={alt} className="mb-8 h-auto w-full rounded-3xl" />}
+      <article className="b61-wrap b61-wrap--band">
+        <div className="max-w-3xl">
+        {img && <img {...img} alt={alt} className="mb-8 h-auto w-full b61-photo" />}
         <RichText content={post.body} />
+        </div>
       </article>
     </>
   );

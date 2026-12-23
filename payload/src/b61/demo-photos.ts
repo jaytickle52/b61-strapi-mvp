@@ -91,6 +91,8 @@ export const SCHOOL_PHOTOS: Record<string, SchoolPhotoSet> = {
     order: [
       'smiling-uniform-kids', 'cactus-mural', 'two-girls-writing', 'playground-recess',
       'circle-time', 'coloring-table', 'floor-drawing', 'hallway-artwork', 'drawing-together', 'tablet-teamwork',
+      // For the program pages and events (Dec 2026).
+      'whiteboard-boy', 'teacher-at-board', 'science-goggles', 'teens-portrait-class', 'round-table-study', 'teens-writing', 'uniform-line-up', 'uniform-class-looking-up',
     ],
     programs: ['circle-time', 'hallway-artwork', 'tablet-teamwork'],
     items: {

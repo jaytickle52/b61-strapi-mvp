@@ -15,7 +15,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   return (
     <>
       <PageHeader title="Search" />
-      <section className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
+      <section className="b61-wrap b61-wrap--band">
+        <div className="max-w-3xl">
         <form action="/search" method="get" role="search" className="b61-search">
           <label htmlFor="b61-search-q" className="b61-search__label">
             Search this site
@@ -45,6 +46,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             ))}
           </ol>
         )}
+        </div>
       </section>
     </>
   );
