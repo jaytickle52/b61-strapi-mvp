@@ -8,7 +8,7 @@ import { originOf } from './origin'
  * without someone adding it in the admin first. Banner 61 admins' keys only.
  *
  * It does exactly what "Create new" under Banner 61 > Schools does: the school
- * gets its School settings, the standard forms (inquiry, tour, contact, apply)
+ * gets its School settings, the standard forms (inquiry, visit, contact, apply)
  * and their pages (src/school/starter.ts). It doesn't set domains or the
  * Schoolbox setup stage: pointing a domain is a launch step, done in the admin.
  *
@@ -38,7 +38,7 @@ export const slugify = (name: string) =>
 export const createSchool = {
   name: 'createSchool',
   description:
-    'Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, tour, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. Domains are added in the admin at launch. Banner 61 admins only.',
+    'Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, visit, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. Domains are added in the admin at launch. Banner 61 admins only.',
   parameters: {
     name: z.string(),
     slug: z.string().optional(),

@@ -310,7 +310,7 @@ export async function getParentPassword(): Promise<string | null> {
 }
 
 /** The Schoolbox sales demo's parent password. It is printed on the page for anyone to use, so it must never open a real school's feed. */
-const DEMO_PARENT_PASSWORD = 'hourglass'
+const DEMO_PARENT_PASSWORD = 'banner'
 const demoSchool = async () => {
   const school = await currentSchool()
   return school?.slug === 'schoolbox' && !school.domains?.length
@@ -406,6 +406,9 @@ export async function findRedirect(path: string): Promise<{ to: string; permanen
   )()
 }
 
+const DEMO_SCHOOLS = new Set(['cedar-ridge', 'harbor-oaks', 'schoolbox'])
+const DEMO_SAMPLE_PAGES = /^\/(home-(heritage|warm|bold)|elements|layout-ideas.*|more-layout-ideas)$/
+
 /** Site search: this school's published pages, programs, events and news. */
 export async function searchSite(q: string, limit = 30) {
   const term = q.trim().slice(0, 100)
@@ -423,8 +426,12 @@ export async function searchSite(q: string, limit = 30) {
     overrideAccess: true,
   })
   const t = term.toLowerCase()
+  // The demo schools' sample pages (one home page per theme, the Element library, Layout ideas)
+  // are for us to compare designs, not part of the school's site, so search leaves them out.
+  const samples = DEMO_SCHOOLS.has((await currentSchool())?.slug ?? '') ? DEMO_SAMPLE_PAGES : null
+  const docs = (res.docs as any[]).filter((d) => !samples?.test(d.url ?? ''))
   // Title matches first, then the plugin's priority (pages, programs, events, news).
-  return (res.docs as any[]).sort((a, b) => Number(!String(a.title).toLowerCase().includes(t)) - Number(!String(b.title).toLowerCase().includes(t)))
+  return docs.sort((a, b) => Number(!String(a.title).toLowerCase().includes(t)) - Number(!String(b.title).toLowerCase().includes(t)))
 }
 
 /** This school's subscribe feed address (with ?school= on a shared demo address). */

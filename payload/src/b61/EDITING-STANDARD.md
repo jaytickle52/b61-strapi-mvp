@@ -45,7 +45,7 @@ without scrolling, and each panel says what is in it.
 
 How the kit does it (`defineElement`, nothing per element):
 - Every Content panel starts closed, with what is in it in the header: the heading
-  text, the button labels ("Buttons · Schedule a tour, Apply now"), the photo's alt
+  text, the button labels ("Buttons · Schedule a visit, Apply now"), the photo's alt
   text, or a count ("6 photos").
 - **One panel opens first.** If the main content sits outside the panels (a list, the
   Content editor, a column of elements), it is already in view and every panel starts
@@ -82,7 +82,7 @@ values in the header ("Padding · Normal / Tight"), so nothing is hidden.
   19 Nov 2026): pages, and web addresses on the same site ("/apply"), open in place;
   documents and other websites open in a new tab. Email and phone links open in place.
   One rule for every link, the Content editor's included: `opensNewTab()` in `lib/media.ts`.
-- **Repeater rows are named by their content** ("Schedule a tour"), not "Button 01".
+- **Repeater rows are named by their content** ("Schedule a visit"), not "Button 01".
 - **A list is not wrapped in a panel of the same name.** The list is the section.
   The exception is Buttons, which sits in a closed panel so it can say what it holds;
   the list's own title is hidden there, so the name shows once.
@@ -172,7 +172,7 @@ values in the header ("Padding · Normal / Tight"), so nothing is hidden.
 - Split, Prose and CTA Band have one Content editor, typed like a document.
 - Its + / slash menu offers the band's own pieces as cards: Pull quote, Icon list, Emphasis,
   Button, Callout and Table (and Divider in Prose). One way to make each thing.
-- Button: one button in the flow of the text ("Schedule a tour"), same four styles as
+- Button: one button in the flow of the text ("Schedule a visit"), same four styles as
   everywhere else. Reach for a CTA Band only when the button needs a whole band.
 - Callout: a short notice set apart from the text ("Applications due March 1"). Tone is
   Note, Important or Celebrate; title, a line of text and an optional link. Colours come
@@ -271,6 +271,9 @@ values in the header ("Padding · Normal / Tight"), so nothing is hidden.
 - **One page width.** Section content is `--b61-width` wide with its padding outside. Anything that carries
   its own side padding (header, page title, list pages, footer, cover hero) uses `--b61-page-max`, or the
   `.b61-wrap` class, so left and right edges line up on every page.
+- **Families schedule a visit, never a tour** (Jay, 23 Dec 2026): buttons, pages, forms and menus say
+  "visit" (`/schedule-a-visit`, "Visit request"). "Tour" only describes what happens during one ("tour the
+  classrooms").
 - **Staff bios** have their own page at `/staff/<name>` (from the name; nothing to fill in). Staff cards show
   the first words and link to it. `/staff` filters by Department, in the order people are listed.
 - The **arrangement** of a Schoolbox home page comes from the **Home (Schoolbox)** page template
@@ -281,7 +284,7 @@ values in the header ("Padding · Normal / Tight"), so nothing is hidden.
 - **Theme preview:** `/next/theme/<heritage|warm|bold|classic|off>` shows the current school in that theme on
   demo and preview addresses only (never a school's own domain); `?school=<slug>` picks the school,
   `?to=/path` the page. A bar at the bottom switches themes. The Schoolbox demo school (`schoolbox`,
-  Hourglass Christian School, `src/b61/schoolbox-demo.ts`) has `/home-heritage`, `/home-warm`, `/home-bold`.
+  Banner Christian School, `src/b61/schoolbox-demo.ts`) has `/home-heritage`, `/home-warm`, `/home-bold`.
 
 ## 15. Header, footer and hero layouts (L2)
 

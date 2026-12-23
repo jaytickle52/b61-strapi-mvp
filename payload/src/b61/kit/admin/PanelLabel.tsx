@@ -19,7 +19,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
  * A panel header that shows what is set inside it, so a closed panel still says
  * what it holds. Design panels list their choices ("Padding · Normal / Tight");
  * Content panels show the first thing filled in ("Heading · A place to grow",
- * "Buttons · Schedule a tour, Apply now", "Media · Students in the library").
+ * "Buttons · Schedule a visit, Apply now", "Media · Students in the library").
  * The kit builds the spec from the panel's own fields; nothing is hand-written per element.
  */
 export function PanelLabel(props: Spec) {

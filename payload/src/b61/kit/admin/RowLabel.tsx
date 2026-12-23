@@ -10,7 +10,7 @@ function firstWords(rich: any): string {
   return walk(rich?.root).trim().slice(0, 60)
 }
 
-/** Names a repeater row after what was typed in it ("Schedule a tour"), or its photo, not "Button 01". */
+/** Names a repeater row after what was typed in it ("Schedule a visit"), or its photo, not "Button 01". */
 export function LabelRow() {
   const { data, rowNumber } = useRowLabel<Record<string, any>>()
   const photo = usePhotoName(data?.image)

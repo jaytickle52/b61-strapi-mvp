@@ -148,7 +148,7 @@ export const formBuilderConfig: FormBuilderPluginConfig = {
       group: 'Forms',
       defaultColumns: ['title', 'updatedAt'],
       description:
-        'Inquiry, tour, contact and application forms. Add one to a page with the Form element.',
+        'Inquiry, visit, contact and application forms. Add one to a page with the Form element.',
     },
     // Forms go live as soon as they're saved, so only publishers change them.
     access: { read: signedIn, create: publishersOnly, update: publishersOnly, delete: publishersOnly },

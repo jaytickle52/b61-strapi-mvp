@@ -84,7 +84,7 @@ const heading = (text: string, em?: string) => [{ text, emphasize: false }, ...(
 export function schoolboxHome(theme: ThemeName, c: SchoolboxCopy, photos: SchoolboxPhotos = {}): any[] {
   const t = theme === 'classic' ? 'warm' : theme
   const heroImg = photos.hero ? { image: photos.hero } : {}
-  const visit = '/schedule-a-tour'
+  const visit = '/schedule-a-visit'
 
   // 1. Hero
   const hero = {

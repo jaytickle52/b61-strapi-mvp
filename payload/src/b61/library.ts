@@ -70,7 +70,7 @@ export async function syncElementLibrary(payload: Payload, school: School) {
     {
       blockType: 'b61Accordion', eyebrow: 'Admissions', heading: [{ text: 'Common questions' }], itemStyle: 'divided',
       items: [
-        { title: 'When can we visit?', subtitle: 'Tours', body: para('Tours run most weekday mornings during the school year. Book a time on the Visit page.') },
+        { title: 'When can we visit?', subtitle: 'Visits', body: para('Visits run most weekday mornings during the school year. Book a time on the Visit page.') },
         { title: 'Is there tuition assistance?', subtitle: 'Tuition', body: para('Yes. About a third of our families receive need-based aid. Apply when you apply for admission.') },
         { title: 'Do you offer before and after care?', subtitle: 'Daily life', body: para('Care opens at 7:15 and runs until 5:30 for students in every grade.') },
       ],

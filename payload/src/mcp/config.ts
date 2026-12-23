@@ -103,7 +103,7 @@ const collections: NonNullable<Parameters<typeof mcpPlugin>[0]['collections']> =
   },
   forms: {
     enabled: read,
-    description: "A school's forms (inquiry, tour, contact, apply...). Read only; form answers are never available here.",
+    description: "A school's forms (inquiry, visit, contact, apply...). Read only; form answers are never available here.",
   },
   redirects: {
     enabled: write,

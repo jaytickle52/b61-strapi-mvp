@@ -88,7 +88,7 @@ type ContentSummary = { name: string; kind: 'text' | 'rich' | 'list' | 'upload' 
 
 /**
  * What a closed Content panel says about itself: the first thing filled in,
- * e.g. "Heading · A place to grow in faith", "Buttons · Schedule a tour, Apply now",
+ * e.g. "Heading · A place to grow in faith", "Buttons · Schedule a visit, Apply now",
  * "Media · Students in the library". Heading lines come before the eyebrow.
  */
 function summariseContent(fields: Field[]): ContentSummary[] {

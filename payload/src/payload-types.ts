@@ -4598,8 +4598,6 @@ export interface Document {
    * Optional. One or two lines on what is inside.
    */
   description?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -4669,7 +4667,6 @@ export interface Media {
    * Photographer or source, e.g. "Photo: Jane Smith".
    */
   credit?: string | null;
-  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -4726,7 +4723,7 @@ export interface Media {
   };
 }
 /**
- * Inquiry, tour, contact and application forms. Add one to a page with the Form element.
+ * Inquiry, visit, contact and application forms. Add one to a page with the Form element.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "forms".
@@ -5482,8 +5479,6 @@ export interface FormSubmission {
 export interface FormUpload {
   id: number;
   school?: (number | null) | School;
-  prefix?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -6148,7 +6143,7 @@ export interface Video {
   id: number;
   school?: (number | null) | School;
   /**
-   * How the video is listed when you choose one, e.g. "Campus tour 2026".
+   * How the video is listed when you choose one, e.g. "Campus video 2026".
    */
   title?: string | null;
   link: string;
@@ -6344,7 +6339,7 @@ export interface PayloadMcpApiKey {
      */
     uploadDocument?: boolean | null;
     /**
-     * Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, tour, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. Domains are added in the admin at launch. Banner 61 admins only.
+     * Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, visit, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. Domains are added in the admin at launch. Banner 61 admins only.
      */
     createSchool?: boolean | null;
     /**
@@ -9129,7 +9124,6 @@ export interface MediaSelect<T extends boolean = true> {
   altAuto?: T;
   caption?: T;
   credit?: T;
-  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9205,8 +9199,6 @@ export interface DocumentsSelect<T extends boolean = true> {
   school?: T;
   title?: T;
   description?: T;
-  prefix?: T;
-  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9511,8 +9503,6 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
  */
 export interface FormUploadsSelect<T extends boolean = true> {
   school?: T;
-  prefix?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;

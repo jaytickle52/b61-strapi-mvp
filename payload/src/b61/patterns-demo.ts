@@ -111,7 +111,7 @@ export async function ensurePatternsDemo(payload: Payload, school: School) {
       data: {
         quickLinks: [
           { label: 'Inquire', icon: 'question', link: go('inquire') },
-          { label: 'Visit', icon: 'calendar', link: go('schedule-a-tour') },
+          { label: 'Visit', icon: 'calendar', link: go('schedule-a-visit') },
           { label: 'Apply', icon: 'check', link: go('apply') },
         ],
       } as any,

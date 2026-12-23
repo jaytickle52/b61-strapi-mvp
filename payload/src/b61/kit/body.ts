@@ -70,7 +70,7 @@ const iconListBlock: Block = {
   ],
 }
 
-// A button inside the text ("Schedule a tour") without a whole CTA Band.
+// A button inside the text ("Schedule a visit") without a whole CTA Band.
 const buttonBlock: Block = {
   slug: 'bodyButton',
   labels: { singular: 'Button', plural: 'Buttons' },
