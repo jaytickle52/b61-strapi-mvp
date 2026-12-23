@@ -63,7 +63,7 @@ export const DIALS = {
     label: 'Corners',
     base: 'rounded',
     options: [
-      { value: 'square', label: 'Square', vars: { '--b61-radius': '0px', '--b61-radius-sm': '0px' } },
+      { value: 'square', label: 'Square', vars: { '--b61-radius': '0px', '--b61-radius-sm': '0px' }, attrs: { 'data-b61-corners': 'square' } },
       { value: 'soft', label: 'Soft', vars: { '--b61-radius': '6px', '--b61-radius-sm': '4px' } },
       { value: 'rounded', label: 'Rounded' },
       { value: 'round', label: 'Round', vars: { '--b61-radius': '26px', '--b61-radius-sm': '14px' } },

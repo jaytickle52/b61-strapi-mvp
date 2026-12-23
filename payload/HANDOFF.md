@@ -303,6 +303,11 @@ Plan: Claude Doc "Schoolbox setup in Base Camp: build plan". Code in `src/setup/
   `{ spots, replace? }` (empty value clears a spot), `POST /api/schools/:id/setup/build` (Home saved
   as a **draft**; photos must be the school's own), `POST /api/schools/:id/setup/preview-link`.
   Build and preview links only work in Setup or Review; at Live the pages are edited directly.
+- **No theme picker for schools (23 Dec 2026):** theme previews (`/next/theme/<name>`) only show on schools
+  with no stage, like the Schoolbox demo. A school in Setup, Review or Live always shows its own theme, and
+  opening its review link forgets any example theme the browser had remembered.
+- **Corners and fonts from onboarding:** the brief gives `style.corners` / `style.buttons` and a font pairing.
+  Slab headings: Roboto Slab, Zilla Slab, Bitter. Warm's curved hero turns straight with `corners: square`.
 - **Preview links:** `/next/setup-preview?t=<school>.<expiry>.<HMAC>` (14 days, secret derived from
   `SCHOOL_SECRET` as `SETUP_PREVIEW_SECRET`). Sets a cookie + draft mode; `src/lib/data.ts` then shows
   that one school's drafts (school-scoped reads with `overrideAccess`), never another school's, and

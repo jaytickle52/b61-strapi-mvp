@@ -494,6 +494,11 @@ async function main() {
     const edEmail2 = `feat-style-${RUN}@example.com`
     await api('POST', '/users', { token: admin, body: { email: edEmail2, password: PASSWORD, name: 'Style editor', role: 'editor', tenants: [{ tenant: harbor, role: 'schoolAdmin' }] } })
     const ed2 = await login(edEmail2, PASSWORD)
+    await api('PATCH', `/school-settings/${hs2.id}`, { token: admin, body: { style: { theme: 'warm', corners: 'square', buttons: 'square' }, headingFont: 'Zilla Slab', bodyFont: 'Lora', _status: 'published' } })
+    const slab = (await (await fetch(`${BASE}/`, { headers: { cookie: 'b61-school=harbor-oaks' } })).text())
+    check(slab.includes('data-b61-corners="square"') && slab.includes('--b61-radius:0px') && slab.includes('--b61-radius-btn:0px'), 'Warm with square corners is square throughout')
+    check(/Zilla(\+|\s|\\u0026quot;)?.?Slab/.test(slab), '… and a slab heading font loads')
+    await api('PATCH', `/school-settings/${hs2.id}`, { token: admin, body: { style: { theme: 'bold', buttons: 'pill', headingCase: 'typed' }, headingFont: hs2.headingFont, bodyFont: hs2.bodyFont, _status: 'published' } })
     await api('PATCH', `/school-settings/${hs2.id}`, { token: ed2, body: { style: { theme: 'warm' }, _status: 'published' } })
     const kept2 = (await api('GET', `/school-settings/${hs2.id}?depth=0`, { token: admin })).json
     check(kept2?.style?.theme === 'bold', 'a School Admin cannot change the style (Banner 61 only)')

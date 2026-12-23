@@ -121,6 +121,13 @@ async function main() {
   check(preview.status === 307 || preview.status === 302, 'the preview link redirects to the site')
   check(preview.page.status === 200 && preview.page.text.includes(tagline), 'the preview link shows the draft Home page')
 
+  // They looked at an example theme earlier: the review link still shows the finished site, with no theme picker.
+  const withTheme = { cookie: `${preview.cookie}; b61-theme-preview=bold` }
+  const reviewed = await (await fetch(BASE + '/', { headers: withTheme })).text()
+  check(reviewed.includes(tagline) && !reviewed.includes('class="b61-theme-bar"') && !reviewed.includes('data-b61-theme="bold"'), 'an example theme opened earlier doesn’t follow them to the review link')
+  const cleared2 = (await fetch(link.json.url.replace(/^https?:\/\/[^/]+/, BASE), { redirect: 'manual', headers: withTheme })).headers.getSetCookie?.() ?? []
+  check(cleared2.some((c) => /^b61-theme-preview=;/.test(c)), '… and opening the link forgets it')
+
   const forged = await openPreview(link.json.url.replace(/t=\d+/, 't=1'))
   check(forged.status === 403, 'a preview link changed to another school is refused')
   const otherSchool = await fetch(BASE + '/', { headers: { cookie: preview.cookie.replace(/b61-school=\d+/, 'b61-school=cedar-ridge') } })

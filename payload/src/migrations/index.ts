@@ -48,6 +48,7 @@ import * as migration_20261223_153543_mcp_publish_tool from './20261223_153543_m
 import * as migration_20261223_175757_parent_resources from './20261223_175757_parent_resources';
 import * as migration_20261223_184500_mcp_preview_image from './20261223_184500_mcp_preview_image';
 import * as migration_20261223_190447_icons_lock_shield from './20261223_190447_icons_lock_shield';
+import * as migration_20261223_201739_slab_fonts from './20261223_201739_slab_fonts';
 
 export const migrations = [
   {
@@ -298,6 +299,11 @@ export const migrations = [
   {
     up: migration_20261223_190447_icons_lock_shield.up,
     down: migration_20261223_190447_icons_lock_shield.down,
-    name: '20261223_190447_icons_lock_shield'
+    name: '20261223_190447_icons_lock_shield',
+  },
+  {
+    up: migration_20261223_201739_slab_fonts.up,
+    down: migration_20261223_201739_slab_fonts.down,
+    name: '20261223_201739_slab_fonts'
   },
 ];
