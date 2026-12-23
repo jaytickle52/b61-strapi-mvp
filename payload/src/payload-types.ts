@@ -6404,7 +6404,7 @@ export interface PayloadMcpApiKey {
      */
     editorLinks?: boolean | null;
     /**
-     * Add a photo to a school's photo library from a public https address (a school's shared photo, or a licensed stock photo's download link). Give `school` (id), `url` and `alt` (what the photo shows, one sentence); `credit` and `caption` are optional. Returns the new photo's id, to use as `image` in page sections.
+     * Add a photo to a school's photo library from a public https address (a school's shared photo, or a licensed stock photo's download link). An SVG logo works too: it's saved as a large PNG on a see-through background. Give `school` (id), `url` and `alt` (what the photo shows, one sentence); `credit` and `caption` are optional. Returns the new photo's id, to use as `image` in page sections.
      */
     uploadPhoto?: boolean | null;
     /**
@@ -6412,11 +6412,11 @@ export interface PayloadMcpApiKey {
      */
     uploadDocument?: boolean | null;
     /**
-     * Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, visit, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. Domains are added in the admin at launch. Banner 61 admins only.
+     * Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, visit, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. For a Schoolbox build also give `setup: true` (starts it in Setup, so previewLink works; only the Visit and Contact pages, as drafts; hidden from search), `formEmail` (who gets form notifications; commas between several), `grades` as the school wrote them (sets the grade choices on its forms) and `faithAgreement: true` only if families must agree with the statement of faith to apply. Domains are added in the admin at launch. Banner 61 admins only.
      */
     createSchool?: boolean | null;
     /**
-     * Get a signed preview link for a school in Setup or Review: it shows that school's draft pages, without signing in, for 14 days. Give `school` (id). Share it only with that school's leaders.
+     * Get a signed preview link for a school in Setup or Review: it shows that school's draft pages, without signing in, for 14 days. Give `school` (id). Pass `stage` (review when a Schoolbox build is ready for the school, or setup) to move it there first; a Live school can't be moved back. Call it again for a fresh link when one expires. Share it only with that school's leaders.
      */
     previewLink?: boolean | null;
     /**

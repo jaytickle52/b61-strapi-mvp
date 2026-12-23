@@ -46,7 +46,7 @@ export const SCHOOLBOX_COPY: SchoolboxCopy = {
     who: 'Parent of a 4th grader',
   },
   steps: [
-    { title: 'Visit', body: 'Tour the campus, sit in on a class and meet our teachers.' },
+    { title: 'Visit', body: 'Walk the campus, sit in on a class and meet our teachers.' },
     { title: 'Apply', body: 'Complete the online application; we will help with every step.' },
     { title: 'Enroll', body: 'Meet with our admissions team and welcome to the family.' },
   ],

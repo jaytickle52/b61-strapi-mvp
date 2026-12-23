@@ -73,7 +73,7 @@ plugin 1.77.1) are ported so the sites look the same; the plugin's CSS is copied
   (`logic.ts`), the submit check (`submit.ts`: honeypot, signed time stamp, optional
   Cloudflare Turnstile, required/format checks, files, signatures), the CSV export
   (`export.ts`), and the four standard forms + pages (`standard.ts`: Inquire, Schedule a
-  tour, Contact, Apply), created for any school with no forms.
+  visit, Contact, Apply), created for any school with no forms.
 - Visitors post to `/next/form` (`src/app/(frontend)/next/form/route.ts`); the API itself
   refuses anonymous submissions. Forms, submissions and Form files are staff-only and per school.
 - Form files (`collections/FormUploads.ts`) are separate from Media, served only to signed-in
@@ -279,9 +279,15 @@ WordPress sites. Code in `src/mcp/` (`config.ts`, `pages.ts`), checks in `script
 ## New schools start ready to build
 
 A school added in the admin (or later by Base Camp) gets its School settings (with its name), the
-standard forms (inquiry, tour, contact, apply) and their pages, from `src/school/starter.ts` (an
+standard forms (inquiry, visit, contact, apply) and their pages, from `src/school/starter.ts` (an
 `afterChange` hook on Schools). Saving a school that is missing them adds them; nothing existing is
 changed. The seed skips it (`context.b61SkipStarter`) because it sets demo schools up itself.
+
+**Schoolbox builds:** `createSchool` with `setup: true` starts the school in Setup with only the Visit and
+Contact pages (as drafts; inquiries go through Contact), hidden from search. `formEmail` fills the form
+recipients and `grades` sets the grade choices on its forms (`gradeOptions` in `src/forms/standard.ts`). The
+Inquiry and Application forms are still made, ready if the school picks those pages. `previewLink` with
+`stage: "review"` moves a finished build to Review and gives the 14-day link; call it again for a fresh one.
 
 ## Schoolbox setup, Payload side (build plan step 1)
 

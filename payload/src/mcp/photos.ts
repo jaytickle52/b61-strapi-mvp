@@ -3,6 +3,7 @@ import https from 'node:https'
 import { BlockList, isIP } from 'node:net'
 import type { PayloadRequest } from 'payload'
 import { z } from 'zod/v3'
+import sharp from 'sharp'
 import { canUseSchool, idOf } from '../access'
 
 /*
@@ -16,8 +17,10 @@ import { canUseSchool, idOf } from '../access'
  *   each redirect, is checked against private, loopback and link-local ranges
  *   at connect time (so a name that changes address mid-request can't slip through);
  * - at most 3 redirects, 25 MB and 30 seconds;
- * - only JPEG, PNG, WebP, GIF or AVIF; the photo then goes through the normal
- *   Media rules (resizing, alt text, the school's own library).
+ * - only JPEG, PNG, WebP, GIF, AVIF or SVG; the photo then goes through the
+ *   normal Media rules (resizing, alt text, the school's own library);
+ * - an SVG (usually a logo) can carry scripts, so it's never stored: it's drawn
+ *   as a PNG on a see-through background and the PNG is saved.
  */
 
 type Out = { content: { type: 'text'; text: string }[] }
@@ -85,7 +88,26 @@ export function checkPhotoUrl(raw: string): URL {
 export type Accept = (type: string, url: URL) => string | null
 
 /** Photos: the Content-Type must be one of the photo types. */
-const acceptPhoto: Accept = (type) => (TYPES[type] ? type : null)
+const SVG = 'image/svg+xml'
+const acceptPhoto: Accept = (type) => (TYPES[type] || type === SVG ? type : null)
+
+const SVG_MAX_BYTES = 2 * 1024 * 1024
+const SVG_EDGE = 1600
+
+/** Draws an SVG as a PNG, 1600px on its long side whatever size it was saved at. */
+export async function svgToPng(svg: Buffer): Promise<Buffer> {
+  if (svg.length > SVG_MAX_BYTES) throw new Error('That SVG is over 2 MB. Send a PNG instead.')
+  try {
+    const { width = 0, height = 0 } = await sharp(svg).metadata()
+    const edge = Math.max(width, height)
+    if (!edge) throw new Error('no size')
+    // 72 is the density an SVG is measured at; drawing at a higher one keeps small logos sharp.
+    const density = Math.min(100_000, Math.max(1, (72 * SVG_EDGE) / edge))
+    return await sharp(svg, { density }).resize({ width: SVG_EDGE, height: SVG_EDGE, fit: 'inside' }).png().toBuffer()
+  } catch {
+    throw new Error('That SVG couldn’t be read. Send a PNG with a see-through background instead.')
+  }
+}
 
 function getOnce(
   url: URL,
@@ -160,14 +182,15 @@ export const baseName = (url: URL, fallback: string) =>
 
 /** Downloads a photo from a public https address, following up to 3 redirects. */
 export async function fetchPhoto(raw: string): Promise<{ data: Buffer; mimetype: string; name: string }> {
-  const file = await fetchFile(raw, acceptPhoto, (type) => `That isn’t a photo (${type || 'unknown type'}). JPEG, PNG, WebP, GIF or AVIF only.`, 'image/*')
+  const file = await fetchFile(raw, acceptPhoto, (type) => `That isn’t a photo (${type || 'unknown type'}). JPEG, PNG, WebP, GIF, AVIF or SVG only.`, 'image/*')
+  if (file.mimetype === SVG) return { data: await svgToPng(file.data), mimetype: 'image/png', name: `${baseName(file.url, 'logo')}.png` }
   return { data: file.data, mimetype: file.mimetype, name: `${baseName(file.url, 'photo')}.${TYPES[file.mimetype]}` }
 }
 
 export const uploadPhoto = {
   name: 'uploadPhoto',
   description:
-    "Add a photo to a school's photo library from a public https address (a school's shared photo, or a licensed stock photo's download link). Give `school` (id), `url` and `alt` (what the photo shows, one sentence); `credit` and `caption` are optional. Returns the new photo's id, to use as `image` in page sections.",
+    "Add a photo to a school's photo library from a public https address (a school's shared photo, or a licensed stock photo's download link). An SVG logo works too: it's saved as a large PNG on a see-through background. Give `school` (id), `url` and `alt` (what the photo shows, one sentence); `credit` and `caption` are optional. Returns the new photo's id, to use as `image` in page sections.",
   parameters: {
     school: z.union([z.string(), z.number()]),
     url: z.string(),
