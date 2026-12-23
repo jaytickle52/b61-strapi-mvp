@@ -260,6 +260,10 @@ WordPress sites. Code in `src/mcp/` (`config.ts`, `pages.ts`), checks in `script
   doesn't turn it back into a draft), as the key's owner with `overrideAccess: false` and `overrideLock: false`
   (an item open in the editor is skipped). Payload fills the rest from the latest draft, so exactly that draft
   goes live. Tests publish only on the throwaway MCP Test Academy site. Claude only publishes what Jay asks to go live.
+- **Publish all (`src/publish/`, Dec 2026):** a "Publish all" panel in the sidebar of each school's page in
+  the admin (Banner 61 admins only) for launch day. It lists what has unpublished changes, holds back drafts with
+  `[bracketed notes]`, and publishes the rest in one press, using the same helpers and confirm code as the MCP
+  `publish` tool (`GET /api/schools/:id/unpublished`, `POST /api/schools/:id/publish-all`). Tested in `scripts/mcp.mjs`.
 - **Pages:** the generated page create/update tools were ~170 KB each, so pages use custom
   `createPage` / `updatePage` (data as JSON) and `pageSections` (compact field outline).
   `editorLinks` returns the editor address after a change.

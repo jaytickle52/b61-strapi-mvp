@@ -35,8 +35,8 @@ const text = (t: string): Out => ({ content: [{ type: 'text', text: t }] })
 
 /** Collections that have drafts. Must match MCP_DRAFT_COLLECTIONS in config.ts (checked there). */
 export const PUBLISHABLE = ['pages', 'news', 'events', 'staff', 'announcements', 'school-settings'] as const
-type Publishable = (typeof PUBLISHABLE)[number]
-type Item = { collection: Publishable; doc: any; isNew: boolean }
+export type Publishable = (typeof PUBLISHABLE)[number]
+export type Item = { collection: Publishable; doc: any; isNew: boolean }
 
 const PAGE_SIZE = 200
 
@@ -66,10 +66,10 @@ export function hasBracketNote(value: unknown, key = ''): boolean {
   return false
 }
 
-const labelOf = (collection: Publishable, doc: any): string =>
+export const labelOf = (collection: Publishable, doc: any): string =>
   collection === 'school-settings' ? 'School settings' : String(doc.title ?? doc.name ?? doc.slug ?? `#${doc.id}`)
 
-const noun: Record<Publishable, string> = {
+export const noun: Record<Publishable, string> = {
   pages: 'Page',
   news: 'News',
   events: 'Event',
@@ -102,7 +102,7 @@ async function wasLive(req: PayloadRequest, collection: Publishable, id: number 
 }
 
 /** Publishes the latest draft. Returns an error message, or null. */
-async function publishOne(req: PayloadRequest, collection: Publishable, id: number | string): Promise<string | null> {
+export async function publishOne(req: PayloadRequest, collection: Publishable, id: number | string): Promise<string | null> {
   try {
     // No `req` on purpose: see the note at the top.
     await (req.payload.update as any)({
@@ -122,7 +122,7 @@ async function publishOne(req: PayloadRequest, collection: Publishable, id: numb
 }
 
 /** Everything at a school with unpublished changes, every page of results. */
-async function pendingAt(req: PayloadRequest, schoolId: number): Promise<Item[]> {
+export async function pendingAt(req: PayloadRequest, schoolId: number): Promise<Item[]> {
   const out: Item[] = []
   for (const collection of PUBLISHABLE) {
     for (let page = 1; ; page++) {
@@ -146,7 +146,7 @@ async function pendingAt(req: PayloadRequest, schoolId: number): Promise<Item[]>
 }
 
 /** A short code naming exactly these items as they are now. */
-const codeFor = (items: Item[]) =>
+export const codeFor = (items: Item[]) =>
   createHash('sha256')
     .update(items.map((p) => `${p.collection}:${p.doc.id}:${p.doc.updatedAt}`).sort().join('\n'))
     .digest('hex')
