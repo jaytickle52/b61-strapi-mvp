@@ -106,7 +106,7 @@ type Found<T> = { docs: T[]; page: number; totalPages: number; totalDocs: number
  * skips field-level read rules. These are the fields those rules keep from
  * anyone not signed in; drop them so a link holder never gets them.
  */
-const SIGNED_IN_ONLY = new Set(['parentPassword', 'gaPropertyId'])
+const SIGNED_IN_ONLY = new Set(['parentPassword', 'parentLinks', 'gaPropertyId'])
 function withoutSignedInFields(collection: SiteCollection, doc: any): any {
   const strip = (v: any): any =>
     Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !SIGNED_IN_ONLY.has(k)).map(([k, x]) => [k, strip(x)])) : v
@@ -287,7 +287,7 @@ export const getAnnouncements = cache(async () => {
 })
 
 /**
- * The parent feed: public and parents-only items together. Parents-only items are
+ * The family calendar: public and parents-only items together. Parents-only items are
  * blocked for anonymous readers by the access rules, so this reads them server-side,
  * only after the page has checked the parent password.
  */
@@ -302,7 +302,14 @@ export async function getParentFeed() {
 }
 
 /** An uploaded image as a URL (uploads are served by this same site). */
-/** This school's parent feed password (server side only; never sent to the browser). */
+/** School settings > Parents > Parent resources, with pages and files filled in. Call only after the password check. */
+export async function getParentResources() {
+  const { payload, draft } = await drafts()
+  const res = await payload.find({ collection: 'school-settings', where: await scoped(), limit: 1, depth: 1, draft, overrideAccess: true })
+  return (res.docs[0]?.parentLinks ?? []).filter((g) => g.links?.length)
+}
+
+/** This school's parent password (server side only; never sent to the browser). */
 export async function getParentPassword(): Promise<string | null> {
   const payload = await payloadClient()
   const res = await payload.find({ collection: 'school-settings', where: await scoped(), limit: 1, depth: 0, overrideAccess: true })

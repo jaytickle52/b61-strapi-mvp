@@ -591,7 +591,26 @@ async function main() {
     check((await sbGet('/home-heritage', 'heritage')).text.includes('You want more than good grades.'), '… and Heritage keeps them as typed')
 
     const demoPw = (await sbGet('/parents', 'heritage')).text
-    check(demoPw.includes('This is a demo') && demoPw.includes('banner'), 'the demo shows its parent feed password')
+    check(demoPw.includes('This is a demo') && demoPw.includes('banner'), 'the demo shows its parent password')
+    // Parent resources (Jay, 23 Dec 2026): links and downloads, not dates; the calendar has its own page.
+    const { createHash } = await import('node:crypto')
+    const sbId = (await api('GET', '/schools?where[slug][equals]=schoolbox&depth=0', { token: admin })).json?.docs?.[0]?.id
+    const asParent = `b61-school=schoolbox; parent_access=${createHash('sha256').update(`b61:${sbId}:banner`).digest('hex')}`
+    const pGet = async (p, cookie = asParent) => { const r = await fetch(`${BASE}${p}`, { headers: { cookie }, redirect: 'manual' }); return { status: r.status, text: await r.text(), type: r.headers.get('content-type') ?? '' } }
+    const res = (await pGet('/parents')).text
+    check(/Pay tuition/.test(res) && /Family handbook/.test(res) && /Lunch menu/.test(res) && /Curriculum guide/.test(res), 'parents see tuition, the handbook, the lunch menu and the curriculum guide')
+    check(!/Coming up/.test(visible(res)) && /href="\/parents\/calendar"/.test(res), '… not dates, which are on the family calendar')
+    const cards = [...res.matchAll(/<a\b[^>]*b61-res__card[^>]*>/g)].map((m) => m[0].match(/href="([^"]+)"/)?.[1])
+    let pdfs = 0
+    for (const h of cards) { const r = await pGet(h.replace(/&amp;/g, '&').replace(BASE, '')); if (r.type.includes('pdf')) pdfs++; if (r.status !== 200) check(false, `parent resource ${h} opens (${r.status})`) }
+    check(cards.length === 10 && pdfs === 5, `every parent resource opens, five of them PDFs (${cards.length}, ${pdfs})`)
+    check(/Coming up/.test((await pGet('/parents/calendar')).text), 'the family calendar shows events to signed-in parents')
+    check((await pGet('/parents/calendar', 'b61-school=schoolbox')).status === 307 && !/Pay tuition|Coming up/.test(visible(demoPw)), '… and nothing to anyone else')
+    const pub = await (await fetch(`${BASE}/api/school-settings?where[school][equals]=${sbId}`)).json()
+    check(pub.docs?.length === 1 && !(pub.docs[0].parentLinks ?? []).length && !JSON.stringify(pub).includes('Pay tuition'), '… and the public API leaves parent resources out')
+    const side = front.match(/b61-quick[\s\S]{0,900}/)?.[0] ?? ''
+    check(/Get Started/.test(side) && side.includes('https://basecamp.banner61.com/start/schoolbox') && !/Inquire/.test(side), 'the side tab is Get Started, to the Launch Site form')
+    check(/b61-hdr__logo/.test(res) && !/b61-hdr__mark/.test(res), 'the demo has its own logo')
     const realPw = visible((await page('/parents', 'cedar-ridge')).text)
     check(!realPw.includes('This is a demo'), '… and no other school does')
 

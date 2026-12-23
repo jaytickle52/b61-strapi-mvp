@@ -164,3 +164,45 @@ export const footerFields: Field[] = [
     admin: { placeholder: '© {year} School name', description: 'Leave empty for "© year School name". {year} becomes the current year.' },
   },
 ]
+
+/*
+ * School settings > Parents: what current families come for (Jay, 23 Dec 2026).
+ * Sections of links and downloads on /parents, behind the parent password.
+ * Two more icons than the page elements have, for the two links every school needs.
+ */
+const RESOURCE_ICONS: [string, string][] = [['dollar', 'Dollar sign'], ['food', 'Fork and knife'], ...ICON_OPTIONS.filter(([v]) => v !== 'dot')]
+
+export const parentResources: Field = list(
+  'parentLinks',
+  'Parent resources',
+  'Section',
+  [
+    { name: 'heading', label: 'Heading', type: 'text', required: true, admin: { placeholder: 'e.g. Guides and handbooks' } },
+    list(
+      'links',
+      'Resources',
+      'Resource',
+      [
+        {
+          type: 'row',
+          fields: [
+            { name: 'label', label: 'Label', type: 'text', required: true, admin: { width: '60%', placeholder: 'e.g. Pay tuition' } },
+            { name: 'icon', label: 'Icon', type: 'select', defaultValue: 'document', options: RESOURCE_ICONS.map(([value, label]) => ({ value, label })), admin: { width: '40%', isClearable: false } },
+          ],
+        },
+        { name: 'description', label: 'Short description', type: 'text' },
+        link(),
+      ],
+      { maxRows: 12 },
+    ),
+  ],
+  {
+    maxRows: 6,
+    // Like the password: read on the server after the password check, never through the public API.
+    access: { read: ({ req }: any) => Boolean(req.user) },
+    admin: {
+      description:
+        'What parents see on the Parent resources page: tuition payments, the handbook, the lunch menu, forms. Upload files in Documents, then pick them here. Replace a file there and the link here stays the same. Leave empty to show events and news instead.',
+    },
+  } as any,
+)

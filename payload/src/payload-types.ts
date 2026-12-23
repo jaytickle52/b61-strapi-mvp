@@ -5221,7 +5221,7 @@ export interface Announcement {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Enter an event once: it shows on the website, the calendar, the subscribe feed and the parent feed.
+ * Enter an event once: it shows on the website, the calendar, the subscribe feed and the family calendar.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
@@ -5250,7 +5250,7 @@ export interface Event {
   importUid?: string | null;
   importHash?: string | null;
   /**
-   * Short version for cards, the app and the parent feed
+   * Short version for cards, the app and the family calendar
    */
   summary?: string | null;
   /**
@@ -6023,9 +6023,63 @@ export interface SchoolSetting {
    */
   gaPropertyId?: string | null;
   /**
-   * One shared password families use to open the parent feed. Leave empty to keep the feed closed.
+   * One shared password families use to open the Parent resources page. Leave empty to keep the page closed. Files in Documents can still be opened by anyone who has their address, so keep private lists, such as a family directory, out of them.
    */
   parentPassword?: string | null;
+  /**
+   * What parents see on the Parent resources page: tuition payments, the handbook, the lunch menu, forms. Upload files in Documents, then pick them here. Replace a file there and the link here stays the same. Leave empty to show events and news instead.
+   */
+  parentLinks?:
+    | {
+        heading: string;
+        links?:
+          | {
+              label: string;
+              icon?:
+                | (
+                    | 'dollar'
+                    | 'food'
+                    | 'check'
+                    | 'question'
+                    | 'email'
+                    | 'phone'
+                    | 'location'
+                    | 'calendar'
+                    | 'clock'
+                    | 'link'
+                    | 'star'
+                    | 'heart'
+                    | 'book'
+                    | 'people'
+                    | 'cross'
+                    | 'school'
+                    | 'chat'
+                    | 'share'
+                    | 'document'
+                    | 'pencil'
+                    | 'mobile'
+                    | 'bolt'
+                    | 'eye'
+                    | 'search'
+                    | 'grid'
+                    | 'chart'
+                    | 'trend'
+                    | 'upload'
+                  )
+                | null;
+              description?: string | null;
+              link?: {
+                type?: ('page' | 'document' | 'url') | null;
+                page?: (number | null) | Page;
+                document?: (number | null) | Document;
+                url?: string | null;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -9817,6 +9871,28 @@ export interface SchoolSettingsSelect<T extends boolean = true> {
   gaMeasurementId?: T;
   gaPropertyId?: T;
   parentPassword?: T;
+  parentLinks?:
+    | T
+    | {
+        heading?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              icon?: T;
+              description?: T;
+              link?:
+                | T
+                | {
+                    type?: T;
+                    page?: T;
+                    document?: T;
+                    url?: T;
+                  };
+              id?: T;
+            };
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

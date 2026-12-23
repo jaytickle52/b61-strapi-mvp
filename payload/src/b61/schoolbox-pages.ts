@@ -81,6 +81,17 @@ export const SCHOOLBOX_PAGES: DemoPage[] = [
     ],
   },
   {
+    title: 'Pay Tuition', slug: 'pay-tuition', description: 'Where families pay tuition online.',
+    sections: () => [
+      hero({ eyebrow: 'Parent resources', title: 'Pay tuition', intro: 'On a real school’s website, this opens the payment system the school already uses.' }),
+      { blockType: 'b61Prose', headingLevel: 'auto', body: rich(
+        p('This is a demo, so there is nothing to pay here. The Pay tuition link on the Parent resources page can go straight to FACTS, Blackbaud or any other payment site, and it can be changed at any time in School settings.'),
+        h3('Questions about your account'),
+        p('Call the front office and ask for the business office. We can go over your balance, change your payment plan or talk about financial aid.'),
+      ), surface: 'none', entrance: 'on' },
+    ],
+  },
+  {
     title: 'Student Life', slug: 'student-life', description: 'Athletics, fine arts, discipleship and the friendships that make school a place students love.',
     sections: (photo) => [
       hero({ eyebrow: 'Student Life', title: 'More than a school day', intro: 'Teams, stages, service days and friends who feel like family.', image: photo('schoolyard-chat') }),
@@ -187,7 +198,39 @@ export const schoolboxMenus = () => ({
   headerButton: { label: 'Schedule a visit', link: url(VISIT) },
   footerColumns: [
     { heading: 'Explore', links: [l('About', '/about'), l('Admissions', '/admissions'), l('Academics', '/programs'), l('Student Life', '/student-life')] },
-    { heading: 'Families', links: [l('Schedule a visit', VISIT), l('Events', '/events'), l('News', '/news'), l('Parents', '/parents')] },
+    { heading: 'Families', links: [l('Schedule a visit', VISIT), l('Events', '/events'), l('News', '/news'), l('Parent resources', '/parents')] },
   ],
   legalLinks: [l('Privacy policy', '/privacy-policy'), l('Accessibility', '/accessibility'), l('Staff sign in', '/admin')],
 })
+
+/** Files on the Parent resources page (made by hand, in demo-files/; each says it is a sample). */
+export const SCHOOLBOX_FILES = {
+  'curriculum-guide': 'Curriculum Guide',
+  'family-handbook': 'Family Handbook',
+  'lunch-menu': 'Lunch Menu',
+  'supply-lists': 'School Supply Lists',
+  'uniform-guide': 'Uniform Guide',
+}
+
+export const schoolboxResources = (file: (name: keyof typeof SCHOOLBOX_FILES) => number) => {
+  const go = (icon: string, label: string, description: string, to: string) => ({ icon, label, description, link: url(to) })
+  const get = (icon: string, label: string, description: string, name: keyof typeof SCHOOLBOX_FILES) => ({ icon, label, description, link: { type: 'document', document: file(name) } })
+  return [
+    { heading: 'Everyday needs', links: [
+      go('dollar', 'Pay tuition', 'Make a payment or change your plan.', '/pay-tuition'),
+      get('food', 'Lunch menu', 'Four weeks of lunches, and how to order.', 'lunch-menu'),
+      go('phone', 'Report an absence', 'Let the front office know by 8:30 a.m.', '/contact'),
+    ] },
+    { heading: 'Guides and handbooks', links: [
+      get('book', 'Curriculum guide', 'What students learn in each grade.', 'curriculum-guide'),
+      get('document', 'Family handbook', 'Hours, pickup, health and conduct.', 'family-handbook'),
+      get('people', 'Uniform guide', 'What to wear, Monday through Friday.', 'uniform-guide'),
+      get('pencil', 'School supply lists', 'What to bring on the first day, by grade.', 'supply-lists'),
+    ] },
+    { heading: 'Help for your family', links: [
+      go('heart', 'Apply for financial aid', 'How aid works and when to apply.', '/tuition-and-aid'),
+      go('email', 'Contact a teacher', 'Find any member of our team.', '/staff'),
+      go('chat', 'Ask the front office', 'Send a question and we will write back.', '/contact'),
+    ] },
+  ]
+}

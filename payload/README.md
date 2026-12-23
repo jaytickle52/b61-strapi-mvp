@@ -24,8 +24,9 @@ Payload CMS 3 so school staff can compare the two editors side by side.
 - Content model: pages built from sections (hero, text and image, card grid, stats
   band, call to action, text), events, news, programs, staff, school settings.
 - Parents-only events and news never appear on the public site or public API; the
-  parent feed at `/parents` shows them after that school's parent password
-  (School settings > Parents).
+  family calendar at `/parents/calendar` shows them after that school's parent
+  password (School settings > Parents). `/parents` holds the school's Parent
+  resources: tuition payments, handbooks, the lunch menu and other downloads.
 - One `SCHOOL_SECRET` for the app; every other secret is derived from it.
 
 ## B61 elements
