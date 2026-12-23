@@ -1,6 +1,7 @@
 import { seoMetadata } from "@/seo/metadata";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
+import FilterChips from "@/components/FilterChips";
 import { notFound } from "next/navigation";
 import { formatDate, getNewsCategories, getNewsPage, type NewsCategory } from "@/lib/data";
 
@@ -43,31 +44,20 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
   // A page past the last one doesn't exist (and shouldn't look like an empty list to Google).
   if (page > 1 && (posts.length === 0 || page > totalPages)) notFound();
 
-  const chip = (href: string, label: string, on: boolean) => (
-    <li key={href}>
-      <Link
-        href={href}
-        aria-current={on ? "page" : undefined}
-        className={`inline-block rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
-          on ? "border-brand bg-brand text-white" : "border-line hover:border-brand hover:text-brand"
-        }`}
-      >
-        {label}
-      </Link>
-    </li>
-  );
-
   return (
     <>
       <PageHeader eyebrow="News" title={active ? active.name : "What's happening"} />
-      <section className="mx-auto w-full max-w-4xl px-5 py-14 sm:px-8">
+      <section className="b61-wrap b61-wrap--band">
         {categories.length > 0 && (
-          <nav aria-label="News categories" className="mb-10">
-            <ul className="flex flex-wrap gap-2">
-              {chip("/news", "All news", !active)}
-              {categories.map((c) => chip(`/news?category=${c.slug}`, c.name, active?.id === c.id))}
-            </ul>
-          </nav>
+          <div className="mb-10">
+            <FilterChips
+              label="News categories"
+              chips={[
+                { href: "/news", label: "All news", on: !active },
+                ...categories.map((c) => ({ href: `/news?category=${c.slug}`, label: c.name, on: active?.id === c.id })),
+              ]}
+            />
+          </div>
         )}
         {posts.length === 0 ? (
           <p className="soft">{active ? `No ${active.name.toLowerCase()} news yet.` : "No news yet."}</p>

@@ -96,7 +96,7 @@ export function schoolboxHome(theme: ThemeName, c: SchoolboxCopy, photos: School
       buttons: [
       // Warm's one button sits on the photo, so it is the light one.
       { label: 'Schedule a visit', link: url(visit), variant: t === 'warm' ? 'light' : 'primary' },
-      ...(t === 'warm' ? [] : [{ label: t === 'heritage' ? 'Why us' : 'Request info', link: url('/inquire'), variant: 'light' }]),
+      ...(t === 'warm' ? [] : [t === 'heritage' ? { label: 'Why us', link: url('/about'), variant: 'secondary' } : { label: 'Request info', link: url('/inquire'), variant: 'secondary' }]),
     ],
     entrance: 'on',
     ...(t === 'heritage'
@@ -163,7 +163,7 @@ export function schoolboxHome(theme: ThemeName, c: SchoolboxCopy, photos: School
       title: o.title,
       body: para(o.body),
       ...(photos.outcomes?.[i] ? { image: photos.outcomes[i] } : {}),
-      link: url('/academics'),
+      link: url('/programs'),
       linkText: 'Learn more',
     })),
     arrangement: 'grid',
@@ -234,7 +234,7 @@ export function schoolboxHome(theme: ThemeName, c: SchoolboxCopy, photos: School
     body: toBody([{ type: 'body', body: para(c.cta.body) }], { quotePhoto: false }),
     buttons: [
       { label: 'Schedule a visit', link: url(visit), variant: 'primary' },
-      { label: 'Ask a question', link: url('/contact'), variant: 'light' },
+      { label: 'Ask a question', link: url('/contact'), variant: 'secondary' },
     ],
     ...(t === 'bold' && photos.cta ? { image: photos.cta, overlayStrength: 75 } : {}),
     textAlign: t === 'bold' ? 'left' : 'center',

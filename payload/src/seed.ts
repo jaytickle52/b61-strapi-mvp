@@ -277,7 +277,8 @@ export async function seedDemoSchool(payload: Payload, key: string): Promise<Sch
       meta: { description: prog.summary },
       isProgram: true,
       program: { grades: prog.grades, summary: prog.summary, order: (i + 1) * 10 },
-      sections: demoProgramSections(prog),
+      // The Schoolbox demo's program pages are written by schoolbox-content.ts.
+      sections: key === 'schoolbox' ? [{ blockType: 'b61Prose', headingLevel: 'auto', heading: [{ text: prog.name, emphasize: false }] }] : demoProgramSections(prog),
     })) as any[],
     {
       title: 'Programs', slug: 'programs',

@@ -192,8 +192,11 @@ async function main() {
       },
     })
     check(st.status === 201, 'a staff bio saves as rich text with a Quote and a subheading')
-    const stPage = visible((await page('/staff', 'cedar-ridge')).text)
-    check(stPage.includes(`Why I teach ${RUN}`) && /<figure class="b61-rt-quote">[\s\S]*?Every child can learn/.test(stPage), '… and both show on the staff card')
+    // Bios have their own page; the staff card links to it (23 Dec 2026).
+    const bioPath = `/staff/${`Bio Person ${RUN}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+    const stPage = visible((await page(bioPath, 'cedar-ridge')).text)
+    check(stPage.includes(`Why I teach ${RUN}`) && /<figure class="b61-rt-quote">[\s\S]*?Every child can learn/.test(stPage), '… and both show on that person\'s own page')
+    check(visible((await page('/staff', 'cedar-ridge')).text).includes(`href="${bioPath}"`), '… which their staff card opens')
     if (st.json?.doc?.id) await api('DELETE', `/staff/${st.json.doc.id}`, { token: admin })
   }
 
@@ -523,7 +526,7 @@ async function main() {
     const pvCookie = (pv.headers.get('set-cookie') ?? '').match(/b61-theme-preview=([^;]*)/)?.[1]
     check([303, 307, 308].includes(pv.status) && pvCookie === 'heritage' && (pv.headers.get('location') ?? '').endsWith('/about'), 'a theme preview link remembers the theme and opens the page asked for')
     const viaPv = await fetch(`${BASE}/`, { headers: { cookie: `b61-school=harbor-oaks; b61-theme-preview=heritage` } }).then((r) => r.text())
-    check(viaPv.includes('data-b61-theme="heritage"') && viaPv.includes('data-b61-header="centred"') && viaPv.includes('class="b61-theme-bar"'), '… shows the school in that theme, with the preview bar')
+    check(viaPv.includes('data-b61-theme="heritage"') && !viaPv.includes('data-b61-header="centred"') && viaPv.includes('class="b61-theme-bar"'), '… shows the school in that theme, with the preview bar')
     check(/Cormorant(\+|\s|&quot;|\\u0026quot;)?Garamond/.test(viaPv) && !/Playfair/.test(viaPv), "… and in the theme's fonts")
     const still = (await api('GET', `/school-settings/${hs2.id}?depth=0`, { token: admin })).json
     check((still?.style?.theme ?? null) === (hs2.style?.theme ?? null), "… without changing the school's own settings")
@@ -535,6 +538,32 @@ async function main() {
       const sb = await page(`/home-${t}`, 'schoolbox')
       check(sb.status === 200 && sb.text.includes('Known by name'), `the Schoolbox demo has its ${t} home page`)
     }
+    // Jay's Heritage review (23 Dec 2026).
+    const sbGet = (p, theme) => fetch(`${BASE}${p}`, { headers: { cookie: `b61-school=schoolbox; b61-theme-preview=${theme}` } }).then(async (r) => ({ status: r.status, text: visible(await r.text()) }))
+    for (const t of ['heritage', 'warm', 'bold']) {
+      const h = (await sbGet(`/home-${t}`, t)).text
+      const main = h.slice(h.indexOf('id="main"'), h.indexOf('<footer'))
+      // Each section's own surface, top to bottom (cards and rails inside a section don't count).
+      const grounds = [...main.matchAll(/(b61-[a-z]+)[a-z_]* b61-surface--(\w+)/g)].filter((m) => m[1] !== 'b61-section').map((m) => m[2])
+      check(grounds.length > 4 && grounds.every((g, i) => i === 0 || g !== grounds[i - 1]), `${t}: no two sections in a row share a colour (${grounds.join(', ')})`)
+    }
+    check((await sbGet('/', 'heritage')).text.includes('Why us'), 'while previewing Heritage, the logo opens the Heritage home page')
+    const team = (await sbGet('/staff', 'heritage')).text
+    check(team.includes('aria-label="Staff departments"') && team.includes('href="/staff/dr-laura-bennett"'), 'the staff page has department filters and links to bios')
+    const elem = (await sbGet('/staff?department=elementary', 'heritage')).text
+    check(elem.includes('Monica Reed') && !elem.includes('Robert Hayes'), '… and a filter shows only that department')
+    check((await sbGet('/staff/nobody-here', 'heritage')).status === 404, '… and an unknown name is a 404')
+    for (const p of ['elementary', 'middle-school', 'high-school']) {
+      const pg = (await sbGet(`/${p}`, 'heritage')).text
+      check(pg.includes('Keep exploring') && pg.includes('A day in'), `the ${p} page is built out`)
+    }
+    const evs = (await sbGet('/events', 'heritage')).text
+    check((evs.match(/href="\/events\/[a-z]/g) ?? []).length >= 6, 'the demo always has upcoming events')
+    const demoPw = (await sbGet('/parents', 'heritage')).text
+    check(demoPw.includes('This is a demo') && demoPw.includes('hourglass'), 'the demo shows its parent feed password')
+    const realPw = visible((await page('/parents', 'cedar-ridge')).text)
+    check(!realPw.includes('This is a demo'), '… and no other school does')
+
     const tl = (await api('GET', '/pages/templates', { token: admin })).json?.templates ?? []
     check(tl.some((x) => x.key === 'schoolbox-home'), 'the Home (Schoolbox) page template is offered')
 

@@ -8,7 +8,8 @@ import { resolveHeadingLevel } from '../../kit/groups'
 import { Buttons, HeadingLines, revealAttr } from '../../kit/render/parts'
 import { B61Icon } from '../../kit/render/icons'
 import CarouselInit from '../../kit/render/CarouselInit'
-import { formatDate, getEvents, getNews, getPrograms, getSettings, getStaff, eventWhen } from '@/lib/data'
+import { formatDate, getEvents, getNews, getPrograms, getSettings, eventWhen } from '@/lib/data'
+import { getPeople, inDepartment } from '@/lib/staff'
 import { schoolFacts } from '@/school/facts'
 import { headingText } from '../../kit/heading'
 import { anchorAttr } from '../../kit/render/anchor'
@@ -60,9 +61,14 @@ async function loadCards(block: CardGridBlock): Promise<Card[]> {
         body: n.summary ? <p>{n.summary}</p> : null, href: `/news/${n.slug}`,
       }))
     case 'staff':
-      return (await getStaff(limit)).map((s) => ({
-        key: String(s.id), image: s.photo, eyebrow: s.role, title: s.name, body: s.bio ? <RichText data={s.bio as SerializedEditorState} disableContainer converters={b61Converters} /> : null, href: null,
-      }))
+      // A person with a bio links to their page (/staff/<name>); the card shows how it starts.
+      return (await getPeople())
+        .filter((s) => !(block as any).department || inDepartment(s, (block as any).department))
+        .slice(0, limit)
+        .map((s) => ({
+          key: String(s.id), image: s.photo, eyebrow: s.role, title: s.name, body: s.excerpt ? <p>{s.excerpt}</p> : null,
+          href: s.hasBio ? `/staff/${s.slug}` : null, linkText: s.hasBio ? 'Read bio' : null,
+        }))
     case 'school-facts':
       return (await schoolFacts(await getSettings())).map((f) => ({ key: f.key, eyebrow: f.label, title: f.value, href: f.href, newTab: opensNewTab(f.href, 'url') }))
     default:

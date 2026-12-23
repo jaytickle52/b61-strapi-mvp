@@ -306,7 +306,19 @@ export async function getParentFeed() {
 export async function getParentPassword(): Promise<string | null> {
   const payload = await payloadClient()
   const res = await payload.find({ collection: 'school-settings', where: await scoped(), limit: 1, depth: 0, overrideAccess: true })
-  return (res.docs[0] as any)?.parentPassword || process.env.PARENT_PASSWORD || null
+  return (res.docs[0] as any)?.parentPassword || (await demoSchool() ? DEMO_PARENT_PASSWORD : process.env.PARENT_PASSWORD) || null
+}
+
+/** The Schoolbox sales demo's parent password. It is printed on the page for anyone to use, so it must never open a real school's feed. */
+const DEMO_PARENT_PASSWORD = 'hourglass'
+const demoSchool = async () => {
+  const school = await currentSchool()
+  return school?.slug === 'schoolbox' && !school.domains?.length
+}
+
+/** The password to print beside the sign-in box: only on the Schoolbox demo, and only while it is still the demo's own. */
+export async function shownParentPassword(): Promise<string | null> {
+  return (await demoSchool()) && (await getParentPassword()) === DEMO_PARENT_PASSWORD ? DEMO_PARENT_PASSWORD : null
 }
 
 export function mediaUrl(media: number | Media | null | undefined, size?: 'thumbnail' | 'card' | 'wide' | 'hero' | 'social'): string | null {

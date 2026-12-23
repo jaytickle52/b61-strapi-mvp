@@ -34,14 +34,16 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
         intro={event.location}
         crumbs={[{ name: "Events", path: "/events" }, { name: event.title, path: `/events/${slug}` }]}
       />
-      <article className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-8">
+      <article className="b61-wrap b61-wrap--band">
+        <div className="max-w-3xl">
         <p className="b61-addcal">
           <strong>Add to calendar:</strong>
           <a href={googleEventLink(event as any, origin)} target="_blank" rel="noopener noreferrer">Google</a>
           <a href={`/events/${slug}/event.ics`}>Apple / Outlook (.ics)</a>
         </p>
-        {img && <img {...img} alt={alt} className="mb-8 h-auto w-full rounded-3xl" />}
+        {img && <img {...img} alt={alt} className="mb-8 h-auto w-full b61-photo" />}
         <RichText content={event.description} />
+        </div>
       </article>
     </>
   );

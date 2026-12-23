@@ -13,9 +13,9 @@ export type Crumb = { name: string; path: string };
 export default async function PageHeader({ eyebrow, title, intro, crumbs }: { eyebrow?: string; title: string; intro?: ReactNode; crumbs?: Crumb[] }) {
   const trail = crumbs ? [{ name: "Home", path: "/" }, ...crumbs] : null;
   return (
-    <section className="tone-muted py-14 sm:py-20">
+    <section className="b61-pagehead tone-muted">
       {trail && <JsonLd data={await breadcrumbSchema(trail)} />}
-      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+      <div className="b61-wrap">
         {trail && (
           <nav aria-label="Breadcrumb" className="b61-crumbs mb-4 text-sm">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">

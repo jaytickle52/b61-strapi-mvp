@@ -154,7 +154,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
   return (
     <>
       <PageHeader eyebrow="Calendar" title={view === "month" ? "Calendar" : "Upcoming events"} intro="Open houses, games, programs and community events." />
-      <section className="mx-auto w-full max-w-5xl px-5 py-14 sm:px-8">
+      <section className="b61-wrap b61-wrap--band">
         <div className="b61-cal-bar">
           <Tabs view={view} month={month} />
           <Subscribe feedUrl={feedUrl} name={settings.schoolName} />

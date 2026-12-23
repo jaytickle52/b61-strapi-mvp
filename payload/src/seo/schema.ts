@@ -160,6 +160,20 @@ export async function breadcrumbSchema(trail: { name: string; path: string }[]) 
   }
 }
 
+/** One staff member's own page. */
+export async function personSchema(p: any) {
+  const origin = await siteOrigin()
+  return clean({
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: p.name,
+    jobTitle: p.role || undefined,
+    image: abs(origin, mediaUrl(p.photo, 'card')),
+    url: `${origin}/staff/${p.slug}`,
+    worksFor: { '@id': `${origin}/#school` },
+  })
+}
+
 /** The Our team page: each person's name, job title and photo, working at the school. */
 export async function staffSchema(people: any[]) {
   const origin = await siteOrigin()
@@ -174,6 +188,7 @@ export async function staffSchema(people: any[]) {
         name: p.name,
         jobTitle: p.role || undefined,
         image: abs(origin, mediaUrl(p.photo, 'card')),
+        url: p.hasBio ? `${origin}/staff/${p.slug}` : undefined,
         worksFor: { '@id': `${origin}/#school` },
       }),
     })),
