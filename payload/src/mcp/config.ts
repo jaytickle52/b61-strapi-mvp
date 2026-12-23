@@ -9,6 +9,10 @@ import { previewLink } from './preview'
 import { originOf } from './origin'
 import { uploadDocument } from './documents'
 import { createSchool } from './schools'
+import { previewImage } from './preview-image'
+
+// The plugin's types only allow text results; the MCP server it hands them to also sends images.
+const previewImageTool = previewImage as any
 import { PUBLISHABLE, publish } from './publish'
 
 /*
@@ -157,6 +161,7 @@ const instructions = `Banner 61 school websites (Payload CMS). One app serves ma
 - Nothing can be deleted here. Private data (users, form answers, email log) is not available.
 - Pages: \`sections\` is the list of sections. Read an existing page first (findPages, draft: true) and copy its structure rather than inventing fields; pageSections outlines each section type. Change pages with createPage / updatePage, one page at a time.
 - Photos: add one from a public https address with uploadPhoto (school, url, alt), then use its id as \`image\` in a section.
+- Seeing a photo: previewImage (media id) shows it with its focal point and how hero sections crop it on desktop and phone. Try focalX / focalY there, then save them with updateMedia.
 - Files: uploadDocument adds a PDF, office file or brand font (WOFF2, WOFF, OTF, TTF) to a school's Documents, from a public https address or as base64 (up to 3 MB). Fonts then go in School settings > brandFonts.
 - New site: createSchool (name, optional slug) adds a school with its School settings, standard forms and their pages. Check findSchools first.
 - A school in Setup or Review: previewLink gives a signed link to its drafts, for its leaders.
@@ -250,7 +255,7 @@ export const mcpConnector = mcpPlugin({
     return settings
   },
   mcp: {
-    tools: [pageSections, createPage, updatePage, editorLinks, uploadPhoto, uploadDocument, createSchool, previewLink, publish],
+    tools: [pageSections, createPage, updatePage, editorLinks, uploadPhoto, uploadDocument, createSchool, previewLink, previewImageTool, publish],
     serverOptions: {
       instructions,
       serverInfo: { name: 'Banner 61 Schools', version: '1.0.0' },

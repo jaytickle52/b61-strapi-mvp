@@ -6405,6 +6405,7 @@ export interface PayloadMcpApiKey {
      * Get a signed preview link for a school in Setup or Review: it shows that school's draft pages, without signing in, for 14 days. Give `school` (id). Share it only with that school's leaders.
      */
     previewLink?: boolean | null;
+    previewImage?: boolean | null;
     /**
      * Lets this key publish drafts so they go live. Off unless you switch it on.
      */
@@ -10115,6 +10116,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         uploadDocument?: T;
         createSchool?: T;
         previewLink?: T;
+        previewImage?: T;
         publish?: T;
       };
   updatedAt?: T;

@@ -46,6 +46,7 @@ import * as migration_20261218_190022_spotlight_stage_screen from './20261218_19
 import * as migration_20261218_191514_spotlight_chrome_options from './20261218_191514_spotlight_chrome_options';
 import * as migration_20261223_153543_mcp_publish_tool from './20261223_153543_mcp_publish_tool';
 import * as migration_20261223_175757_parent_resources from './20261223_175757_parent_resources';
+import * as migration_20261223_184500_mcp_preview_image from './20261223_184500_mcp_preview_image';
 
 export const migrations = [
   {
@@ -287,5 +288,10 @@ export const migrations = [
     up: migration_20261223_175757_parent_resources.up,
     down: migration_20261223_175757_parent_resources.down,
     name: '20261223_175757_parent_resources'
+  },
+  {
+    up: migration_20261223_184500_mcp_preview_image.up,
+    down: migration_20261223_184500_mcp_preview_image.down,
+    name: '20261223_184500_mcp_preview_image',
   },
 ];
