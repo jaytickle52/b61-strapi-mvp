@@ -575,7 +575,7 @@ async function main() {
     for (const slug of ['schoolbox', 'cedar-ridge', 'harbor-oaks'])
       for (const p of ['/', '/visit', '/schedule-a-visit', '/about', '/staff', '/news', '/events', '/elements']) {
         const h = visible((await page(p, slug)).text)
-        const bad = h.match(/(schedule|book|request|take|every|a|campus) tours?\b|\btours (run|tuesday)|hourglass/i)?.[0]
+        const bad = h.match(/\btours?\b|hourglass/i)?.[0]
         if (bad) check(false, `${slug}${p} still says "${bad}"`)
       }
     check((await fetch(`${BASE}/schedule-a-visit`, { headers: { cookie: 'b61-school=schoolbox' } })).status === 200, 'the visit page is at /schedule-a-visit')

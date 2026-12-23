@@ -43,7 +43,7 @@ export async function ensureFeatureDemo(payload: Payload, school: School) {
       data: {
         school: school.id,
         title: 'Open House is coming up',
-        message: 'Tour classrooms, meet teachers and ask every question you have.',
+        message: 'Visit classrooms, meet teachers and ask every question you have.',
         button: { label: 'See the details', link: { type: 'url', url: '/events' } },
         style: 'standard',
         startsAt: new Date(Date.now() - 3600000).toISOString(),

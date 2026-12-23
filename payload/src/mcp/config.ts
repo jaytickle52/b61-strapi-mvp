@@ -160,11 +160,11 @@ const instructions = `Banner 61 school websites (Payload CMS). One app serves ma
 - Writes to pages, news, events, staff, announcements and school settings are saved as drafts. Nothing goes live until it's published: by a person in the editor, or with the publish tool if this key has it switched on. Publish only what the person asked to go live. After a change, call editorLinks and give the person the link.
 - Nothing can be deleted here. Private data (users, form answers, email log) is not available.
 - Pages: \`sections\` is the list of sections. Read an existing page first (findPages, draft: true) and copy its structure rather than inventing fields; pageSections outlines each section type. Change pages with createPage / updatePage, one page at a time.
-- Photos: add one from a public https address with uploadPhoto (school, url, alt), then use its id as \`image\` in a section.
+- Photos and logos: add one from a public https address with uploadPhoto (school, url, alt; an SVG is saved as a PNG), then use its id as \`image\` in a section.
 - Seeing a photo: previewImage (media id) shows it with its focal point and how hero sections crop it on desktop and phone. Try focalX / focalY there, then save them with updateMedia.
 - Files: uploadDocument adds a PDF, office file or brand font (WOFF2, WOFF, OTF, TTF) to a school's Documents, from a public https address or as base64 (up to 3 MB). Fonts then go in School settings > brandFonts.
-- New site: createSchool (name, optional slug) adds a school with its School settings, standard forms and their pages. Check findSchools first.
-- A school in Setup or Review: previewLink gives a signed link to its drafts, for its leaders.
+- New site: createSchool (name, optional slug) adds a school with its School settings, standard forms and their pages. For a Schoolbox build also pass setup: true, formEmail and grades. Check findSchools first.
+- A school in Setup or Review: previewLink gives a signed link to its drafts, for its leaders. Pass stage: "review" when the build is ready for them.
 - Launch: publish with \`school\` lists everything at a school with unpublished changes; publish with \`school\` and \`confirm: true\` publishes it all (items with [bracketed] notes are held back).
 - Use \`select\` to fetch only the fields you need; pages are large.`
 

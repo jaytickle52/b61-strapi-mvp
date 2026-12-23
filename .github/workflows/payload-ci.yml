@@ -135,7 +135,9 @@ jobs:
           BASE_URL: http://localhost:3000
           SMOKE_EMAIL: ci@example.com
           SMOKE_PASSWORD: ci-smoke-password-123
-        run: node scripts/setup.mjs
+        run: |
+          npx payload run src/scripts/check-setup-helpers.ts
+          node scripts/setup.mjs
 
       - name: Click-to-field test (live preview, in a real browser)
         env:

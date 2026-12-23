@@ -192,7 +192,7 @@ export async function seedDemoSchool(payload: Payload, key: string): Promise<Sch
 
   const events = [
     { title: 'Spring Open House', startsAt: daysFromNow(10), location: 'Main campus', audience: 'public',
-      summary: 'Tour classrooms, meet teachers and ask every question you have.' },
+      summary: 'Visit classrooms, meet teachers and ask every question you have.' },
     { title: 'Coffee with the Head of School', startsAt: daysFromNow(17, 8), location: 'Library', audience: 'public',
       summary: 'A relaxed morning conversation for families considering our school.' },
     { title: '3rd Grade Field Trip: Science Center', startsAt: daysFromNow(6, 9), location: 'Roper Mountain Science Center', audience: 'parents',

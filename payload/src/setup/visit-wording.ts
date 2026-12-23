@@ -4,7 +4,7 @@ import type { School } from '../payload-types'
 /*
  * "Families schedule a visit, never a tour" (Jay, 23 Dec 2026), for content
  * made before the rule. Runs on every build and does nothing once applied.
- * (Saying what happens during a visit, "tour the classrooms", is fine.)
+ * "Tour" is out as a verb too: families visit, or walk the campus.
  */
 
 type Ctx = { overrideAccess: true; context: Record<string, unknown> }
@@ -85,6 +85,11 @@ const DEMO_WORDS: [string, string][] = [
   ['Summer Campus Tours', 'Summer Visit Days'],
   ['summer-tours', 'summer-visit-days'],
 ]
+/** What the first pass left: "tour" for what happens during a visit. */
+const LEFTOVERS: [string, string][] = [
+  ['Tour the campus', 'Walk the campus'],
+  ['Tour classrooms', 'Visit classrooms'],
+]
 const RENAME: [string, string][] = [
   ['Hourglass Christian School', 'Banner Christian School'],
   ['hourglasschristianschool', 'bannerchristianschool'],
@@ -94,16 +99,17 @@ const RENAME: [string, string][] = [
 
 /**
  * A demo school's own content, once (while its header button still says
- * "Schedule a tour"). The Schoolbox demo also becomes Banner Christian School.
+ * "Schedule a tour"); after that, only the few leftovers above. The Schoolbox demo also becomes Banner Christian School.
  * Items whose words change are published with their latest edits.
  */
 export async function visitWordingForDemo(payload: Payload, school: School) {
   const mine = { school: { equals: school.id } }
   const settings = (await payload.find({ collection: 'school-settings', where: mine, limit: 1, depth: 0, draft: true, overrideAccess: true })).docs[0] as any
-  if (settings?.headerButton?.label !== 'Schedule a tour') return
-  const swap = swapper(school.slug === 'schoolbox' ? [...DEMO_WORDS, ...RENAME] : DEMO_WORDS)
+  if (!settings) return
+  const first = settings.headerButton?.label === 'Schedule a tour'
+  const swap = swapper([...LEFTOVERS, ...(first ? DEMO_WORDS : []), ...(first && school.slug === 'schoolbox' ? RENAME : [])])
   // First: search entries store the school's name as each item is saved below.
-  if (school.slug === 'schoolbox') await payload.update({ collection: 'schools', id: school.id, data: { name: swap(school.name) }, ...quiet })
+  if (first && school.slug === 'schoolbox') await payload.update({ collection: 'schools', id: school.id, data: { name: swap(school.name) }, ...quiet })
   for (const collection of ['pages', 'staff', 'events', 'news', 'announcements', 'forms'] as const) {
     const versioned = collection !== 'forms'
     const docs = (await payload.find({ collection, where: mine, pagination: false, depth: 0, overrideAccess: true, ...(versioned ? { draft: true } : {}) })).docs as any[]
@@ -117,6 +123,7 @@ export async function visitWordingForDemo(payload: Payload, school: School) {
       await payload.update({ collection, id: doc.id, data: { ...(versioned ? doc : {}), ...data, ...(versioned ? { _status: 'published' } : {}) }, ...quiet })
     }
   }
+  if (!first) return
   // Last: its header button is what marks this as done, so a build that stops part way starts over.
   const next: any = {}
   for (const [k, v] of Object.entries(settings)) {

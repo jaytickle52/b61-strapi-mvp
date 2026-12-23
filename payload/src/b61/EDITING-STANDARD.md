@@ -276,8 +276,8 @@ values in the header ("Padding · Normal / Tight"), so nothing is hidden.
 - **Parent resources, not a feed** (Jay, 23 Dec 2026): `/parents` lists links and downloads from School
   settings > Parents (tuition, handbook, lunch menu). Dates live on `/parents/calendar`.
 - **Families schedule a visit, never a tour** (Jay, 23 Dec 2026): buttons, pages, forms and menus say
-  "visit" (`/schedule-a-visit`, "Visit request"). "Tour" only describes what happens during one ("tour the
-  classrooms").
+  "visit" (`/schedule-a-visit`, "Visit request"). That includes what happens during one: "walk the campus",
+  "visit classrooms", not "tour".
 - **Staff bios** have their own page at `/staff/<name>` (from the name; nothing to fill in). Staff cards show
   the first words and link to it. `/staff` filters by Department, in the order people are listed.
 - The **arrangement** of a Schoolbox home page comes from the **Home (Schoolbox)** page template

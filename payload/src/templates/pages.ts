@@ -203,7 +203,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       }),
       cards('Four steps to enroll', null, [
         ['1. Inquire', 'Tell us a little about your family and we’ll be in touch.', '/inquire'],
-        ['2. Visit', 'Tour the campus, see classes in action and meet our teachers.', '/schedule-a-visit'],
+        ['2. Visit', 'Walk the campus, see classes in action and meet our teachers.', '/schedule-a-visit'],
         ['3. Apply', 'Complete the online application and send in records.', '/apply'],
         ['4. Enroll', '[What happens after acceptance: interview, shadow day, enrollment agreement.]'],
       ]),

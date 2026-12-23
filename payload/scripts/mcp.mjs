@@ -231,6 +231,33 @@ ok(/is taken by|already a site/.test(twinName) && /slug/.test(twinName), 'create
 ok(/won.t work as a slug/.test(await call(KEY, 'createSchool', { name: 'Another', slug: 'Bad Slug!' })), 'createSchool checks the slug')
 ok(/won.t work as a slug/.test(await call(KEY, 'createSchool', { name: '!!!' })), 'createSchool refuses a name with no letters or numbers')
 
+// createSchool with setup: a Schoolbox site, made once like the one above.
+const SETUP_SLUG = 'mcp-setup-academy'
+ok(/isn’t an email address/.test(await call(KEY, 'createSchool', { name: 'MCP Bad Email', setup: true, formEmail: 'not-an-email' })), 'createSchool refuses a bad form email')
+if (!(await api(`/api/schools?where[slug][equals]=${SETUP_SLUG}&depth=0`, { token })).json?.docs?.[0])
+  await call(KEY, 'createSchool', { name: 'MCP Setup Academy', setup: true, formEmail: 'office@example.com, head@example.com', grades: 'K-6, adding 7th in 2028' })
+const setupSchool = (await api(`/api/schools?where[slug][equals]=${SETUP_SLUG}&depth=0`, { token })).json?.docs?.[0]
+ok(['setup', 'review'].includes(setupSchool?.setupStage), 'createSchool with setup starts the school in Setup')
+if (setupSchool) {
+  const mine = `where[school][equals]=${setupSchool.id}&depth=0&limit=20`
+  const st = (await api(`/api/school-settings?${mine}`, { token })).json?.docs?.[0]
+  ok(st?.formRecipients === 'office@example.com, head@example.com' && st?.grades?.startsWith('K-6') && st?.hideFromSearch === true, 'with its form recipients, its grades, and hidden from search')
+  const pages = (await api(`/api/pages?${mine}&draft=true`, { token })).json?.docs ?? []
+  const starters = pages.filter((p) => ['schedule-a-visit', 'contact', 'inquire', 'apply'].includes(p.slug))
+  ok(starters.length === 2 && starters.every((p) => p._status === 'draft' && /visit|contact/.test(p.slug)), 'only the Visit and Contact pages, as drafts')
+  const forms = (await api(`/api/forms?${mine}`, { token })).json?.docs ?? []
+  const app = forms.find((f) => f.title === 'Application')
+  const grades = app?.fields?.find((f) => f.name === 'grade')?.options?.map((o) => o.label) ?? []
+  ok(grades[0] === 'Kindergarten' && grades.at(-1) === '6th' && grades.length === 7, `its forms offer only its grades (${grades.join(', ')})`)
+  ok(!app?.fields?.some((f) => f.name === 'faith') && !/two school days|family interview/.test(JSON.stringify(forms)), 'its forms promise nothing the school didn’t say')
+  const review = await call(KEY, 'previewLink', { school: setupSchool.id, stage: 'review' })
+  ok(/is in Review/.test(review) && /setup-preview\?t=/.test(review), 'previewLink can move it to Review and give the link')
+  ok((await api(`/api/schools/${setupSchool.id}?depth=0`, { token })).json?.setupStage === 'review', 'and the stage is saved')
+  await api(`/api/schools/${setupSchool.id}`, { token, method: 'PATCH', body: { setupStage: 'live' } })
+  ok(/can't go back/.test(await call(KEY, 'previewLink', { school: setupSchool.id, stage: 'review' })), 'a Live school is never moved back')
+  await api(`/api/schools/${setupSchool.id}`, { token, method: 'PATCH', body: { setupStage: 'setup' } })
+}
+
 // publish: only ever on the throwaway test site, never a real school's drafts.
 if (testSchoolId) {
   const T = Number(testSchoolId)

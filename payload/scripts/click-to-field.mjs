@@ -75,6 +75,21 @@ for (const c of cases) {
   if (!ok) failed++
   console.log(`${ok ? '  ok ' : 'FAIL '} ${c.name}: "${c.text.slice(0, 40)}" -> ${id || '(nothing focused)'}`)
 }
+// The preview's invisible markers sit between sections, which once broke the
+// Warm hero's curved corner (white instead of the next section's colour).
+const warm = (await fetch(`${BASE}/api/pages?where[slug][equals]=home-warm&limit=1&depth=0`, { headers: auth }).then((r) => r.json())).docs?.[0]
+if (warm) {
+  await page.goto(`${BASE}/next/theme/warm?school=schoolbox&to=/home-warm`)
+  await page.goto(`${BASE}/next/preview?path=/home-warm&school=${warm.school?.id ?? warm.school}`)
+  const corner = await page.evaluate(() => {
+    const mark = document.querySelector('.b61-hero--cover')?.nextElementSibling
+    return { marked: mark?.tagName === 'TEMPLATE', shadow: mark?.nextElementSibling ? getComputedStyle(mark.nextElementSibling).boxShadow : 'none' }
+  })
+  const ok = corner.marked && corner.shadow !== 'none'
+  cases.push({ name: 'Warm corner' })
+  if (!ok) failed++
+  console.log(`${ok ? '  ok ' : 'FAIL '} Warm hero corner is filled in the preview (${corner.shadow})`)
+}
 await browser.close()
 console.log(`\n${cases.length - failed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
