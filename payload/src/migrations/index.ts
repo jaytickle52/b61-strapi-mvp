@@ -45,6 +45,7 @@ import * as migration_20261203_192646_mcp_create_site_upload_docs from './202612
 import * as migration_20261218_190022_spotlight_stage_screen from './20261218_190022_spotlight_stage_screen';
 import * as migration_20261218_191514_spotlight_chrome_options from './20261218_191514_spotlight_chrome_options';
 import * as migration_20261223_153543_mcp_publish_tool from './20261223_153543_mcp_publish_tool';
+import * as migration_20261223_175757_parent_resources from './20261223_175757_parent_resources';
 
 export const migrations = [
   {
@@ -280,6 +281,11 @@ export const migrations = [
   {
     up: migration_20261223_153543_mcp_publish_tool.up,
     down: migration_20261223_153543_mcp_publish_tool.down,
-    name: '20261223_153543_mcp_publish_tool'
+    name: '20261223_153543_mcp_publish_tool',
+  },
+  {
+    up: migration_20261223_175757_parent_resources.up,
+    down: migration_20261223_175757_parent_resources.down,
+    name: '20261223_175757_parent_resources'
   },
 ];

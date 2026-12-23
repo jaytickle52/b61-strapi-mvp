@@ -11,7 +11,7 @@ import { importFeedEndpoint, removeImportedEvents } from '../events/endpoints'
  * "ICS" / "iCal" address. Each one is read once a day (with the scheduled
  * publishing run) and on "Import now". Replaces the ICS Calendar plugin, but
  * copies the events in, so they also show in the subscribe feed, site search
- * and the parent feed.
+ * and the family calendar.
  *
  * Only publishers add or change feeds (imported events go live straight
  * away) or see a feed's address (a private calendar's address works like a
@@ -65,8 +65,8 @@ export const CalendarFeeds: CollectionConfig = {
           required: true,
           defaultValue: 'public',
           options: [
-            { label: 'Everyone (website and parent feed)', value: 'public' },
-            { label: 'Parents only (parent feed)', value: 'parents' },
+            { label: 'Everyone (website and family calendar)', value: 'public' },
+            { label: 'Parents only (family calendar)', value: 'parents' },
           ],
           admin: { width: '50%' },
         },

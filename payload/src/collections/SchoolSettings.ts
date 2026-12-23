@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { guardPublishing, isB61Admin, publishedOrSignedIn, publishersOnly } from '../access'
 import { previewUrl } from './content'
-import { footerFields, headerFields } from '../b61/chrome/fields'
+import { footerFields, headerFields, parentResources } from '../b61/chrome/fields'
 import { testEmailEndpoint } from '../email/endpoints'
 import { colorField } from '../branding/fields'
 import { validateBrandFontRole, validateFontFamily } from '../branding/fonts'
@@ -367,11 +367,12 @@ export const SchoolSettings: CollectionConfig = {
           fields: [
             {
               name: 'parentPassword',
-              label: 'Parent feed password',
+              label: 'Parent password',
               type: 'text',
               access: { read: ({ req }) => Boolean(req.user) },
-              admin: { description: 'One shared password families use to open the parent feed. Leave empty to keep the feed closed.' },
+              admin: { description: 'One shared password families use to open the Parent resources page. Leave empty to keep the page closed. Files in Documents can still be opened by anyone who has their address, so keep private lists, such as a family directory, out of them.' },
             },
+            parentResources,
           ],
         },
       ],

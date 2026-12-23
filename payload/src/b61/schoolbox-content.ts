@@ -1,9 +1,11 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import type { Payload } from 'payload'
 import type { School } from '../payload-types'
 import { addDays, ymd, zoned } from '../events/time'
 import { fetchPhoto } from '../mcp/photos'
 import { plainToRich } from './kit/plain'
-import { SCHOOLBOX_PAGES, schoolboxMenus } from './schoolbox-pages'
+import { SCHOOLBOX_FILES, SCHOOLBOX_PAGES, schoolboxMenus, schoolboxResources } from './schoolbox-pages'
 import { schoolboxProgram, schoolboxPrograms, type ProgramCopy } from '../templates/schoolbox-programs'
 
 /*
@@ -243,6 +245,47 @@ async function ensureMenus({ payload, mine }: Ctx) {
   await payload.update({ collection: 'school-settings', id: s.id, data: { ...s, ...schoolboxMenus(), _status: 'published' } as any, overrideAccess: true, context: { b61AllowDelete: true } })
 }
 
+const demoFile = async (name: string, mimetype: string) => {
+  const data = await readFile(path.join(process.cwd(), 'src/b61/demo-files', name))
+  return { data, mimetype, name, size: data.length }
+}
+
+const LOGOS = {
+  logo: ['banner-christian-logo.png', 'Banner Christian School: a hanging banner with a cross over an open book'],
+  logoOnDark: ['banner-christian-logo-light.png', 'Banner Christian School logo for dark backgrounds'],
+  siteIcon: ['banner-christian-icon.png', 'Banner Christian School icon'],
+}
+
+/** The school's mark and its Parent resources (Jay, 23 Dec 2026). Each is set only while empty. */
+async function ensureLogoAndResources({ payload, school, mine }: Ctx) {
+  const s = (await payload.find({ collection: 'school-settings', where: mine, limit: 1, depth: 0, draft: true, overrideAccess: true })).docs[0] as any
+  if (!s) return
+  const data: any = {}
+  if (!s.logo)
+    for (const [field, [file, alt]] of Object.entries(LOGOS)) {
+      if (s[field]) continue
+      const found = await payload.find({ collection: 'media', where: { and: [mine, { alt: { equals: alt } }] }, limit: 1, depth: 0, overrideAccess: true })
+      data[field] = (found.docs[0] ?? (await payload.create({ collection: 'media', data: { school: school.id, alt } as any, file: await demoFile(file, 'image/png'), overrideAccess: true }))).id
+    }
+  if (!s.parentLinks?.length) {
+    const ids: Record<string, number> = {}
+    for (const [name, title] of Object.entries(SCHOOLBOX_FILES)) {
+      const found = await payload.find({ collection: 'documents', where: { and: [mine, { title: { equals: title } }] }, limit: 1, depth: 0, overrideAccess: true })
+      ids[name] = (found.docs[0] ?? (await payload.create({ collection: 'documents', data: { school: school.id, title } as any, file: await demoFile(`${name}.pdf`, 'application/pdf'), overrideAccess: true }))).id as number
+    }
+    data.parentLinks = schoolboxResources((name) => ids[name])
+    // The footer's link, while it still has its first name.
+    data.footerColumns = (s.footerColumns ?? []).map((c: any) => ({ ...c, links: (c.links ?? []).map((l: any) => (l.label === 'Parents' && l.link?.url === '/parents' ? { ...l, label: 'Parent resources' } : l)) }))
+  }
+  // The side tab is for the school leader looking at the demo, not a parent: it opens our own Launch Site form.
+  // Set with the logo (the first run), or in place of the lone Inquire tab the demo used to have.
+  const side = (s.quickLinks ?? []) as any[]
+  if ((side.length === 1 && side[0].label === 'Inquire') || (!side.length && data.logo))
+    data.quickLinks = [{ label: 'Get Started', icon: 'bolt', link: { type: 'url', url: 'https://basecamp.banner61.com/start/schoolbox' } }]
+  if (!Object.keys(data).length) return
+  await payload.update({ collection: 'school-settings', id: s.id, data: { ...s, ...data, _status: 'published' } as any, overrideAccess: true, context: { b61AllowDelete: true } })
+}
+
 export async function ensureSchoolboxContent(payload: Payload, school: School, photo: (name: string) => number | undefined) {
   const ctx: Ctx = { payload, school, mine: { school: { equals: school.id } } }
   await ensurePeople(ctx)
@@ -250,5 +293,6 @@ export async function ensureSchoolboxContent(payload: Payload, school: School, p
   await ensurePrograms(ctx, photo)
   await ensurePages(ctx, photo)
   await ensureMenus(ctx)
+  await ensureLogoAndResources(ctx)
   payload.logger.info(`[b61] Schoolbox demo staff, events and programs ready for ${school.name}`)
 }
