@@ -425,7 +425,7 @@ export async function findRedirect(path: string): Promise<{ to: string; permanen
 }
 
 const DEMO_SCHOOLS = new Set(['cedar-ridge', 'harbor-oaks', 'schoolbox'])
-const DEMO_SAMPLE_PAGES = /^\/(home-(heritage|warm|bold)|elements|layout-ideas.*|more-layout-ideas)$/
+const DEMO_SAMPLE_PAGES = /^\/(home-(heritage|warm|bold)|elements|layout-ideas.*|more-layout-ideas|features)$/
 
 /** Site search: this school's published pages, programs, events and news. */
 export async function searchSite(q: string, limit = 30) {
@@ -445,7 +445,7 @@ export async function searchSite(q: string, limit = 30) {
   })
   const t = term.toLowerCase()
   // The demo schools' sample pages (one home page per theme, the Element library, Layout ideas)
-  // are for us to compare designs, not part of the school's site, so search leaves them out.
+  // and the Launch Site features page are for school leaders and us, not part of the school's site, so search leaves them out.
   const samples = DEMO_SCHOOLS.has((await currentSchool())?.slug ?? '') ? DEMO_SAMPLE_PAGES : null
   const docs = (res.docs as any[]).filter((d) => !samples?.test(d.url ?? ''))
   // Title matches first, then the plugin's priority (pages, programs, events, news).
