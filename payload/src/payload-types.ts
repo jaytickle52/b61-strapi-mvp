@@ -651,6 +651,8 @@ export interface Page {
                         | 'chart'
                         | 'trend'
                         | 'upload'
+                        | 'lock'
+                        | 'shield'
                         | 'custom'
                       )
                     | null;
@@ -1488,6 +1490,8 @@ export interface Page {
                                         | 'chart'
                                         | 'trend'
                                         | 'upload'
+                                        | 'lock'
+                                        | 'shield'
                                         | 'custom'
                                       )
                                     | null;
@@ -2252,6 +2256,8 @@ export interface Page {
                                   | 'chart'
                                   | 'trend'
                                   | 'upload'
+                                  | 'lock'
+                                  | 'shield'
                                   | 'custom'
                                 )
                               | null;
@@ -3064,6 +3070,8 @@ export interface Page {
                                   | 'chart'
                                   | 'trend'
                                   | 'upload'
+                                  | 'lock'
+                                  | 'shield'
                                   | 'custom'
                                 )
                               | null;
@@ -3387,6 +3395,8 @@ export interface Page {
                                   | 'chart'
                                   | 'trend'
                                   | 'upload'
+                                  | 'lock'
+                                  | 'shield'
                                   | 'custom'
                                 )
                               | null;
@@ -5915,6 +5925,8 @@ export interface SchoolSetting {
               | 'chart'
               | 'trend'
               | 'upload'
+              | 'lock'
+              | 'shield'
               | 'custom'
             )
           | null;
@@ -6065,6 +6077,8 @@ export interface SchoolSetting {
                     | 'chart'
                     | 'trend'
                     | 'upload'
+                    | 'lock'
+                    | 'shield'
                   )
                 | null;
               description?: string | null;
@@ -6405,6 +6419,9 @@ export interface PayloadMcpApiKey {
      * Get a signed preview link for a school in Setup or Review: it shows that school's draft pages, without signing in, for 14 days. Give `school` (id). Share it only with that school's leaders.
      */
     previewLink?: boolean | null;
+    /**
+     * See a photo from a school's library and how hero sections crop it at its focal point (desktop short, desktop tall, phone). Give `media` (id). Pass `focalX` / `focalY` (0-100) to try a focal point without saving it; save one with updateMedia. Read-only.
+     */
     previewImage?: boolean | null;
     /**
      * Lets this key publish drafts so they go live. Off unless you switch it on.
