@@ -92,7 +92,8 @@ async function ensurePeople(ctx: Ctx) {
     if (!now.department) data.department = p.department
     if (OLD_BIOS[p.name] && textOf(now.bio).trim() === OLD_BIOS[p.name]) data.bio = plainToRich(p.bio)
     if (!Object.keys(data).length) continue
-    const draft = now._status === 'draft'
+    // An unpublished edit stays a draft, unless its words are still the starter bio (nothing to keep).
+    const draft = now._status === 'draft' && !data.bio
     await payload.update({ collection: 'staff', id: now.id, data: { ...data, ...(draft ? {} : { _status: 'published' }) }, draft, overrideAccess: true })
   }
 }
