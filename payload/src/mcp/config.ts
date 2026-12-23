@@ -9,6 +9,7 @@ import { previewLink } from './preview'
 import { originOf } from './origin'
 import { uploadDocument } from './documents'
 import { createSchool } from './schools'
+import { PUBLISHABLE, publish } from './publish'
 
 /*
  * The MCP connector: lets Claude (or any MCP client) read and edit school
@@ -23,6 +24,8 @@ import { createSchool } from './schools'
  *   announcements and school settings is saved as a DRAFT. The live site
  *   doesn't change until someone presses Publish in the editor
  *   (`draftsOnlyOverMcp` below forces this, whatever the client asks for).
+ *   The one way to make them live over MCP is the `publish` tool
+ *   (src/mcp/publish.ts), whose switch starts OFF on every key.
  * - Private data is never offered: users, form answers, form files and the
  *   email log are not in the list.
  *
@@ -41,6 +44,10 @@ export const MCP_DRAFT_COLLECTIONS: CollectionSlug[] = [
   'announcements',
   'school-settings',
 ]
+
+// The publish tool covers exactly the collections whose MCP writes are drafts.
+if ([...PUBLISHABLE].sort().join() !== [...MCP_DRAFT_COLLECTIONS].sort().join())
+  throw new Error('src/mcp/publish.ts PUBLISHABLE must match MCP_DRAFT_COLLECTIONS')
 
 const read = { find: true }
 const write = { find: true, create: true, update: true }
@@ -146,13 +153,14 @@ const editorLinks = {
 
 const instructions = `Banner 61 school websites (Payload CMS). One app serves many schools.
 - Every item belongs to a school through its \`school\` field. Find the school in \`schools\` first and always filter by it (where: {"school": {"equals": <id>}}).
-- Writes to pages, news, events, staff, announcements and school settings are saved as drafts. Nothing goes live until a person publishes it in the editor. After a change, call editorLinks and give the person the link.
+- Writes to pages, news, events, staff, announcements and school settings are saved as drafts. Nothing goes live until it's published: by a person in the editor, or with the publish tool if this key has it switched on. Publish only what the person asked to go live. After a change, call editorLinks and give the person the link.
 - Nothing can be deleted here. Private data (users, form answers, email log) is not available.
 - Pages: \`sections\` is the list of sections. Read an existing page first (findPages, draft: true) and copy its structure rather than inventing fields; pageSections outlines each section type. Change pages with createPage / updatePage, one page at a time.
 - Photos: add one from a public https address with uploadPhoto (school, url, alt), then use its id as \`image\` in a section.
 - Files: uploadDocument adds a PDF, office file or brand font (WOFF2, WOFF, OTF, TTF) to a school's Documents, from a public https address or as base64 (up to 3 MB). Fonts then go in School settings > brandFonts.
 - New site: createSchool (name, optional slug) adds a school with its School settings, standard forms and their pages. Check findSchools first.
 - A school in Setup or Review: previewLink gives a signed link to its drafts, for its leaders.
+- Launch: publish with \`school\` lists everything at a school with unpublished changes; publish with \`school\` and \`confirm: true\` publishes it all (items with [bracketed] notes are held back).
 - Use \`select\` to fetch only the fields you need; pages are large.`
 
 /**
@@ -173,19 +181,49 @@ const allSwitchesField = (fields: Field[]): Field => ({
   type: 'ui',
   admin: {
     position: 'sidebar',
-    components: { Field: { path: '@/mcp/AllSwitches#AllSwitches', clientProps: { paths: switchPaths(fields) } } },
+    components: {
+      Field: {
+        path: '@/mcp/AllSwitches#AllSwitches',
+        // Off-by-default switches (publish) are left out: they're turned on one at a time, by hand.
+        clientProps: { paths: switchPaths(fields).filter((p) => !Object.keys(OFF_BY_DEFAULT).some((k) => p === `payload-mcp-tool.${k}`)) },
+      },
+    },
   },
 })
 
+/**
+ * Tool switches that start OFF on a key (the plugin starts every tool switch
+ * on), with their label. "Turn all on / off" leaves them alone: each is
+ * switched on by hand.
+ */
+export const OFF_BY_DEFAULT: Record<string, { label: string; description: string }> = {
+  publish: { label: 'publish (makes drafts live)', description: 'Lets this key publish drafts so they go live. Off unless you switch it on.' },
+}
+
+/** The plugin's fields with the OFF_BY_DEFAULT tool switches defaulting to off. */
+export const withOffByDefault = (fields: Field[], inTools = false): Field[] =>
+  fields.map((f: any) => {
+    if (f.type === 'collapsible' || f.type === 'row') return { ...f, fields: withOffByDefault(f.fields ?? [], inTools) }
+    if (f.type === 'group') return { ...f, fields: withOffByDefault(f.fields ?? [], f.name === 'payload-mcp-tool') }
+    if (inTools && f.type === 'checkbox' && OFF_BY_DEFAULT[f.name])
+      return {
+        ...f,
+        defaultValue: false,
+        label: OFF_BY_DEFAULT[f.name].label,
+        admin: { ...f.admin, description: OFF_BY_DEFAULT[f.name].description },
+      }
+    return f
+  })
+
 const apiKeys = (collection: CollectionConfig): CollectionConfig => ({
   ...collection,
-  fields: [allSwitchesField(collection.fields), ...collection.fields],
+  fields: [allSwitchesField(collection.fields), ...withOffByDefault(collection.fields)],
   labels: { singular: 'MCP key', plural: 'MCP keys' },
   admin: {
     ...collection.admin,
     group: 'Banner 61',
     description:
-      'Keys that let Claude (or another MCP client) read and edit school content at /api/mcp. A key acts as you. Edits are saved as drafts; nothing is deleted. Delete a key to switch it off.',
+      'Keys that let Claude (or another MCP client) read and edit school content at /api/mcp. A key acts as you. Edits are saved as drafts; nothing is deleted. Publishing is off unless you switch on the key\'s publish tool. Delete a key to switch it off.',
     hidden: ({ user }) => !isB61Admin(user),
   },
   access: {
@@ -212,7 +250,7 @@ export const mcpConnector = mcpPlugin({
     return settings
   },
   mcp: {
-    tools: [pageSections, createPage, updatePage, editorLinks, uploadPhoto, uploadDocument, createSchool, previewLink],
+    tools: [pageSections, createPage, updatePage, editorLinks, uploadPhoto, uploadDocument, createSchool, previewLink, publish],
     serverOptions: {
       instructions,
       serverInfo: { name: 'Banner 61 Schools', version: '1.0.0' },

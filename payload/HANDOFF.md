@@ -223,12 +223,13 @@ additive migration (`*_canterbury_patterns`); demo page `/more-layout-ideas`.
 
 Claude (or any MCP client) reads and edits school content at `/api/mcp`, like Respira for the
 WordPress sites. Code in `src/mcp/` (`config.ts`, `pages.ts`), checks in `scripts/mcp.mjs` (CI). Tools: `pageSections`, `createPage`, `updatePage`, `editorLinks`,
-`uploadPhoto`, `uploadDocument`, `createSchool`, `previewLink`.
+`uploadPhoto`, `uploadDocument`, `createSchool`, `previewLink`, `publish`.
 - **Keys:** Banner 61 > MCP keys, Banner 61 admins only; a key acts as the admin who made it
   (normal access rules + school scoping apply). Every switch on a new key starts off; turn on
   what the key may do. Delete a key to switch it off.
 - **Drafts only:** writes to pages, news, events, programs, staff, announcements and school
-  settings are forced to drafts (`draftsOnlyOverMcp`); the live site changes only on Publish.
+  settings are forced to drafts (`draftsOnlyOverMcp`); the live site changes only on Publish,
+  or through the `publish` tool on a key that has it switched on.
   No delete tools. Users, form answers, form files and the email log are not offered.
 - **Photos (`uploadPhoto`, `src/mcp/photos.ts`):** adds a photo to a school's library from a public
   https address (school, url, alt; credit and caption optional) and returns its id for sections.
@@ -248,6 +249,17 @@ WordPress sites. Code in `src/mcp/` (`config.ts`, `pages.ts`), checks in `script
   stage stay admin-only.
 - **Preview links (`previewLink`, `src/mcp/preview.ts`):** the signed setup preview link for a school
   in Setup or Review (Banner 61 admins' keys only), so Claude can hand it over after a build.
+- **Publishing (`publish`, `src/mcp/publish.ts`, Dec 2026):** makes drafts live, like Publish in the editor.
+  Banner 61 admins' keys only. Its switch starts **off** on every key, old and new (`OFF_BY_DEFAULT` /
+  `withOffByDefault` in `config.ts`; the plugin starts tool switches on), and "Turn all on" leaves it alone.
+  Two ways: `collection` + `ids` (up to 50), or `school` to list everything at a site with unpublished changes
+  (marked new or changes to a live item) plus a confirm code; `school` + `confirm: <code>` then publishes
+  exactly what was listed, and refuses if anything changed since. Items whose words still have a
+  `[bracketed note]` are held back unless `includeBracketed: true` (code and address fields aren't checked).
+  It saves `{ _status: 'published' }` with the Local API *without* the MCP `req` (so `draftsOnlyOverMcp`
+  doesn't turn it back into a draft), as the key's owner with `overrideAccess: false` and `overrideLock: false`
+  (an item open in the editor is skipped). Payload fills the rest from the latest draft, so exactly that draft
+  goes live. Tests publish only on the throwaway MCP Test Academy site. Claude only publishes what Jay asks to go live.
 - **Pages:** the generated page create/update tools were ~170 KB each, so pages use custom
   `createPage` / `updatePage` (data as JSON) and `pageSections` (compact field outline).
   `editorLinks` returns the editor address after a change.

@@ -27,6 +27,9 @@ await page.click('button[type="submit"]')
 await page.waitForURL(/\/admin(?!\/login)/)
 await page.goto(`${BASE}/admin/collections/payload-mcp-api-keys/create`)
 
+// publish is switched on by hand only: Turn all on / off leave it alone.
+const PUBLISH = 'payload-mcp-tool__publish'
+const publishBox = page.locator(`#field-${PUBLISH}`)
 const count = page.locator('[data-b61-mcp-count]')
 await count.waitFor({ timeout: 30000 })
 const counted = async () => {
@@ -39,8 +42,10 @@ const readBoxes = async () => {
   const seen = {}
   await page.mouse.move(1280, 600)
   for (let i = 0; i < 60; i++) {
-    const found = await page.$$eval('input[type="checkbox"][id^="field-"]', (els) =>
-      els.filter((e) => !e.id.includes('enableAPIKey')).map((e) => [e.id, e.checked]),
+    const found = await page.$$eval(
+      'input[type="checkbox"][id^="field-"]',
+      (els, skip) => els.filter((e) => !e.id.includes('enableAPIKey') && !e.id.includes(skip)).map((e) => [e.id, e.checked]),
+      PUBLISH,
     )
     for (const [id, checked] of found) seen[id] = checked
     await page.mouse.wheel(0, 400)
@@ -64,6 +69,8 @@ ok(ids.every((id) => boxes[id]), `every box is ticked (${ids.filter((id) => boxe
 ok(boxes['field-payload-mcp-tool__updatePage'] === true, 'a tool switch (updatePage) is ticked')
 ok(boxes['field-news__create'] === true, 'a collection switch (news create) is ticked')
 ok(await page.getByRole('button', { name: 'Turn all on' }).isDisabled(), 'Turn all on is greyed out when everything is on')
+await publishBox.scrollIntoViewIfNeeded()
+ok((await publishBox.count()) === 1 && !(await publishBox.isChecked()), 'Turn all on leaves publish off')
 
 await page.getByRole('button', { name: 'Turn all off' }).click()
 now = await counted()
@@ -90,7 +97,8 @@ const auth = { Authorization: `JWT ${token}` }
 const saved = await fetch(`${BASE}/api/payload-mcp-api-keys/${id}?depth=0`, { headers: auth }).then((r) => r.json())
 const leaves = []
 const walk = (o) => Object.values(o ?? {}).forEach((v) => (typeof v === 'boolean' ? leaves.push(v) : v && typeof v === 'object' && walk(v)))
-for (const [k, v] of Object.entries(saved)) if (v && typeof v === 'object' && !Array.isArray(v) && k !== 'user') walk(v)
+for (const [k, v] of Object.entries(saved)) if (v && typeof v === 'object' && !Array.isArray(v) && k !== 'user') walk(k === 'payload-mcp-tool' ? { ...v, publish: undefined } : v)
+ok(saved['payload-mcp-tool']?.publish === false, 'the saved key has publish off')
 ok(saved.label === label && leaves.length >= start.total && leaves.every(Boolean), `the saved key holds every switch on (${leaves.filter(Boolean).length} of ${leaves.length})`)
 await fetch(`${BASE}/api/payload-mcp-api-keys/${id}`, { method: 'DELETE', headers: auth })
 

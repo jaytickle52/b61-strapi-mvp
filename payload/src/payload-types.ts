@@ -6162,7 +6162,7 @@ export interface TotpAttempt {
   lockUntil?: string | null;
 }
 /**
- * Keys that let Claude (or another MCP client) read and edit school content at /api/mcp. A key acts as you. Edits are saved as drafts; nothing is deleted. Delete a key to switch it off.
+ * Keys that let Claude (or another MCP client) read and edit school content at /api/mcp. A key acts as you. Edits are saved as drafts; nothing is deleted. Publishing is off unless you switch on the key's publish tool. Delete a key to switch it off.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-mcp-api-keys".
@@ -6348,6 +6348,10 @@ export interface PayloadMcpApiKey {
      * Get a signed preview link for a school in Setup or Review: it shows that school's draft pages, without signing in, for 14 days. Give `school` (id). Share it only with that school's leaders.
      */
     previewLink?: boolean | null;
+    /**
+     * Lets this key publish drafts so they go live. Off unless you switch it on.
+     */
+    publish?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -10032,6 +10036,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         uploadDocument?: T;
         createSchool?: T;
         previewLink?: T;
+        publish?: T;
       };
   updatedAt?: T;
   createdAt?: T;
