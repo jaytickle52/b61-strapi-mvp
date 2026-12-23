@@ -5,6 +5,7 @@ import type { School } from '../payload-types'
 import { addDays, ymd, zoned } from '../events/time'
 import { fetchPhoto } from '../mcp/photos'
 import { plainToRich } from './kit/plain'
+import { FEATURE_IMAGES, START_FORM, featuresPage } from './schoolbox-features'
 import { SCHOOLBOX_FILES, SCHOOLBOX_PAGES, schoolboxMenus, schoolboxResources } from './schoolbox-pages'
 import { schoolboxProgram, schoolboxPrograms, type ProgramCopy } from '../templates/schoolbox-programs'
 
@@ -281,9 +282,26 @@ async function ensureLogoAndResources({ payload, school, mine }: Ctx) {
   // Set with the logo (the first run), or in place of the lone Inquire tab the demo used to have.
   const side = (s.quickLinks ?? []) as any[]
   if ((side.length === 1 && side[0].label === 'Inquire') || (!side.length && data.logo))
-    data.quickLinks = [{ label: 'Get Started', icon: 'bolt', link: { type: 'url', url: 'https://basecamp.banner61.com/start/schoolbox' } }]
+    data.quickLinks = [{ label: 'Get Started', icon: 'bolt', link: { type: 'url', url: START_FORM } }]
   if (!Object.keys(data).length) return
   await payload.update({ collection: 'school-settings', id: s.id, data: { ...s, ...data, _status: 'published' } as any, overrideAccess: true, context: { b61AllowDelete: true } })
+}
+
+/** The Features page and its side tab: made together, once. */
+async function ensureFeatures({ payload, school, mine }: Ctx) {
+  const there = await payload.find({ collection: 'pages', where: { and: [mine, { slug: { equals: 'features' } }] }, limit: 1, depth: 0, draft: true, overrideAccess: true, select: { slug: true } })
+  if (there.docs[0]) return
+  const ids: Record<string, number> = {}
+  for (const [name, [file, alt]] of Object.entries(FEATURE_IMAGES)) {
+    const found = await payload.find({ collection: 'media', where: { and: [mine, { alt: { equals: alt } }] }, limit: 1, depth: 0, overrideAccess: true })
+    ids[name] = (found.docs[0] ?? (await payload.create({ collection: 'media', data: { school: school.id, alt, focalX: 50, focalY: name === 'screens' ? 50 : 0 } as any, file: await demoFile(file, 'image/jpeg'), overrideAccess: true }))).id as number
+  }
+  const { description, ...page } = featuresPage((name) => ids[name])
+  await payload.create({ collection: 'pages', data: { school: school.id, ...page, generateSlug: false, meta: { description }, _status: 'published' } as any, overrideAccess: true })
+  const s = (await payload.find({ collection: 'school-settings', where: mine, limit: 1, depth: 0, draft: true, overrideAccess: true })).docs[0] as any
+  const side = (s?.quickLinks ?? []) as any[]
+  if (!s || side.length > 2 || side.some((l) => l.label === 'Features')) return
+  await payload.update({ collection: 'school-settings', id: s.id, data: { ...s, quickLinks: [{ label: 'Features', icon: 'star', link: { type: 'url', url: '/features' } }, ...side], _status: 'published' } as any, overrideAccess: true, context: { b61AllowDelete: true } })
 }
 
 export async function ensureSchoolboxContent(payload: Payload, school: School, photo: (name: string) => number | undefined) {
@@ -294,5 +312,6 @@ export async function ensureSchoolboxContent(payload: Payload, school: School, p
   await ensurePages(ctx, photo)
   await ensureMenus(ctx)
   await ensureLogoAndResources(ctx)
+  await ensureFeatures(ctx)
   payload.logger.info(`[b61] Schoolbox demo staff, events and programs ready for ${school.name}`)
 }

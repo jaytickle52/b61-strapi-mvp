@@ -610,6 +610,10 @@ async function main() {
     check(pub.docs?.length === 1 && !(pub.docs[0].parentLinks ?? []).length && !JSON.stringify(pub).includes('Pay tuition'), '… and the public API leaves parent resources out')
     const side = front.match(/b61-quick[\s\S]{0,900}/)?.[0] ?? ''
     check(/Get Started/.test(side) && side.includes('https://basecamp.banner61.com/start/schoolbox') && !/Inquire/.test(side), 'the side tab is Get Started, to the Launch Site form')
+    const feat = await sbGet('/features', 'heritage')
+    check(feat.status === 200 && ['practically unbreakable', 'Snow day?', 'every phone', 'Accessibility Guidelines', 'weeks, not months', '$35 a month'].every((w) => feat.text.includes(w)), 'the Features page covers the editor, phones, announcements, accessibility and price')
+    check(!/30 days/.test(feat.text), '… and leaves out the 30-day window')
+    check(/href="\/features"/.test(side), '… with its own side tab above Get Started')
     check(/b61-hdr__logo/.test(res) && !/b61-hdr__mark/.test(res), 'the demo has its own logo')
     const realPw = visible((await page('/parents', 'cedar-ridge')).text)
     check(!realPw.includes('This is a demo'), '… and no other school does')
