@@ -34,7 +34,7 @@ const h3 = (t: string) => ({ type: 'heading', tag: 'h3', format: '', indent: 0, 
 const rich = (...children: any[]) => ({ root: { type: 'root', format: '', indent: 0, version: 1, direction: 'ltr', children } })
 const url = (u: string) => ({ type: 'url', url: u })
 const heading = (t: string) => [{ text: t, emphasize: false }]
-const VISIT = '/schedule-a-tour'
+const VISIT = '/schedule-a-visit'
 
 const hero = (o: { eyebrow: string; title: string; intro: string; image?: number }) => ({
   blockType: 'b61Hero', eyebrow: o.eyebrow, headingLevel: 'auto', heading: heading(o.title), subheadline: o.intro,

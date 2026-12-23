@@ -2,7 +2,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import type { School } from '../payload-types'
 
 /*
- * The standard school forms: Inquiry, Tour request, Contact and Application.
+ * The standard school forms: Inquiry, Visit request, Contact and Application.
  * Created for a school that has no forms yet (the demo schools on every build;
  * a new school at launch), each on its own page. Schools then adjust them.
  * Together they use every kind of question, so they double as a test.
@@ -126,18 +126,18 @@ export function standardForms(schoolName: string) {
       },
     },
     {
-      key: 'tour',
+      key: 'visit',
       page: {
-        title: 'Schedule a tour',
-        slug: 'schedule-a-tour',
+        title: 'Schedule a visit',
+        slug: 'schedule-a-visit',
         heading: 'Come see us',
         intro: 'Pick a day that suits you and we will confirm a time.',
       },
       form: {
-        title: 'Tour request',
-        submitButtonLabel: 'Request a tour',
+        title: 'Visit request',
+        submitButtonLabel: 'Request a visit',
         confirmationType: 'message',
-        confirmationMessage: para('Thank you! We will email you to confirm a time for your tour.'),
+        confirmationMessage: para('Thank you! We will email you to confirm a time for your visit.'),
         fields: [
           q('text', 'First name', { ...half, ...req, name: 'first-name' }),
           q('text', 'Last name', { ...half, ...req, name: 'last-name' }),
@@ -152,7 +152,7 @@ export function standardForms(schoolName: string) {
           q('number', 'How many people are coming?', { ...half, name: 'people', defaultValue: 2 }),
           q('text', 'Grades you are interested in', { ...half, name: 'grades' }),
         ],
-        emails: [staffNotification('tour request'), familyConfirmation('tour request')],
+        emails: [staffNotification('visit request'), familyConfirmation('visit request')],
       },
     },
     {

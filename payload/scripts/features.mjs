@@ -559,8 +559,28 @@ async function main() {
     }
     const evs = (await sbGet('/events', 'heritage')).text
     check((evs.match(/href="\/events\/[a-z]/g) ?? []).length >= 6, 'the demo always has upcoming events')
+    // Search stays inside one school, and leaves the demo's sample pages out (Jay, 23 Dec 2026).
+    for (const [slug, own, others] of [
+      ['schoolbox', 'Banner Christian', ['Cedar Ridge', 'Harbor Oaks']],
+      ['cedar-ridge', 'Cedar Ridge', ['Banner Christian', 'Harbor Oaks']],
+      ['harbor-oaks', 'Harbor Oaks', ['Banner Christian', 'Cedar Ridge']],
+    ]) {
+      const s = visible((await page('/search?q=visit', slug)).text)
+      const list = s.slice(s.indexOf('b61-search__results'), s.indexOf('</ol>', s.indexOf('b61-search__results')))
+      check(list.includes('/schedule-a-visit') && !others.some((o) => list.includes(o)), `${own}: search finds its own pages and no other school's`)
+      check(!/href="\/(home-|elements|layout-ideas)/.test(list), '… and none of the sample pages')
+    }
+    // People schedule a visit, never a tour.
+    for (const slug of ['schoolbox', 'cedar-ridge', 'harbor-oaks'])
+      for (const p of ['/', '/visit', '/schedule-a-visit', '/about', '/staff', '/news', '/events', '/elements']) {
+        const h = visible((await page(p, slug)).text)
+        const bad = h.match(/(schedule|book|request|take|every|a|campus) tours?\b|\btours (run|tuesday)|hourglass/i)?.[0]
+        if (bad) check(false, `${slug}${p} still says "${bad}"`)
+      }
+    check((await fetch(`${BASE}/schedule-a-visit`, { headers: { cookie: 'b61-school=schoolbox' } })).status === 200, 'the visit page is at /schedule-a-visit')
+
     const demoPw = (await sbGet('/parents', 'heritage')).text
-    check(demoPw.includes('This is a demo') && demoPw.includes('hourglass'), 'the demo shows its parent feed password')
+    check(demoPw.includes('This is a demo') && demoPw.includes('banner'), 'the demo shows its parent feed password')
     const realPw = visible((await page('/parents', 'cedar-ridge')).text)
     check(!realPw.includes('This is a demo'), '… and no other school does')
 
@@ -583,8 +603,8 @@ async function main() {
       root: {
         type: 'root', version: 1, format: '', indent: 0, direction: 'ltr',
         children: [
-          para('Tours run every Tuesday.'),
-          blockNode('bodyButton', { label: `Schedule a tour ${RUN}`, variant: 'primary', link: { type: 'url', url: '/inquire' } }),
+          para('Visits run every Tuesday.'),
+          blockNode('bodyButton', { label: `Schedule a visit ${RUN}`, variant: 'primary', link: { type: 'url', url: '/inquire' } }),
           blockNode('callout', { tone: 'important', title: `Applications due March 1 ${RUN}`, text: 'Late applications join the waiting list.', linkLabel: 'Start your application', link: { type: 'url', url: '/apply' } }),
           {
             type: 'table', version: 1, format: '', indent: 0, direction: 'ltr',
@@ -601,7 +621,7 @@ async function main() {
     check(pr.status === 200, 'a Prose body with a Button, a Callout and a Table saves')
     const slug = pr.json?.doc?.slug
     const ed = slug ? visible((await page(`/${slug}`, 'harbor-oaks')).text) : ''
-    check(/class="b61-body-btn b61-block[^"]*"[^>]*>\s*<a class="b61-btn b61-btn--primary" href="\/inquire">Schedule a tour/.test(ed), 'the Button renders inside the text, linked')
+    check(/class="b61-body-btn b61-block[^"]*"[^>]*>\s*<a class="b61-btn b61-btn--primary" href="\/inquire">Schedule a visit/.test(ed), 'the Button renders inside the text, linked')
     check(ed.includes('class="b61-callout b61-callout--important') && ed.includes('role="note"') && ed.includes(`Applications due March 1 ${RUN}`) && ed.includes('href="/apply"'), 'the Callout renders with its tone, title and link')
     check(ed.includes('class="b61-table"') && /<thead><tr><th scope="col">/.test(ed) && ed.includes(`$9,800 ${RUN}`), 'the Table renders with a header row')
     check(!/<t[dh][^>]*style=/.test(ed), "… and carries no hard-coded colours, so themes and dark sites can style it")

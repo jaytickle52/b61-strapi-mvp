@@ -6,7 +6,7 @@ import { plainToRich } from './kit/plain'
 import { schoolboxProgram, schoolboxPrograms, type ProgramCopy } from '../templates/schoolbox-programs'
 
 /*
- * The rest of the Schoolbox demo school (Hourglass Christian School): a staff
+ * The rest of the Schoolbox demo school (Banner Christian School): a staff
  * directory with bios and headshots, events that are always ahead of today,
  * and full program pages. Everyone and everything here is made up. Runs on
  * every build and only fills gaps: a person, event or page someone has changed
@@ -21,9 +21,9 @@ type DemoPerson = { name: string; role: string; department: string; bio: string;
 /** Headshots are free Unsplash portraits (Unsplash License) standing in for invented people. */
 const PEOPLE: DemoPerson[] = [
   { name: 'Dr. Laura Bennett', role: 'Head of School', department: 'Administration', photo: '1573497019940-1c28c88b4f3e', credit: 'Christina @ wocintechchat.com / Unsplash', alt: 'Laura Bennett, smiling, in a striped blazer',
-    bio: 'Laura has led Christian schools for fifteen years. She started out teaching fourth grade, and she still reads aloud to a class every Friday.\nShe meets with every new family before the first day of school, and her door is open most mornings from 7:30.\nLaura and her husband, Tom, have three children, all Hourglass graduates.' },
+    bio: 'Laura has led Christian schools for fifteen years. She started out teaching fourth grade, and she still reads aloud to a class every Friday.\nShe meets with every new family before the first day of school, and her door is open most mornings from 7:30.\nLaura and her husband, Tom, have three children, all Banner Christian graduates.' },
   { name: 'David Park', role: 'Director of Admissions', department: 'Admissions', photo: '1790575546912-96a69a9f6ded', credit: 'Vitaly Gariev / Unsplash', alt: 'David Park, smiling, in a blazer and light blue shirt',
-    bio: 'David gives every tour himself. He will walk you through classrooms, introduce you to teachers and answer the questions you have been saving up.\nBefore joining Hourglass he taught middle school history for eight years. He and his wife have two children in the Elementary school.' },
+    bio: 'David hosts every visit himself. He will walk you through classrooms, introduce you to teachers and answer the questions you have been saving up.\nBefore joining Banner Christian he taught middle school history for eight years. He and his wife have two children in the Elementary school.' },
   { name: 'Monica Reed', role: 'Elementary Principal', department: 'Elementary', photo: '1573497161161-c3e73707e25c', credit: 'Christina @ wocintechchat.com / Unsplash', alt: 'Monica Reed, smiling, in glasses and a blue top',
     bio: 'Monica knows the name of every child in the Elementary school by the end of the first week. She trained as a reading specialist and leads the phonics program for kindergarten through second grade.\nYou will find her at the front door each morning, whatever the weather.' },
   { name: 'Emily Carter', role: '2nd Grade Teacher', department: 'Elementary', photo: '1780733059130-fd07a8bc5256', credit: 'Md Ishak Rahman / Unsplash', alt: 'Emily Carter, smiling, in a plaid blazer',
@@ -42,10 +42,10 @@ const PEOPLE: DemoPerson[] = [
     bio: 'Hannah directs the choirs and the spring musical, and teaches art to every Elementary class.\nShe has a simple rule: every student who wants to be on stage gets a part.' },
 ]
 
-/** The two people the first seed made, with the one-line bio they had then. Only that bio is replaced. */
+/** The two people the first seed made, with the one-line bio they had (David's in today's wording). Only that bio is replaced. */
 const OLD_BIOS: Record<string, string> = {
   'Dr. Laura Bennett': 'Laura has led Christian schools for fifteen years.',
-  'David Park': 'David gives every tour himself.',
+  'David Park': 'David hosts every visit himself.',
 }
 
 const textOf = (v: any): string => (v && typeof v === 'object' ? (typeof v.text === 'string' ? v.text : Object.values(v).map(textOf).join('')) : '')
@@ -92,7 +92,8 @@ async function ensurePeople(ctx: Ctx) {
     if (!now.department) data.department = p.department
     if (OLD_BIOS[p.name] && textOf(now.bio).trim() === OLD_BIOS[p.name]) data.bio = plainToRich(p.bio)
     if (!Object.keys(data).length) continue
-    const draft = now._status === 'draft'
+    // An unpublished edit stays a draft, unless its words are still the starter bio (nothing to keep).
+    const draft = now._status === 'draft' && !data.bio
     await payload.update({ collection: 'staff', id: now.id, data: { ...data, ...(draft ? {} : { _status: 'published' }) }, draft, overrideAccess: true })
   }
 }
@@ -106,7 +107,7 @@ const EVENTS: DemoEvent[] = [
   { slug: 'science-fair', title: 'Science Fair Open Evening', on: [3, 1, 4], hour: 18, hours: 2, location: 'Gymnasium', audience: 'public', photo: 'science-goggles', summary: 'Middle and high school students present their projects. Families and neighbors are welcome.' },
   { slug: 'spring-musical', title: 'Spring Musical', on: [4, 3, 5], hour: 19, hours: 2, location: 'Auditorium', audience: 'public', photo: 'uniform-line-up', summary: 'Two nights, forty students and a live pit band. Tickets are free; reserve seats at the front office.' },
   { slug: 'field-day', title: 'Field Day', on: [5, 3, 5], hour: 9, hours: 4, location: 'Athletic fields', audience: 'public', photo: 'playground-recess', summary: 'Relays, tug of war and popsicles for every grade. Parent volunteers needed.' },
-  { slug: 'summer-tours', title: 'Summer Campus Tours', on: [7, 2, 2], hour: 10, hours: 1, location: 'Front office', audience: 'public', photo: 'hallway-artwork', summary: 'See the classrooms, meet David Park from admissions and get your questions answered.' },
+  { slug: 'summer-visit-days', title: 'Summer Visit Days', on: [7, 2, 2], hour: 10, hours: 1, location: 'Front office', audience: 'public', photo: 'hallway-artwork', summary: 'See the classrooms, meet David Park from admissions and get your questions answered.' },
   { slug: 'meet-the-teacher', title: 'Meet the Teacher Night', on: [8, 2, 4], hour: 17, hours: 2, location: 'Main campus', audience: 'public', photo: 'teacher-at-board', summary: 'Find your classroom, drop off supplies and say hello before the first day of school.' },
   { slug: 'fall-open-house', title: 'Fall Open House', on: [10, 3, 2], hour: 18, hours: 2, location: 'Main campus', audience: 'public', photo: 'smiling-uniform-kids', summary: 'Tour the campus, sit in on a sample lesson and talk with current parents.' },
   { slug: 'christmas-program', title: 'Christmas Program', on: [12, 2, 4], hour: 18, hours: 2, location: 'Auditorium', audience: 'public', photo: 'uniform-class-looking-up', summary: 'Every Elementary class sings, and the high school choir closes the evening.' },

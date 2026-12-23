@@ -7,7 +7,7 @@ import { photoSetFor } from './demo-photos'
 import { ensureSchoolboxContent } from './schoolbox-content'
 
 /*
- * The Schoolbox demo school (Hourglass Christian School). The seed gives it
+ * The Schoolbox demo school (Banner Christian School). The seed gives it
  * the Schoolbox home page in Warm (its own theme); this adds one copy of the Schoolbox home page per theme
  * (/home-heritage, /home-warm, /home-bold) to compare the three. Open one in
  * its theme with /next/theme/<theme>?school=schoolbox&to=/home-<theme>; the
@@ -15,10 +15,10 @@ import { ensureSchoolboxContent } from './schoolbox-content'
  * overwritten, so edits made by hand stay.
  */
 export const SCHOOLBOX_COPY: SchoolboxCopy = {
-  schoolName: 'Hourglass Christian School',
+  schoolName: 'Banner Christian School',
   heroEyebrow: 'Now enrolling for fall',
   tagline: ['Rooted in faith.', 'Ready to lead.'],
-  intro: 'Hourglass Christian School is a K-12 Christian school in Greenville, SC, where every student is known, challenged and loved.',
+  intro: 'Banner Christian School is a K-12 Christian school in Greenville, SC, where every student is known, challenged and loved.',
   differentiators: [
     { icon: 'heart', title: 'Known by name', body: 'Small classes mean teachers know each child, and each child knows they matter.' },
     { icon: 'book', title: 'Learning that lasts', body: 'Strong readers, clear thinkers and confident writers, grade after grade.' },
@@ -29,7 +29,7 @@ export const SCHOOLBOX_COPY: SchoolboxCopy = {
     lines: ['You want more than good grades.', 'So do we.'],
     body: [
       'Most Christian parents want children who are spiritually rooted and academically ready. Too often, school delivers one at the cost of the other.',
-      'At Hourglass, faith and learning grow together. Teachers disciple as they teach, and students leave ready for college, work and a life of service.',
+      'At Banner Christian, faith and learning grow together. Teachers disciple as they teach, and students leave ready for college, work and a life of service.',
     ],
   },
   outcomes: {

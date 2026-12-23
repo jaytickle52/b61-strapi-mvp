@@ -55,7 +55,7 @@ export function BrandPreview() {
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <span style={{ font: `600 14px/1 ${font(v.ui, 'Montserrat')}`, background: primary, color: onPrimary, padding: '12px 18px', borderRadius: 4 }}>
-            Schedule a tour
+            Schedule a visit
           </span>
           <span style={{ font: `600 14px/1 ${font(v.ui, 'Montserrat')}`, background: secondary, color: onSecondary, padding: '12px 18px', borderRadius: 4 }}>
             Apply now

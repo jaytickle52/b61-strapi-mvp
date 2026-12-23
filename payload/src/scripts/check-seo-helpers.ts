@@ -57,7 +57,7 @@ check(countH1(f({ 'sections.0.design.headingLevel': 'auto', 'sections.0.heading'
 const lexical = (t: string) => ({ root: { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', text: t }] }] } })
 check(descriptionFrom(lexical('Our robotics team placed second.')) === 'Our robotics team placed second.', 'rich text becomes the description')
 check(
-  descriptionFrom([{ blockType: 'b61Hero', eyebrow: 'Welcome', heading: 'Rooted', subheadline: 'A K-12 school in Greenville.', primary: { label: 'Schedule a tour' } }]) ===
+  descriptionFrom([{ blockType: 'b61Hero', eyebrow: 'Welcome', heading: 'Rooted', subheadline: 'A K-12 school in Greenville.', primary: { label: 'Schedule a visit' } }]) ===
     'A K-12 school in Greenville.',
   'sections: running text only, not eyebrows, headings or button labels',
 )

@@ -42,7 +42,7 @@ export const Videos: CollectionConfig = {
       name: 'title',
       label: 'Title',
       type: 'text',
-      admin: { description: 'How the video is listed when you choose one, e.g. "Campus tour 2026".' },
+      admin: { description: 'How the video is listed when you choose one, e.g. "Campus video 2026".' },
     },
     {
       name: 'link',

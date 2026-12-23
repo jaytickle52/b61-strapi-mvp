@@ -137,7 +137,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
         eyebrow: 'Now enrolling',
         lines: c.tagline ? [c.tagline] : ['Welcome to', c.schoolName],
         sub: '[One or two sentences on who you are and who you serve. What would a family most want to know first?]',
-        buttons: [['Schedule a tour', '/schedule-a-tour'], ['Request information', '/inquire']],
+        buttons: [['Schedule a visit', '/schedule-a-visit'], ['Request information', '/inquire']],
       }),
       statsFrom({
         heading: `${c.schoolName} at a glance`,
@@ -151,7 +151,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       cardsFrom({ heading: 'Programs', intro: 'A path for every stage of your child’s growth.', source: 'programs', limit: 3, columns: 'three', tone: 'muted' }),
       cardsFrom({ heading: 'Upcoming events', source: 'upcoming-events', limit: 3, columns: 'three', tone: 'light' }),
       quote('[A sentence or two from a current parent about what makes your school different.]', '[Parent of a 3rd grader]'),
-      cta('See it for yourself', 'The best way to know if we are the right fit is to visit.', [['Schedule a tour', '/schedule-a-tour'], ['Ask a question', '/contact']]),
+      cta('See it for yourself', 'The best way to know if we are the right fit is to visit.', [['Schedule a visit', '/schedule-a-visit'], ['Ask a question', '/contact']]),
     ],
   },
   {
@@ -185,7 +185,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       // Filled from School settings > School > School facts; families (and AI tools) look for these.
       { ...cardsFrom({ heading: 'At a glance', source: 'school-facts', columns: 'four', tone: 'light' }), mediaType: 'none' },
       cardsFrom({ heading: 'Meet our leaders', source: 'staff', limit: 4, columns: 'four', tone: 'muted' }),
-      cta('Come and visit', 'Walk the halls, sit in on a class and meet our teachers.', [['Schedule a tour', '/schedule-a-tour'], ['Contact us', '/contact']]),
+      cta('Come and visit', 'Walk the halls, sit in on a class and meet our teachers.', [['Schedule a visit', '/schedule-a-visit'], ['Contact us', '/contact']]),
     ],
   },
   {
@@ -199,11 +199,11 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
         eyebrow: 'Admissions',
         lines: ['Find your place', `at ${c.schoolName}`],
         sub: 'We would love to get to know your family. Here is how it works.',
-        buttons: [['Start an application', '/apply'], ['Schedule a tour', '/schedule-a-tour']],
+        buttons: [['Start an application', '/apply'], ['Schedule a visit', '/schedule-a-visit']],
       }),
       cards('Four steps to enroll', null, [
         ['1. Inquire', 'Tell us a little about your family and we’ll be in touch.', '/inquire'],
-        ['2. Visit', 'Tour the campus, see classes in action and meet our teachers.', '/schedule-a-tour'],
+        ['2. Visit', 'Tour the campus, see classes in action and meet our teachers.', '/schedule-a-visit'],
         ['3. Apply', 'Complete the online application and send in records.', '/apply'],
         ['4. Enroll', '[What happens after acceptance: interview, shadow day, enrollment agreement.]'],
       ]),
@@ -214,7 +214,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
         surface: 'soft',
       }),
       faq('Common questions', [
-        ['When can we visit?', '[Tour days and times.]'],
+        ['When can we visit?', '[Visit days and times.]'],
         ['When should we apply?', '[Application dates and deadlines.]'],
         ['Is there tuition assistance?', '[A sentence on aid and how to apply.]'],
         ['Do you offer before and after care?', '[Hours and cost.]'],
@@ -251,7 +251,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
         ['[Service]', '[How students serve the community.]'],
         ['[Clubs]', '[Robotics, debate, yearbook…]'],
       ]),
-      cta('See a class in action', 'Visit during the school day and see how our students learn.', [['Schedule a tour', '/schedule-a-tour'], ['Request information', '/inquire']]),
+      cta('See a class in action', 'Visit during the school day and see how our students learn.', [['Schedule a visit', '/schedule-a-visit'], ['Request information', '/inquire']]),
     ],
   },
   {

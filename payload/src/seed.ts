@@ -2,6 +2,7 @@ import { plainToRich } from './b61/kit/plain'
 import type { Payload } from 'payload'
 import type { School } from './payload-types'
 import { syncElementLibrary } from './b61/library'
+import { visitWordingForDemo } from './setup/visit-wording'
 import { ensureStandardForms } from './forms/standard'
 import { ensureFeatureDemo } from './b61/features-demo'
 import { ensurePatternsDemo, ensurePatternsDemo2 } from './b61/patterns-demo'
@@ -62,7 +63,7 @@ export const PROFILES: Record<string, Profile> = {
   // The Schoolbox demo (src/b61/schoolbox-demo.ts adds its theme pages).
   schoolbox: {
     settings: {
-      schoolName: 'Hourglass Christian School',
+      schoolName: 'Banner Christian School',
       tagline: 'Rooted in faith. Ready to lead.',
       primaryColor: '#1E2D4A',
       secondaryColor: '#E58E5A',
@@ -73,12 +74,12 @@ export const PROFILES: Record<string, Profile> = {
       bodyFont: 'Nunito Sans',
       style: { theme: 'warm' },
       phone: '(864) 555-0161',
-      email: 'hello@hourglass.example',
+      email: 'hello@bannerchristian.example',
       address: '61 Banner Lane\nGreenville, SC 29607',
     },
     tagline: 'Rooted in faith. Ready to lead.',
     mission:
-      'Hourglass Christian School is a K-12 Christian school in Greenville, SC, where students grow in faith, learn to think well and discover the gifts God has given them.',
+      'Banner Christian School is a K-12 Christian school in Greenville, SC, where students grow in faith, learn to think well and discover the gifts God has given them.',
     stats: [
       { value: '14:1', label: 'Student to teacher ratio' },
       { value: 'K–12', label: 'Grades served' },
@@ -91,7 +92,7 @@ export const PROFILES: Record<string, Profile> = {
     ],
     staff: [
       { name: 'Dr. Laura Bennett', role: 'Head of School', department: 'Administration', bio: 'Laura has led Christian schools for fifteen years.' },
-      { name: 'David Park', role: 'Director of Admissions', department: 'Admissions', bio: 'David gives every tour himself.' },
+      { name: 'David Park', role: 'Director of Admissions', department: 'Admissions', bio: 'David hosts every visit himself.' },
     ],
   },
   'harbor-oaks': {
@@ -123,7 +124,7 @@ export const PROFILES: Record<string, Profile> = {
     ],
     staff: [
       { name: 'Thomas Reed', role: 'Headmaster', department: 'Administration', bio: 'Thomas taught Latin for a decade before leading Harbor Oaks.' },
-      { name: 'Grace Kim', role: 'Admissions Coordinator', department: 'Admissions', bio: 'Grace gives every tour personally.' },
+      { name: 'Grace Kim', role: 'Admissions Coordinator', department: 'Admissions', bio: 'Grace hosts every visit personally.' },
     ],
   },
 };
@@ -210,7 +211,7 @@ export async function seedDemoSchool(payload: Payload, key: string): Promise<Sch
     { title: 'New uniform supplier this spring', audience: 'parents',
       summary: 'Uniform orders now go through our new supplier. Order by the end of the month for spring delivery.' },
     { title: 'Admissions open for next year', audience: 'public',
-      summary: 'Applications for next school year are open. Schedule a tour to get started.' },
+      summary: 'Applications for next school year are open. Schedule a visit to get started.' },
   ]
   for (const post of news) {
     await create('news', { ...post, slug: slugify(post.title), generateSlug: false, date: today, body: p(post.summary) })
@@ -261,7 +262,7 @@ export async function seedDemoSchool(payload: Payload, key: string): Promise<Sch
     },
     {
       title: 'Visit', slug: 'visit',
-      meta: { description: `Schedule a tour of ${name}` },
+      meta: { description: `Schedule a visit to ${name}` },
       sections: [
         heroes.visit,
         demoProse({ phone: profile.settings.phone as string, email: profile.settings.email as string, address: profile.settings.address as string }),
@@ -301,6 +302,7 @@ export async function seedDemoSchools(payload: Payload) {
     const before = (await payload.find({ collection: 'schools', where: { slug: { equals: key } }, limit: 1, depth: 0 })).docs[0]
     const swapped = before ? await swapPlaceholderPhotos(payload, before).catch((e) => (payload.logger.error(`[b61] Demo photos: ${e.message}`), false)) : false
     const fresh = !before || (await payload.find({ collection: 'pages', where: { school: { equals: before.id } }, limit: 1, draft: true, depth: 0 })).totalDocs === 0
+    if (before) await visitWordingForDemo(payload, before).catch((e) => payload.logger.error(`[b61] Visit wording for ${key}: ${e.message}`))
     const school = await seedDemoSchool(payload, key)
     if (school) await ensureStandardForms(payload, school).catch((e) => payload.logger.error(`[b61] Standard forms: ${e.message}`))
     if (school) await syncElementLibrary(payload, school).catch((e) => payload.logger.error(`[b61] Element library: ${e.message}`))

@@ -22,7 +22,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             Search this site
           </label>
           <div className="b61-search__row">
-            <input id="b61-search-q" name="q" type="search" defaultValue={q} className="b61-search__input" placeholder="Tuition, tours, athletics…" autoComplete="off" />
+            <input id="b61-search-q" name="q" type="search" defaultValue={q} className="b61-search__input" placeholder="Tuition, visits, athletics…" autoComplete="off" />
             <button type="submit" className="b61-btn b61-btn--primary">
               Search
             </button>

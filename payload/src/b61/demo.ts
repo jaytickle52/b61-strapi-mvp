@@ -261,7 +261,7 @@ export function demoHeroes(opts: { tagline: string; mission: string; phone?: str
       heading: taglineLines,
       subheadline: opts.mission,
       buttons: [
-        { label: 'Schedule a tour', link: { type: 'url', url: '/visit' }, variant: 'primary' },
+        { label: 'Schedule a visit', link: { type: 'url', url: '/visit' }, variant: 'primary' },
         { label: 'Our programs', link: { type: 'url', url: '/programs' }, variant: 'light' },
       ],
       backgroundType: 'image',
@@ -299,8 +299,8 @@ export function demoHeroes(opts: { tagline: string; mission: string; phone?: str
         { text: 'Come see it', emphasize: false },
         { text: 'for yourself', emphasize: true },
       ],
-      subheadline: `Tours Tuesday to Thursday, 9:00 to 11:00 AM${opts.phone ? `. Call ${opts.phone}.` : '.'}`,
-      buttons: [{ label: 'Call to book a tour', link: { type: 'url', url: opts.phone ? `tel:${opts.phone.replace(/[^0-9+]/g, '')}` : '/visit' }, variant: 'primary' }],
+      subheadline: `Visits Tuesday to Thursday, 9:00 to 11:00 AM${opts.phone ? `. Call ${opts.phone}.` : '.'}`,
+      buttons: [{ label: 'Call to schedule a visit', link: { type: 'url', url: opts.phone ? `tel:${opts.phone.replace(/[^0-9+]/g, '')}` : '/visit' }, variant: 'primary' }],
       backgroundType: 'slideshow',
       slides: [{ image: img1 }, { image: img3 }, { image: img4 }],
       layoutMode: 'cover',
@@ -349,7 +349,7 @@ export function demoSplits(opts: { name: string; mission: string; phone?: string
         ...(opts.email ? [{ type: 'iconrow', icon: 'email', text: opts.email, hasLink: true, link: { type: 'url', url: `mailto:${opts.email}` } }] : []),
         ...(opts.address ? [{ type: 'iconrow', icon: 'location', text: opts.address.replace(/\n/g, ', ') }] : []),
       ]),
-      buttons: [{ label: 'Schedule a tour', link: { type: 'url', url: '/visit' }, variant: 'primary' }],
+      buttons: [{ label: 'Schedule a visit', link: { type: 'url', url: '/visit' }, variant: 'primary' }],
       media: 'photo',
       image: img3,
       imageShape: 'fixed',
@@ -416,7 +416,7 @@ export function demoProse(opts: { heading?: string; body?: unknown; phone?: stri
         type: 'body',
         body:
           opts.body ??
-          para('Tours run Tuesday through Thursday mornings and take about an hour. Bring your questions; bring your kids if you like.'),
+          para('Visits run Tuesday through Thursday mornings and take about an hour. Bring your questions; bring your kids if you like.'),
       },
       { type: 'emphasis', scale: 'display', text: 'Most families know within the first ten minutes.' },
       ...rows.map((r, i) => (i === 0 ? { ...r, divider: true } : r)),
@@ -478,7 +478,7 @@ export function demoCta(opts: {
     heading: [{ text: opts.heading || 'See it for yourself', emphasize: false }],
     body: toBody([{ type: 'body', body: para(opts.body || 'The best way to know if we are the right fit is to visit.') }], { quotePhoto: false }),
     buttons: [
-      { label: opts.buttonLabel || 'Schedule a tour', link: { type: 'url', url: opts.buttonUrl || '/visit' }, variant: 'primary' },
+      { label: opts.buttonLabel || 'Schedule a visit', link: { type: 'url', url: opts.buttonUrl || '/visit' }, variant: 'primary' },
       { label: 'Ask a question', link: { type: 'url', url: '/visit' }, variant: 'light' },
     ],
     ...(opts.image ? { image: opts.image, overlayStrength: 75 } : {}),

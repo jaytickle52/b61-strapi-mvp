@@ -4726,7 +4726,7 @@ export interface Media {
   };
 }
 /**
- * Inquiry, tour, contact and application forms. Add one to a page with the Form element.
+ * Inquiry, visit, contact and application forms. Add one to a page with the Form element.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "forms".
@@ -6148,7 +6148,7 @@ export interface Video {
   id: number;
   school?: (number | null) | School;
   /**
-   * How the video is listed when you choose one, e.g. "Campus tour 2026".
+   * How the video is listed when you choose one, e.g. "Campus video 2026".
    */
   title?: string | null;
   link: string;
@@ -6344,7 +6344,7 @@ export interface PayloadMcpApiKey {
      */
     uploadDocument?: boolean | null;
     /**
-     * Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, tour, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. Domains are added in the admin at launch. Banner 61 admins only.
+     * Add a new site (school) to the platform, with its School settings, the standard forms (inquiry, visit, contact, apply) and their pages, ready to build. Give `name`; `slug` (lowercase letters, numbers and dashes, used in links) is made from the name if left out. Check findSchools first so you don’t add a site twice. Domains are added in the admin at launch. Banner 61 admins only.
      */
     createSchool?: boolean | null;
     /**

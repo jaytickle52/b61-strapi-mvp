@@ -5,7 +5,7 @@ import type { School } from '../payload-types'
 /*
  * What every school needs before anyone (or Claude, through the connector)
  * can build its site: its School settings, the standard forms (inquiry,
- * tour, contact, apply) and their pages. The demo schools get these from
+ * visit, contact, apply) and their pages. The demo schools get these from
  * the seed; a school added in the admin gets them here, when it's created.
  * Saving a school that is missing them (one made before this existed) adds
  * them too. Nothing that already exists is changed.

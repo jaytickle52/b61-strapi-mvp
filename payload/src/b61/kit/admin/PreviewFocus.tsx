@@ -17,7 +17,7 @@ import { useEffect, useRef } from 'react'
  *
  * Click to the field: the message also carries what was clicked (its words, or
  * the photo's address). findField() matches that against the element's own
- * values ("Schedule a tour" is buttons.1.label), and revealField() opens the
+ * values ("Schedule a visit" is buttons.1.label), and revealField() opens the
  * item's row and the Content panel that holds it, scrolls to the field and puts
  * the cursor in it. No match (e.g. cards filled from Programs) opens the element as before.
  *

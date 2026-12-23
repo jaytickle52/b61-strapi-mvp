@@ -36,7 +36,7 @@ export async function Welcome({ payload, user }: { payload: Payload; user?: any 
     { href: '/admin/collections/news/create', label: 'Write a news post', hint: 'Share what\'s happening' },
     { href: '/admin/collections/events/create', label: 'Add an event', hint: 'Put it on the calendar' },
     { href: '/admin/collections/media', label: 'Photos', hint: 'Upload and organize' },
-    ...(publisher ? [{ href: '/admin/collections/form-submissions', label: 'Form answers', hint: 'Inquiries, tours, contact' }] : []),
+    ...(publisher ? [{ href: '/admin/collections/form-submissions', label: 'Form answers', hint: 'Inquiries, visits, contact' }] : []),
     ...(publisher ? [{ href: '/admin/collections/school-settings', label: 'School settings', hint: 'Contact details, colors, menus' }] : []),
     ...(school && canManagePeopleAt(user, school.id) ? [{ href: '/admin/collections/users', label: 'People', hint: 'Invite and manage staff' }] : []),
     { href: '/admin/analytics', label: 'Analytics', hint: 'Who\'s visiting the site' },

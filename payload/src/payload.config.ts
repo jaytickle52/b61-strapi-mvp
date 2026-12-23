@@ -147,7 +147,7 @@ export default buildConfig({
     ],
   },
   plugins: [
-    // Forms: inquiry, tour, contact, application (src/forms). Before the
+    // Forms: inquiry, visit, contact, application (src/forms). Before the
     // multi-tenant plugin so its collections get a school too.
     formBuilderPlugin(formBuilderConfig),
     replaceSubmissionHooks,
