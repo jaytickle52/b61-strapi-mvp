@@ -11,7 +11,7 @@ plugin 1.77.1) are ported so the sites look the same; the plugin's CSS is copied
 
 - **Repo:** `jaytickle52/b61-strapi-mvp`, folder `payload/` (the other folders are the
   older Strapi build, kept for comparison). Branch `main` deploys automatically.
-- **Live:** https://b61-schools.vercel.app (public; Vercel project `b61-schools`, team
+- **Live:** https://websites.banner61.com (Banner 61's platform address, added Dec 23, 2026; DNS is a CNAME at Namecheap) and https://b61-schools.vercel.app (public; Vercel project `b61-schools`, team
   "Jay Tickle's projects", Hobby plan). Neon Postgres (Free plan) and Vercel Blob (public store)
   are connected to the project.
 - **Demo schools:** Cedar Ridge Christian Academy (default) and Harbor Oaks Classical School.

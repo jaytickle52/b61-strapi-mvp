@@ -375,7 +375,18 @@ export async function hiddenFromSearch(): Promise<boolean> {
   const host = (h.get('x-forwarded-host') ?? h.get('host') ?? '').split(',')[0].trim().split(':')[0]
   const ownDomains = (school?.domains ?? []).map((d) => d.domain?.toLowerCase())
   if (ownDomains.includes(host.toLowerCase())) return false
-  return /(\.vercel\.app|\.railway\.app|^localhost|^127\.)/.test(host) || ownDomains.length === 0
+  return isPlatformHost(host) || ownDomains.length === 0
+}
+
+/**
+ * Banner 61's own addresses for the platform (demos, previews, the editor):
+ * never a school's site, so never indexed. PLATFORM_HOSTS (comma-separated)
+ * adds more; websites.banner61.com is the main one.
+ */
+export function isPlatformHost(host: string): boolean {
+  const h = host.toLowerCase()
+  const extra = (process.env.PLATFORM_HOSTS ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)
+  return /(\.vercel\.app|\.railway\.app|^localhost|^127\.)/.test(h) || h === 'websites.banner61.com' || extra.includes(h)
 }
 
 /** A redirect this school set up for an old address, if any. Cached (every missing page checks it). */
