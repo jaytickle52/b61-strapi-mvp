@@ -109,6 +109,8 @@ export const ICON_OPTIONS: [string, string][] = [
   ['chart', 'Bar chart'],
   ['trend', 'Trend line'],
   ['upload', 'Upload'],
+  ['lock', 'Lock'],
+  ['shield', 'Shield'],
 ]
 
 /**
