@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isB61Admin } from '../access'
 import { schoolStarterHook } from '../school/starter'
+import { publishAllEndpoint, publishAllField, unpublishedEndpoint } from '../publish/all'
 import { setupEndpoints } from '../setup/endpoints'
 import { twoFactorPending } from '../users/two-factor-rules'
 
@@ -23,7 +24,7 @@ export const Schools: CollectionConfig = {
     description: 'Each school is one website. Only Banner 61 admins see this list.',
     hidden: ({ user }) => !isB61Admin(user),
   },
-  endpoints: setupEndpoints,
+  endpoints: [...setupEndpoints, unpublishedEndpoint, publishAllEndpoint],
   hooks: { afterChange: [schoolStarterHook] },
   access: {
     create: isAdmin,
@@ -32,6 +33,7 @@ export const Schools: CollectionConfig = {
   },
   fields: [
     { name: 'name', type: 'text', required: true },
+    publishAllField,
     {
       name: 'slug',
       type: 'text',

@@ -7,6 +7,9 @@
 //   - publish: off on a key unless switched on; publishes named drafts; a
 //     site-wide publish lists with a code first and holds back [bracketed] drafts.
 //     Publishing is only tested on the throwaway MCP Test Academy site.
+//   - Publish all on a school's admin page (/api/schools/:id/unpublished and
+//     /publish-all): admins only, a code naming what was listed, [bracketed]
+//     drafts held back.
 //   - only Banner 61 admins can make keys
 //
 // BASE_URL, SMOKE_EMAIL / SMOKE_PASSWORD (a Banner 61 admin), as the other checks.
@@ -253,6 +256,23 @@ if (testSchoolId) {
   ok(/published \d+ item/.test(done) && /Held back/.test(done), `a confirmed site-wide publish runs (${done.slice(0, 70)})`)
   ok((await live(b))?.title === 'MCP plain draft, edited after listing', 'the listed draft went live as last edited')
   ok((await latestDraft(c))?._status === 'draft', 'the [bracketed] draft was held back')
+
+  // Publish all, from the school's page in the admin (same rules, over HTTP).
+  ok((await api(`/api/schools/${T}/unpublished`)).status === 401, 'Publish all needs a signed-in Banner 61 admin')
+  const d = await mk('Publish all draft')
+  const l1 = (await api(`/api/schools/${T}/unpublished`, { token })).json
+  ok(l1?.items?.some((i) => String(i.id) === String(d)) && l1.ready > 0 && Boolean(l1.code), 'Publish all lists the school’s drafts with a code')
+  ok(l1?.items?.some((i) => String(i.id) === String(c) && i.bracketed), 'and marks the [bracketed] one')
+  const wrong = await api(`/api/schools/${T}/publish-all`, { token, method: 'POST', body: { confirm: 'nope' } })
+  ok(wrong.status === 409 && (await latestDraft(d))?._status === 'draft', 'a wrong code publishes nothing')
+  await call(KEY, 'updatePage', { id: Number(d), data: JSON.stringify({ title: 'Publish all draft, changed' }) })
+  const stale = await api(`/api/schools/${T}/publish-all`, { token, method: 'POST', body: { confirm: l1.code } })
+  ok(stale.status === 409, 'a change after listing makes the code stale')
+  const l2 = (await api(`/api/schools/${T}/unpublished`, { token })).json
+  const all = await api(`/api/schools/${T}/publish-all`, { token, method: 'POST', body: { confirm: l2.code } })
+  ok(all.status === 200 && all.json?.published?.some((i) => String(i.id) === String(d)), 'Publish all publishes what was listed')
+  ok((await live(d))?.title === 'Publish all draft, changed', 'the latest draft is live')
+  ok(all.json?.heldBack?.some((i) => String(i.id) === String(c)) && (await latestDraft(c))?._status === 'draft', 'the [bracketed] draft is still held back')
 }
 
 // previewLink: only for a school in Setup or Review
