@@ -51,7 +51,10 @@ export const FONTS: Record<string, FontSpec> = {
   'Libre Baskerville': { stack: serif('Libre Baskerville'), weights: [400, 700], italic: true },
   'Cormorant Garamond': { stack: serif('Cormorant Garamond'), weights: [400, 500, 600, 700], italic: true },
   'Crimson Pro': { stack: serif('Crimson Pro'), weights: [400, 500, 600, 700], italic: true },
+  // Slab serif
   'Roboto Slab': { stack: serif('Roboto Slab'), weights: [400, 500, 600, 700], italic: false },
+  'Zilla Slab': { stack: serif('Zilla Slab'), weights: [400, 500, 600, 700], italic: true },
+  Bitter: { stack: serif('Bitter'), weights: [400, 500, 600, 700, 800], italic: true },
   // Sans
   Montserrat: { stack: sans('Montserrat'), weights: [400, 500, 600, 700, 800, 900], italic: true },
   Poppins: { stack: sans('Poppins'), weights: [400, 500, 600, 700], italic: true },
@@ -73,7 +76,7 @@ export const FONTS: Record<string, FontSpec> = {
 /** Font stacks by name (kept for existing callers). */
 export const FONT_STACKS: Record<string, string> = Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v.stack]))
 
-const SERIFS = ['Fraunces', 'Playfair Display', 'Merriweather', 'EB Garamond', 'Lora', 'Libre Baskerville', 'Cormorant Garamond', 'Crimson Pro', 'Roboto Slab']
+const SERIFS = ['Fraunces', 'Playfair Display', 'Merriweather', 'EB Garamond', 'Lora', 'Libre Baskerville', 'Cormorant Garamond', 'Crimson Pro', 'Roboto Slab', 'Zilla Slab', 'Bitter']
 const SANS = ['Montserrat', 'Poppins', 'Inter', 'Source Sans 3', 'Lato', 'Open Sans', 'Raleway', 'Nunito', 'Nunito Sans', 'Work Sans', 'DM Sans', 'Roboto', 'Josefin Sans']
 
 /** The choices offered in School settings > Look, per role. */

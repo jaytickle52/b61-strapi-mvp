@@ -142,6 +142,8 @@
 [data-b61-theme='warm'] .b61-hero--cover + :is(.b61-surface--accent, :has(> .b61-surface--accent:first-child)),
 [data-b61-theme='warm'] .b61-hero--cover + template + :is(.b61-surface--accent, :has(> .b61-surface--accent:first-child)) { box-shadow: 0 calc(-1 * clamp(72px, 12vw, 200px)) 0 0 var(--b61-surface-accent); }
 [data-b61-theme='warm'] .b61-hero--cover .b61-hero__edge { display: none; }
+/* A school that chose square corners gets a straight edge here too. */
+[data-b61-theme='warm'][data-b61-corners='square'] .b61-hero--cover { border-end-end-radius: 0; }
 
 /* Cards lift off the page with a soft shadow instead of a border. */
 [data-b61-theme='warm'] .b61-cards__region--style-flat .b61-cards__card {

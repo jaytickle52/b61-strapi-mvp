@@ -1,5 +1,6 @@
 import { cookies, draftMode } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { THEME_PREVIEW_COOKIE } from '@/b61/lib/theme-preview'
 import { SCHOOL_COOKIE } from '@/lib/data'
 import { readPreviewToken, SETUP_PREVIEW_COOKIE } from '@/setup/preview-token'
 
@@ -18,6 +19,8 @@ export async function GET(request: Request) {
   // On the shared demo address, show this school.
   jar.set(SCHOOL_COOKIE, String(school), cookie)
   jar.set(SETUP_PREVIEW_COOKIE, token!, cookie)
+  // The finished site, in its own theme: forget any example theme they looked at.
+  jar.delete(THEME_PREVIEW_COOKIE)
   ;(await draftMode()).enable()
   redirect('/')
 }
