@@ -49,6 +49,8 @@ jobs:
       SEED_DEMO: 'true'
       # Emails are saved here as files (no Resend key in CI); the permissions test reads invites from it.
       EMAIL_PREVIEW_DIR: /tmp/emails
+      # Base Camp's Share drafts is off without a key; the setup test uses this one.
+      PAYLOAD_BASE_CAMP_KEY: ci-only-not-a-real-key-0123456789abcdef
       NEXT_TELEMETRY_DISABLED: '1'
       # IndexNow pings go to the SEO test's own stand-in server, never to Bing.
       INDEXNOW_ENABLED: 'true'
