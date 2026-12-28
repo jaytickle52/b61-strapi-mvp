@@ -2,6 +2,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { cacheInvalidation } from './cache/plugin'
 import { bunnyEndpoints } from './video/endpoints'
 import { healthEndpoint } from './ops/health'
+import { shareDraftsEndpoint } from './setup/base-camp'
 import * as Sentry from '@sentry/nextjs'
 import { sentryPlugin } from '@payloadcms/plugin-sentry'
 import { sentryDsn } from './ops/sentry-options'
@@ -96,7 +97,8 @@ export default buildConfig({
     Users,
   ],
   // Video uploads to Bunny Stream from the editor (src/video).
-  endpoints: [...bunnyEndpoints, healthEndpoint],
+  // And Base Camp's Share drafts (src/setup/base-camp.ts).
+  endpoints: [...bunnyEndpoints, healthEndpoint, shareDraftsEndpoint],
   // Resend when RESEND_API_KEY is set; otherwise emails are only logged (src/email).
   email: emailAdapter,
   // Links never ask about a new tab: pages open in place, documents and other

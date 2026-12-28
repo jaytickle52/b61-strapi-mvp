@@ -5,7 +5,13 @@
 //
 //   BASE_URL=http://localhost:3000 SMOKE_EMAIL=... SMOKE_PASSWORD=... node scripts/setup.mjs
 //
+// With PAYLOAD_BASE_CAMP_KEY and EMAIL_PREVIEW_DIR set to the server's values it
+// also tests Base Camp's Share drafts (src/setup/base-camp.ts).
+//
 // Uses the Schoolbox demo school and puts it back as it was (no stage) at the end.
+
+import fs from 'node:fs'
+import path from 'node:path'
 
 const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
 const RUN = Date.now().toString(36)
@@ -156,10 +162,77 @@ async function main() {
     check(again.length === 1, 'saving the school again adds nothing twice')
   }
 
+  if (newId) await shareDrafts(token, { id: newId, name: `Starter Test ${RUN}` })
+
   // Put the demo school back
   await api('PATCH', `/schools/${id}`, { token, body: { setupStage: null, setupSpots: null } })
   const users = (await api('GET', `/users?where[email][equals]=${encodeURIComponent(email)}&depth=0`, { token })).json?.docs ?? []
   for (const u of users) await api('DELETE', `/users/${u.id}`, { token })
+}
+
+/** Base Camp's Share drafts: Review, the editor's invite and a preview link in one call. */
+async function shareDrafts(token, school) {
+  const key = process.env.PAYLOAD_BASE_CAMP_KEY
+  const dir = process.env.EMAIL_PREVIEW_DIR
+  if (!key || !dir) return console.log('  -- skipped: Base Camp’s Share drafts (set PAYLOAD_BASE_CAMP_KEY and EMAIL_PREVIEW_DIR)')
+  const share = async (body, k = key) => {
+    const res = await fetch(`${BASE}/api/base-camp/share-drafts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(k ? { 'x-base-camp-key': k } : {}) },
+      body: JSON.stringify(body),
+    })
+    return { status: res.status, json: await res.json().catch(() => null) }
+  }
+  const person = async (email) => (await api('GET', `/users?where[email][equals]=${encodeURIComponent(email)}&depth=0`, { token })).json?.docs?.[0]
+  const stage = async () => (await api('GET', `/schools/${school.id}?depth=0`, { token })).json?.setupStage
+  /** The set-password links emailed to this address, oldest first. */
+  const invites = (email) =>
+    fs
+      .readdirSync(dir)
+      .sort()
+      .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
+      .filter((html) => html.includes(email))
+      .map((html) => html.match(/\/admin\/reset\/([A-Za-z0-9]+)/)?.[1])
+      .filter(Boolean)
+  const email = `editor-${RUN}@example.com`
+  const ask = { school: school.id, names: [`the ${school.name.toUpperCase()}`], email, name: 'Test Editor' }
+
+  check((await share(ask, '')).status === 401, 'Share drafts needs Base Camp’s key')
+  check((await share(ask, `${key}x`)).status === 401, '… and refuses a wrong one')
+  check((await api('POST', '/base-camp/share-drafts', { token, body: ask })).status === 401, '… even from someone signed in')
+
+  check((await share(ask)).status === 409 && !(await person(email)), 'a school that isn’t in Setup or Review is refused, and nobody is invited')
+  await api('PATCH', `/schools/${school.id}`, { token, body: { setupStage: 'setup' } })
+  const wrong = await share({ ...ask, names: ['Another Christian School'] })
+  check(wrong.status === 409 && !(await person(email)) && (await stage()) === 'setup', 'a link for a different school is refused, and nothing changes')
+  check((await share({ ...ask, names: [] })).status === 409, 'the school’s name has to be given')
+  check((await share({ ...ask, email: 'not-an-email' })).status === 400, 'a bad email is refused')
+
+  const first = await share(ask)
+  const made = await person(email)
+  check(first.status === 200 && first.json?.url?.includes(`/next/setup-preview?t=${school.id}.`), 'sharing gives a preview link for that school')
+  check((await stage()) === 'review', '… moves the school to Review')
+  // This server has no Resend key, so emails are saved, not sent, and it says so.
+  check(invites(email).length === 1 && first.json?.invite === 'failed' && /switched on/.test(first.json?.message ?? ''), '… and writes the editor their invite, saying when email is off')
+  check(made?.name === 'Test Editor' && made?.role === 'editor' && made?.tenants?.length === 1 && made.tenants[0].role === 'schoolAdmin' && String(made.tenants[0].tenant) === String(school.id), '… as School Admin of that school only')
+  const opened = await openPreview(first.json.url, '/contact')
+  check((opened.status === 307 || opened.status === 302) && opened.page.status === 200, 'that link opens the drafts')
+
+  const retry = await share(ask)
+  check(retry.status === 200 && invites(email).length === 2, 'an invite that didn’t go is tried again')
+  const reset = await api('POST', '/users/reset-password', { body: { token: invites(email).at(-1), password: `Editor-test-${RUN}` } })
+  check(reset.status === 200 && Boolean(reset.json?.token), 'the invite lets them choose a password')
+  await api('POST', '/users/login', { body: { email, password: `Editor-test-${RUN}` } })
+  const again = await share(ask)
+  check(again.status === 200 && again.json?.invite === 'already' && invites(email).length === 2, 'once they have an account, sharing again only makes a link')
+  const admin = await share({ ...ask, email: process.env.SMOKE_EMAIL })
+  check(admin.status === 200 && admin.json?.invite === 'already', 'a Banner 61 admin isn’t invited')
+
+  await api('PATCH', `/schools/${school.id}`, { token, body: { setupStage: 'live' } })
+  check((await share(ask)).status === 409 && (await stage()) === 'live', 'a live school is never moved back')
+
+  await api('PATCH', `/schools/${school.id}`, { token, body: { setupStage: null } })
+  if (made) await api('DELETE', `/users/${made.id}`, { token })
 }
 
 main()

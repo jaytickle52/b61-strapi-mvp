@@ -313,6 +313,11 @@ Plan: Claude Doc "Schoolbox setup in Base Camp: build plan". Code in `src/setup/
   that one school's drafts (school-scoped reads with `overrideAccess`), never another school's, and
   stops once the school is Live. Opens in a new tab; inside a Base Camp iframe the cookies would be
   third-party and blocked, which step 4 has to solve.
+- **Share drafts from Base Camp (28 Dec 2026, `src/setup/base-camp.ts`):** `POST /api/base-camp/share-drafts`
+  with the `x-base-camp-key` header sets a school in Setup to Review, invites its editor as School Admin and
+  returns a fresh preview link. Off until `PAYLOAD_BASE_CAMP_KEY` (32+ characters) is set here and, with the same
+  value, in Base Camp's Convex settings. It refuses Live schools, schools with no stage and a school whose name
+  isn't one Base Camp sent. Pressing again only makes a new link, unless their invite ran out unused.
 
 ## Working rules with Jay
 

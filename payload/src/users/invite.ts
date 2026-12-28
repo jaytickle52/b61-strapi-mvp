@@ -2,6 +2,7 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import crypto from 'crypto'
 import escapeHTML from 'escape-html'
 import { canManagePeopleAt, idOf, isB61Admin, MANAGERS, SCHOOL_ROLES, schoolsWith, type SchoolRole } from '../access'
+import { support } from '../brand/support'
 import { brandedEmail, schoolSender, siteOrigin } from '../email/school'
 
 /*
@@ -65,7 +66,8 @@ async function sendInviteEmail(
 ) {
   const sender = await schoolSender(req.payload, opts.school)
   const actor = req.user as any
-  const who = escapeHTML(actor?.name || actor?.email || sender.schoolName)
+  // Nobody signed in: Base Camp is inviting (src/setup/base-camp.ts).
+  const who = escapeHTML(actor?.name || actor?.email || 'Banner 61')
   const school = escapeHTML(sender.schoolName)
   const role = ROLE_NAMES[opts.role]
   const subject = opts.existing
@@ -84,7 +86,7 @@ ${button(opts.link, 'Choose your password', sender.color)}
   await req.payload.sendEmail({
     to: opts.to,
     from: sender.from,
-    replyTo: actor?.email || sender.replyTo,
+    replyTo: actor?.email || support().email || sender.replyTo,
     subject,
     html: brandedEmail(sender, body),
     b61: { school: sender.school, kind: 'invite' },
@@ -96,6 +98,105 @@ const sentMessage = (emailOn: boolean, email: string, what: string) =>
   emailOn
     ? `${what} We emailed ${email}.`
     : `${what} Email isn't switched on yet (no Resend key), so nothing was sent; the email is in the Email log.`
+
+export type AddedPerson = {
+  ok: boolean
+  message: string
+  status: number
+  id?: number | string
+  /** sent: an email went out; here: already at the school; admin: Banner 61 staff; none: no email could go. */
+  outcome: 'sent' | 'here' | 'admin' | 'none'
+  person?: any
+}
+
+/**
+ * Adds someone to a school and emails them: the work behind Invite someone,
+ * also used by Base Camp's Share drafts. The caller has checked who may do it.
+ */
+export async function addPerson(
+  req: PayloadRequest,
+  { email, name, school, role }: { email: string; name?: string; school: number | string; role: SchoolRole },
+): Promise<AddedPerson> {
+  const no = (message: string, status: number, outcome: AddedPerson['outcome'] = 'none', person?: any): AddedPerson => ({ ok: false, message, status, outcome, person })
+  const yes = (emailOn: boolean, what: string, id: number | string): AddedPerson => ({
+    ok: true,
+    message: sentMessage(emailOn, email, what),
+    status: 200,
+    id,
+    outcome: emailOn ? 'sent' : 'none',
+  })
+  const found = await req.payload.find({
+    collection: 'users',
+    where: { email: { equals: email } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const existing: any = found.docs[0]
+
+  try {
+    if (existing) {
+      if (existing.role === 'admin') return no(`${email} is a Banner 61 admin and already sees every school.`, 409, 'admin', existing)
+      const rows: any[] = existing.tenants ?? []
+      const row = rows.find((r) => String(idOf(r?.tenant)) === String(school))
+      if (row)
+        return no(
+          `${email} is already at this school (${ROLE_NAMES[(row.role as SchoolRole) || 'editor']}). Open their account to change the role.`,
+          409,
+          'here',
+          existing,
+        )
+      // Runs the same checks as any save by this person (src/collections/Users.ts).
+      await req.payload.update({
+        collection: 'users',
+        id: existing.id,
+        data: { tenants: [...rows.map((r) => ({ tenant: idOf(r.tenant), role: r.role })), { tenant: school, role }] } as any,
+        overrideAccess: true,
+        req,
+      })
+      const signedInBefore = Boolean(existing.lastSignInAt)
+      const link = signedInBefore ? `${origin(req)}/admin` : await inviteLink(req, email)
+      const emailOn = await sendInviteEmail(req, { to: email, school, role, link, existing: signedInBefore })
+      if (!signedInBefore)
+        await req.payload.db.updateOne({ collection: 'users', id: existing.id, data: { invitedAt: new Date().toISOString() }, req })
+      return yes(emailOn, `Added ${email} to this school as ${ROLE_NAMES[role]}.`, existing.id)
+    }
+
+    const created: any = await req.payload.create({
+      collection: 'users',
+      data: {
+        email,
+        name: name || undefined,
+        role: 'editor',
+        tenants: [{ tenant: school, role }],
+        // Never used: they choose their own password from the invite link.
+        password: crypto.randomBytes(32).toString('base64url'),
+      } as any,
+      overrideAccess: true,
+      req,
+    })
+    await req.payload.db.updateOne({ collection: 'users', id: created.id, data: { invitedAt: new Date().toISOString() }, req })
+    const link = await inviteLink(req, email)
+    const emailOn = await sendInviteEmail(req, { to: email, school, role, link, existing: false })
+    return yes(emailOn, `Invited ${email} as ${ROLE_NAMES[role]}.`, created.id)
+  } catch (err: any) {
+    return no(err?.message ?? 'Something went wrong.', err?.status ?? 500)
+  }
+}
+
+/** A fresh link for someone whose invite ran out before they signed in. */
+export async function renewInvite(req: PayloadRequest, person: any, school: number | string): Promise<boolean> {
+  const row = (person.tenants ?? []).find((r: any) => String(idOf(r?.tenant)) === String(school))
+  const link = await inviteLink(req, person.email)
+  const emailOn = await sendInviteEmail(req, { to: person.email, school, role: (row?.role as SchoolRole) || 'editor', link, existing: false })
+  await req.payload.db.updateOne({ collection: 'users', id: person.id, data: { invitedAt: new Date().toISOString() }, req })
+  return emailOn
+}
+
+/** Their set-password link has run out and they never signed in. */
+export const inviteExpired = (person: any): boolean =>
+  !person?.lastSignInAt && (!person?.invitedAt || Date.now() - new Date(person.invitedAt).getTime() > INVITE_MS)
 
 export const inviteEndpoint: Endpoint = {
   path: '/invite',
@@ -114,66 +215,8 @@ export const inviteEndpoint: Endpoint = {
     if (!canManagePeopleAt(actor, school))
       return answer(false, 'You can only invite people to schools where you are a School Admin.', 403)
 
-    const found = await req.payload.find({
-      collection: 'users',
-      where: { email: { equals: email } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-      req,
-    })
-    const existing: any = found.docs[0]
-
-    try {
-      if (existing) {
-        if (existing.role === 'admin')
-          return answer(false, `${email} is a Banner 61 admin and already sees every school.`, 409)
-        const rows: any[] = existing.tenants ?? []
-        const row = rows.find((r) => String(idOf(r?.tenant)) === String(school))
-        if (row)
-          return answer(
-            false,
-            `${email} is already at this school (${ROLE_NAMES[(row.role as SchoolRole) || 'editor']}). Open their account to change the role.`,
-            409,
-          )
-        // Runs the same checks as any save by this person (src/collections/Users.ts).
-        await req.payload.update({
-          collection: 'users',
-          id: existing.id,
-          data: { tenants: [...rows.map((r) => ({ tenant: idOf(r.tenant), role: r.role })), { tenant: school, role }] } as any,
-          overrideAccess: true,
-          req,
-        })
-        const signedInBefore = Boolean(existing.lastSignInAt)
-        const link = signedInBefore ? `${origin(req)}/admin` : await inviteLink(req, email)
-        const emailOn = await sendInviteEmail(req, { to: email, school, role, link, existing: signedInBefore })
-        if (!signedInBefore)
-          await req.payload.db.updateOne({ collection: 'users', id: existing.id, data: { invitedAt: new Date().toISOString() }, req })
-        return answer(true, sentMessage(emailOn, email, `Added ${email} to this school as ${ROLE_NAMES[role]}.`), 200, {
-          id: existing.id,
-        })
-      }
-
-      const created: any = await req.payload.create({
-        collection: 'users',
-        data: {
-          email,
-          name: name || undefined,
-          role: 'editor',
-          tenants: [{ tenant: school, role }],
-          // Never used: they choose their own password from the invite link.
-          password: crypto.randomBytes(32).toString('base64url'),
-        } as any,
-        overrideAccess: true,
-        req,
-      })
-      await req.payload.db.updateOne({ collection: 'users', id: created.id, data: { invitedAt: new Date().toISOString() }, req })
-      const link = await inviteLink(req, email)
-      const emailOn = await sendInviteEmail(req, { to: email, school, role, link, existing: false })
-      return answer(true, sentMessage(emailOn, email, `Invited ${email} as ${ROLE_NAMES[role]}.`), 200, { id: created.id })
-    } catch (err: any) {
-      return answer(false, err?.message ?? 'Something went wrong.', err?.status ?? 500)
-    }
+    const done = await addPerson(req, { email, name, school, role })
+    return answer(done.ok, done.message, done.status, done.id != null ? { id: done.id } : {})
   },
 }
 
