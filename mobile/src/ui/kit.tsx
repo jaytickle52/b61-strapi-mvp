@@ -146,6 +146,19 @@ export function Row({ label, detail, icon, start, onPress, first, person }: { la
   )
 }
 
+/** A row that is on or off: a check at the right, in the school color. */
+export function CheckRow({ label, on, onPress, first }: { label: string; on: boolean; onPress: () => void; first?: boolean }) {
+  const { colors } = useSchool()
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress} style={({ pressed }) => [styles.tap, pressed && { backgroundColor: colors.schoolTint }]}>
+      <View style={[!first && styles.hairline, styles.row]}>
+        <Type as="label" style={styles.fill}>{label}</Type>
+        <Icon name={on ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={on ? colors.school : color.fieldEdge} />
+      </View>
+    </Pressable>
+  )
+}
+
 /** A soft panel with an icon: notices on Home, notes in a story. Never put one inside another. */
 export function Panel({ icon, urgent, quiet, children }: { icon: IconName; urgent?: boolean; quiet?: boolean; children: ReactNode }) {
   const { colors } = useSchool()
@@ -181,6 +194,8 @@ export function Waiting({ on, missing = 'No Longer Available' }: { on: Pick<Load
   if (on.problem === 'missing') return <Empty title={missing} text="The school may have taken it down." />
   if (on.problem === 'offline')
     return <Empty icon="cloud-offline-outline" title="You’re Offline" text="Check your signal or Wi-Fi, then try again." action={<Button label="Try Again" onPress={on.refresh} />} />
+  // The tabs take over and ask for the new code (app/(tabs)/_layout.tsx).
+  if (on.problem === 'code') return <Empty icon="key-outline" title="Your School’s Code Changed" text="Go back to enter the new one." />
   return (
     <View style={styles.empty}>
       <ActivityIndicator accessibilityLabel="Loading" color={colors.school} />

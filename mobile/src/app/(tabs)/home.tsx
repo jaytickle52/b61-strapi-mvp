@@ -6,7 +6,8 @@ import { load } from '@/lib/api'
 import { listDate, notOver, today } from '@/lib/days'
 import { squareMark } from '@/lib/links'
 import { open } from '@/lib/open'
-import { useSchool, useSchoolApi } from '@/lib/school'
+import { withGrades } from '@/lib/follow'
+import { useGradeApi, useSchool } from '@/lib/school'
 import { color, radius, space } from '@/lib/tokens'
 import type { Announcement, NewsItem, NewsPage, SchoolEvent } from '@/lib/types'
 import { EventRow } from '@/ui/EventRow'
@@ -14,14 +15,15 @@ import { Button, Empty, Filters, OfflineNote, Panel, Photo, styles, Tap, TextLin
 
 /** In this order: school name, urgent alert, notice, two quick links, Coming Up, News. */
 export default function Home() {
-  const { config, slug } = useSchool()
+  const { config, follow, grades } = useSchool()
+  const code = follow!.code
   const school = config.data!
   const insets = useSafeAreaInsets()
   const [category, setCategory] = useState('')
   const filter = category ? `?category=${encodeURIComponent(category)}` : ''
-  const notices = useSchoolApi<{ announcements: Announcement[] }>('/announcements')
-  const events = useSchoolApi<{ events: SchoolEvent[] }>('/events')
-  const news = useSchoolApi<NewsPage>(`/news${filter}`)
+  const notices = useGradeApi<{ announcements: Announcement[] }>('/announcements')
+  const events = useGradeApi<{ events: SchoolEvent[] }>('/events')
+  const news = useGradeApi<NewsPage>(`/news${filter}`)
 
   // Later pages, for "Show older news". Page 1 changing starts them over.
   const [older, setOlder] = useState<{ news: NewsItem[]; page: number }>({ news: [], page: 1 })
@@ -29,20 +31,20 @@ export default function Home() {
   useEffect(() => {
     setOlder({ news: [], page: 1 })
     setMore('idle')
-  }, [filter, slug, news.data])
+  }, [filter, code, news.data])
 
   const pull = usePull(() => Promise.all([config.refresh(), notices.refresh(), events.refresh(), news.refresh()]), insets.top)
   const showOlder = useCallback(async () => {
     setMore('loading')
     try {
       const next = older.page + 1
-      const found = await load<NewsPage>(`/${slug}/news?page=${next}${category ? `&category=${encodeURIComponent(category)}` : ''}`)
+      const found = await load<NewsPage>(withGrades(`/news?page=${next}${category ? `&category=${encodeURIComponent(category)}` : ''}`, grades), code)
       setOlder((o) => (o.page === next - 1 ? { news: [...o.news, ...found.news], page: next } : o))
       setMore('idle')
     } catch {
       setMore('failed')
     }
-  }, [older.page, slug, category])
+  }, [older.page, code, category, grades])
 
   // A post added between pages can push one onto the next page twice.
   const posts = [...(news.data?.news ?? []), ...older.news].filter((n, i, all) => all.findIndex((x) => x.slug === n.slug) === i)
@@ -63,6 +65,8 @@ export default function Home() {
   const urgent = showing.find((a) => a.style === 'urgent')
   const notice = showing.find((a) => a.style !== 'urgent')
   const next = notOver(events.data?.events ?? [], now).slice(0, 3)
+  // The school's first two family links, e.g. Pay Tuition and Lunch Menu. All of them are on More.
+  const quick = school.families.flatMap((g) => g.links).slice(0, 2)
   const mark = squareMark(school)
 
   return (
@@ -79,9 +83,9 @@ export default function Home() {
         {urgent ? <Notice a={urgent} /> : null}
         <OfflineNote from={config} />
         {notice ? <Notice a={notice} /> : null}
-        {school.actions.length > 0 ? (
+        {quick.length > 0 ? (
           <View style={s.pair}>
-            {school.actions.slice(0, 2).map((a) => (
+            {quick.map((a) => (
               <Button key={a.label} label={a.label} onPress={() => open(a.url)} style={styles.fill} />
             ))}
           </View>

@@ -37,6 +37,8 @@ import { seoPlugins } from './seo/config'
 import { indexNow } from './seo/indexnow'
 import { reindexSearch } from './seo/reindex'
 import { formBuilderConfig, replaceSubmissionHooks } from './forms/config'
+import { checkReceipts } from './app-api/push'
+import { AppAlerts, AppDevices } from './collections/AppCollections'
 import { FormUploads } from './collections/FormUploads'
 import { EmailLog } from './collections/EmailLog'
 import { emailAdapter } from './email/adapter'
@@ -95,6 +97,8 @@ export default buildConfig({
     withPreviewFocus(SchoolSettings),
     Schools,
     Users,
+    AppDevices,
+    AppAlerts,
   ],
   // Video uploads to Bunny Stream from the editor (src/video).
   // And Base Camp's Share drafts (src/setup/base-camp.ts).
@@ -145,6 +149,15 @@ export default buildConfig({
           const out = await importAllFeeds(req.payload)
           return { output: { summary: out.map((o) => `${o.feed}: ${o.message}`).join('\n').slice(0, 2000) || 'No feeds' } }
         },
+      },
+      {
+        // Drops phones that no longer have the school app (src/app-api/push.ts).
+        slug: 'checkAppAlerts',
+        label: 'Check school app alerts',
+        retries: 0,
+        schedule: [{ cron: '56 9 * * *', queue: 'default' }],
+        outputSchema: [{ name: 'summary', type: 'text' }],
+        handler: async ({ req }) => ({ output: { summary: await checkReceipts(req.payload) } }),
       },
     ],
   },
@@ -197,6 +210,8 @@ export default buildConfig({
         'email-log': { customTenantField: true },
         redirects: {},
         search: {},
+        'app-devices': {},
+        'app-alerts': {},
       },
       userHasAccessToAllTenants: (user: any) => user?.role === 'admin',
       // Each school on an account carries a role (src/access.ts). School

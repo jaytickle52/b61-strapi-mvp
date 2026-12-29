@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isB61Admin } from '../access'
+import { CODE, newCode, tidyCode } from '../app-api/code'
+import { appCodeEndpoint, newAppCodeEndpoint } from '../app-api/endpoints'
 import { schoolStarterHook } from '../school/starter'
 import { publishAllEndpoint, publishAllField, unpublishedEndpoint } from '../publish/all'
 import { setupEndpoints } from '../setup/endpoints'
@@ -27,8 +29,12 @@ export const Schools: CollectionConfig = {
     description: 'Each school is one website. Only Banner 61 admins see this list.',
     hidden: ({ user }) => !isB61Admin(user),
   },
-  endpoints: [...setupEndpoints, unpublishedEndpoint, publishAllEndpoint],
-  hooks: { afterChange: [schoolStarterHook] },
+  endpoints: [...setupEndpoints, unpublishedEndpoint, publishAllEndpoint, appCodeEndpoint, newAppCodeEndpoint],
+  hooks: {
+    // A school with no app code (made while an older version was still running) gets one on its next save.
+    beforeChange: [({ data, originalDoc }) => (data.appCode || originalDoc?.appCode ? data : { ...data, appCode: newCode() })],
+    afterChange: [schoolStarterHook],
+  },
   access: {
     create: isAdmin,
     delete: isAdmin,
@@ -55,14 +61,30 @@ export const Schools: CollectionConfig = {
     },
     {
       name: 'inApp',
-      label: 'Show in the school app',
+      label: 'Turn on the school app',
       type: 'checkbox',
       defaultValue: false,
       access: { read: b61Only, update: b61Only },
       admin: {
         position: 'sidebar',
-        description: 'Parents can pick this school in the Banner 61 app and see its published news, events, staff and announcements. Leave off until the school is ready.',
+        description: 'Families who have this school\u2019s app code can open it in the Banner 61 app. Leave off until the school is ready.',
       },
+    },
+    {
+      // What families type into the app. Changed with the button in School settings > Parents.
+      name: 'appCode',
+      label: 'School app code',
+      type: 'text',
+      unique: true,
+      index: true,
+      defaultValue: () => newCode(),
+      access: { read: b61Only, create: () => false, update: () => false },
+      hooks: {
+        beforeValidate: [({ value, originalDoc }) => (!value && !originalDoc?.appCode ? newCode() : tidyCode(value ?? originalDoc?.appCode))],
+        beforeDuplicate: [() => newCode()],
+      },
+      validate: (v: unknown) => (typeof v === 'string' && CODE.test(v)) || 'Not an app code.',
+      admin: { position: 'sidebar', readOnly: true, condition: (data) => Boolean(data?.inApp), description: 'Schools see it, and can change it, in School settings > Parents.' },
     },
     {
       // The one ID every Banner 61 product knows this school by (Jay, 28 Dec 2026).

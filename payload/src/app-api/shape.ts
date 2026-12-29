@@ -2,6 +2,7 @@ import { resolveLink } from '@/b61/lib/media'
 import { TONE_DEFAULTS, toneOf } from '@/b61/lib/theme'
 import { schoolTz, ymd } from '@/events/time'
 import { eventWhen, type Announcement, type Event, type News, type School, type SchoolSetting, type Staff } from '@/lib/data'
+import { cleanGrades, GRADES, gradeOptions } from '@/school/grades'
 import { bodyHtml } from './html'
 import { outside, type Urls } from './urls'
 
@@ -24,15 +25,14 @@ function photo(m: unknown, u: Urls) {
 
 const image = (m: unknown, u: Urls) => u.file(obj(m)?.url)
 
-/** Links with a label and somewhere to go; the rest are dropped. */
-const links = (rows: unknown, u: Urls) =>
-  ((rows as any[]) ?? [])
-    .map((r) => ({ label: r?.label as string, url: u.link(resolveLink(r?.link).href) }))
-    .filter((l): l is { label: string; url: string } => Boolean(l.label && l.url))
-
 type Settings = Partial<SchoolSetting>
 
-export const schoolCard = (school: School, s: Settings | undefined, u: Urls) => ({
+/** "2nd Grade", "3rd Grade"; empty when it is for the whole school. */
+const gradeNames = (v: unknown) => gradeOptions(v).map((g) => g.label)
+/** Parents-only items have no page on the website, so nothing to share. */
+const shareUrl = (item: { audience?: string | null }, path: string, u: Urls) => (item.audience === 'parents' ? null : u.link(path))
+
+const schoolCard = (school: School, s: Settings | undefined, u: Urls) => ({
   slug: school.slug,
   name: s?.schoolName || school.name,
   logo: image(s?.logo, u),
@@ -64,11 +64,19 @@ export function config(school: School, s: Settings, u: Urls) {
       bodyFont: s.bodyFont || 'Inter',
       uiFont: s.uiFont || 'Montserrat',
     },
-    /** School settings > Header > Side buttons, e.g. Inquire, Visit, Apply. */
-    actions: links(s.quickLinks, u),
-    /** School settings > Footer > Link columns: the app's quick links. */
-    links: ((s.footerColumns as any[]) ?? [])
-      .map((c) => ({ heading: (c.heading as string) || null, links: links(c.links, u) }))
+    // Not the header's side buttons or the footer's links: those are for families choosing a
+    // school (Inquire, Visit, Apply), and the app is for families already there (Jay, 29 Dec 2026).
+    /** Grades a parent can pick from. Empty: the app doesn't ask. */
+    grades: GRADES.filter((g) => cleanGrades(s.gradesOffered).includes(g.value)),
+    /** School settings > Parents > Parent resources. */
+    families: ((s.parentLinks as any[]) ?? [])
+      .map((c) => ({
+        heading: (c.heading as string) || null,
+        links: ((c.links as any[]) ?? []).flatMap((l) => {
+          const url = l?.label ? u.link(resolveLink(l.link).href) : null
+          return url ? [{ label: l.label as string, detail: (l.description as string) || null, url }] : []
+        }),
+      }))
       .filter((c) => c.links.length),
     social: ((s.social as any[]) ?? []).flatMap((x) => {
       const url = outside(String(x.url ?? '').trim())
@@ -98,9 +106,10 @@ export const newsCard = (n: News, u: Urls) => ({
   summary: n.summary || null,
   photo: photo(n.image, u),
   categories: ((n.categories as any[]) ?? []).filter(obj).map((c) => ({ slug: c.slug as string, name: c.name as string })),
+  grades: gradeNames(n.grades),
 })
 
-export const newsPost = (n: News, u: Urls) => ({ ...newsCard(n, u), html: bodyHtml(n.body, u), url: u.link(`/news/${n.slug}`) })
+export const newsPost = (n: News, u: Urls) => ({ ...newsCard(n, u), html: bodyHtml(n.body, u), url: shareUrl(n, `/news/${n.slug}`, u) })
 
 /** A timed event ending at midnight belongs to the day before, as on the website's calendar. */
 const lastDay = (e: Event) => {
@@ -122,9 +131,10 @@ export const eventCard = (e: Event, u: Urls) => ({
   location: e.location || null,
   summary: e.summary || null,
   photo: photo(e.image, u),
+  grades: gradeNames(e.grades),
 })
 
-export const eventDetail = (e: Event, u: Urls) => ({ ...eventCard(e, u), html: bodyHtml(e.description, u), url: u.link(`/events/${e.slug}`) })
+export const eventDetail = (e: Event, u: Urls) => ({ ...eventCard(e, u), html: bodyHtml(e.description, u), url: shareUrl(e, `/events/${e.slug}`, u) })
 
 export const staffCard = (p: Staff, u: Urls) => ({
   id: p.id,

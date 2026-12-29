@@ -4,6 +4,7 @@ import { contrast, schoolColors } from '../src/lib/color'
 import { addMonths, byMonth, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
 import { dayLabel, factLines, rowDetail, savedWhen, timeRange } from '../src/lib/when'
 import { htmlBlocks } from '../src/lib/html'
+import { activeGrades, gradeList, readFollow, showCode, tidyCode, withGrades } from '../src/lib/follow'
 import { calendarTimes, dial, googleUrl, subscribeUrl } from '../src/lib/links'
 
 test('days: weeks, months and today at the school', () => {
@@ -95,4 +96,27 @@ test('phone: numbers dial, calendars open, all-day events keep their day', () =>
   assert.match(googleUrl(e), /dates=20261221%2F20270102/)
   const timed = { ...e, allDay: false, startsAt: '2027-02-03T23:00:00.000Z', endsAt: null }
   assert.equal(calendarTimes(timed, 'ios').endDate.toISOString(), '2027-02-04T00:00:00.000Z')
+})
+
+test('school code: tidied however it is typed, shown the way the school sends it', () => {
+  assert.equal(tidyCode(' k7qm-3xvp '), 'K7QM3XVP')
+  assert.equal(tidyCode('K7QM 3XVP extra'), 'K7QM3XVP')
+  assert.equal(showCode('K7QM3XVP'), 'K7QM-3XVP')
+  assert.equal(showCode('K7QM'), 'K7QM')
+  // Deleting back over the dash never gets stuck.
+  assert.equal(tidyCode(showCode('K7QM3').slice(0, -1)), 'K7QM')
+})
+
+test('grades: only ones the school offers count, and are added to an address', () => {
+  assert.deepEqual(activeGrades(['g2', 'g9'], [{ value: 'g2' }]), ['g2'])
+  assert.deepEqual(activeGrades(['g2'], undefined), ['g2'])
+  assert.equal(withGrades('/news', []), '/news')
+  assert.equal(withGrades('/events?month=2027-01', ['k', 'g2']), '/events?month=2027-01&grades=k,g2')
+  assert.equal(gradeList(['Pre-K', 'Kindergarten', '2nd Grade']), 'Pre-K, Kindergarten and 2nd Grade')
+})
+
+test('saved choice: anything unreadable asks for the code again', () => {
+  const f = { code: 'K7QM3XVP', slug: 'x', grades: ['k'], alerts: true }
+  assert.deepEqual(readFollow(JSON.stringify(f)), f)
+  for (const bad of [null, '', 'cedar-ridge', '{}', '[]', '{"code":1}']) assert.equal(readFollow(bad), null)
 })

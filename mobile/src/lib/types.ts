@@ -3,10 +3,16 @@
  * payload/src/app-api/shape.ts; keep the two in step. Fields are only ever
  * added there, never renamed, because phones keep old versions of the app.
  */
-export type SchoolCard = { slug: string; name: string; logo: string | null; icon: string | null; primaryColor: string }
 export type LinkItem = { label: string; url: string }
 
-export type SchoolConfig = SchoolCard & {
+export type Grade = { value: string; label: string }
+
+export type SchoolConfig = {
+  slug: string
+  name: string
+  logo: string | null
+  icon: string | null
+  primaryColor: string
   logoOnDark: string | null
   tagline: string | null
   timezone: string
@@ -25,8 +31,10 @@ export type SchoolConfig = SchoolCard & {
     bodyFont: string
     uiFont: string
   }
-  actions: LinkItem[]
-  links: { heading: string | null; links: LinkItem[] }[]
+  /** What parents can pick from. Empty: don't ask. */
+  grades: Grade[]
+  /** Parent resources: the handbook, the lunch menu, forms. */
+  families: { heading: string | null; links: (LinkItem & { detail: string | null })[] }[]
   social: { platform: string; url: string }[]
 }
 
@@ -41,7 +49,7 @@ export type Announcement = {
   button: LinkItem | null
 }
 export type Category = { slug: string; name: string }
-export type NewsItem = { slug: string; title: string; date: string | null; summary: string | null; photo: Photo | null; categories: Category[] }
+export type NewsItem = { slug: string; title: string; date: string | null; summary: string | null; photo: Photo | null; categories: Category[]; grades: string[] }
 export type NewsPage = { news: NewsItem[]; page: number; totalPages: number; categories: Category[] }
 export type NewsPost = NewsItem & { html: string | null; url: string | null }
 export type SchoolEvent = {
@@ -56,7 +64,10 @@ export type SchoolEvent = {
   location: string | null
   summary: string | null
   photo: Photo | null
+  /** Labels; empty for the whole school. */
+  grades: string[]
 }
+/** `url` is empty for parents-only items: they have no page to share. */
 export type EventDetail = SchoolEvent & { html: string | null; url: string | null }
 export type Person = {
   id: number | string

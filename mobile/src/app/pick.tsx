@@ -1,71 +1,101 @@
-import { useRouter } from 'expo-router'
-import { useMemo, useState } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useState } from 'react'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useApi } from '@/lib/api'
+import { WrongCode } from '@/lib/api'
+import { showCode, tidyCode } from '@/lib/follow'
+import { canAlert } from '@/lib/push'
 import { useSchool } from '@/lib/school'
-import { color, radius, space } from '@/lib/tokens'
-import type { SchoolCard } from '@/lib/types'
-import { squareMark } from '@/lib/links'
-import { Empty, IconButton, OfflineNote, Photo, Row, Search, styles, Type, Waiting } from '@/ui/kit'
+import { color, font, radius, space } from '@/lib/tokens'
+import { Button, Icon, IconButton, Type } from '@/ui/kit'
 
-/** First launch: which school do you follow? */
+const WRONG = 'That code didn’t work. Check it against the message from your school.'
+const OFFLINE = 'Couldn’t connect. Check your signal or Wi-Fi, then try again.'
+
+/** First launch, and Change School: the code the school gave its families. There is no list to choose from. */
 export default function Pick() {
-  const { choose, slug } = useSchool()
+  const { enter, follow, config, colors } = useSchool()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const schools = useApi<{ schools: SchoolCard[] }>('')
-  const [search, setSearch] = useState('')
-  const all = schools.data?.schools
-  const shown = useMemo(() => (all ?? []).filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase())), [all, search])
-  const back = Boolean(slug) && router.canGoBack()
+  const from = useLocalSearchParams<{ code?: string }>().code
+  // Kept as typed: adding the dash while someone types doubles letters on some Android keyboards.
+  const [typed, setTyped] = useState(showCode(tidyCode(from ?? '')))
+  const code = tidyCode(typed)
+  const [state, setState] = useState<'idle' | 'opening' | string>('idle')
+  const [focused, setFocused] = useState(false)
+  const back = Boolean(follow && config.data) && router.canGoBack()
+  const problem = state !== 'idle' && state !== 'opening' ? state : null
+  const full = code.length === 8
+
+  const open = async () => {
+    if (!full || state === 'opening') return
+    setState('opening')
+    try {
+      const school = await enter(code)
+      setState('idle')
+      // Back to the tabs already open, when changing school; otherwise opens them.
+      router.dismissTo('/home')
+      const same = follow?.slug === school.slug
+      if (!same && school.grades.length) router.push('/grades?first=1')
+      else if (!same && canAlert && !follow?.alerts) router.push('/alerts?first=1')
+    } catch (e) {
+      setState(e instanceof WrongCode ? WRONG : OFFLINE)
+    }
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.white, paddingTop: insets.top + (back ? 2 : space.s16) }}>
-      {back ? (
-        <View style={{ paddingHorizontal: space.s8 }}>
-          <IconButton icon="close" label="Keep my school" onPress={() => router.back()} />
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.white }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + (back ? 2 : space.s32), paddingBottom: insets.bottom + space.s32 }}>
+        {back ? (
+          <View style={{ paddingHorizontal: space.s8 }}>
+            <IconButton icon="close" label="Keep my school" onPress={() => router.back()} />
+          </View>
+        ) : null}
+        <View style={s.body}>
+          <View style={{ gap: space.s4 }}>
+            <Type as="title">Enter Your School’s Code</Type>
+            <Type>Your school sends it to families. It has 8 letters and numbers.</Type>
+          </View>
+          <View style={{ gap: space.s8 }}>
+            <TextInput
+              value={typed}
+              onChangeText={(t) => {
+                setTyped(t)
+                if (problem) setState('idle')
+              }}
+              onSubmitEditing={open}
+              onFocus={() => setFocused(true)}
+              onBlur={() => {
+                setFocused(false)
+                setTyped(showCode(code))
+              }}
+              placeholder="XXXX-XXXX"
+              placeholderTextColor={color.muted}
+              accessibilityLabel="School code"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              autoComplete="off"
+              spellCheck={false}
+              returnKeyType="go"
+              style={[s.field, problem ? { borderColor: color.alert } : focused && { borderColor: colors.school }, (focused || problem) && { borderWidth: 2, paddingHorizontal: 15 }]}
+            />
+            {problem ? (
+              <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.problem}>
+                <Icon name="alert-circle" size={20} color={color.alert} />
+                <Type style={{ flex: 1, color: color.alert }}>{problem}</Type>
+              </View>
+            ) : null}
+          </View>
+          <Button main disabled={!full || state === 'opening'} label={state === 'opening' ? 'Opening…' : 'Open My School'} onPress={open} />
+          <Type as="detail">No code? Ask the school office for it.</Type>
         </View>
-      ) : null}
-      <View style={s.head}>
-        <View style={{ gap: space.s4 }}>
-          <Type as="title">Find Your School</Type>
-          <Type>News, events and closings from the school you choose.</Type>
-        </View>
-        {(all?.length ?? 0) > 1 ? <Search value={search} onChange={setSearch} placeholder="School name" label="Search for your school" /> : null}
-        <OfflineNote from={schools} />
-      </View>
-      <Waiting on={schools} />
-      {schools.data ? (
-        <FlatList
-          data={shown}
-          keyExtractor={(x) => x.slug}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.gutter, { paddingBottom: insets.bottom + space.s32 }]}
-          ListEmptyComponent={<Empty title="No School by That Name" text="Check the spelling. Your school may not be in the app yet." />}
-          renderItem={({ item, index }) => {
-            const mark = squareMark(item)
-            return (
-              <Row
-                person
-                first={index === 0}
-                label={item.name}
-                start={mark ? <Photo uri={mark} contain style={s.mark} /> : undefined}
-                onPress={async () => {
-                  await choose(item.slug)
-                  // Back to the tabs already open, when changing school; otherwise opens them.
-                  router.dismissTo('/home')
-                }}
-              />
-            )
-          }}
-        />
-      ) : null}
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   )
 }
 
 const s = StyleSheet.create({
-  head: { paddingHorizontal: space.s20, paddingBottom: space.s12, gap: space.s16 },
-  mark: { width: 44, height: 44, borderRadius: radius.control },
+  body: { paddingHorizontal: space.s20, gap: space.s20 },
+  field: { minHeight: 60, paddingHorizontal: 16, borderWidth: 1, borderColor: color.fieldEdge, borderRadius: radius.control, fontSize: 24, letterSpacing: 2, fontFamily: font.semibold, color: color.ink, outlineWidth: 0 },
+  problem: { flexDirection: 'row', gap: space.s8 },
 })

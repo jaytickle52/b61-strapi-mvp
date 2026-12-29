@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 import { plainDate } from '@/lib/days'
+import { gradeList } from '@/lib/follow'
 import { useSchoolApi } from '@/lib/school'
 import { space } from '@/lib/tokens'
 import type { NewsPost } from '@/lib/types'
@@ -20,7 +21,7 @@ export default function Post() {
           <OfflineNote from={post} />
           <View style={{ gap: space.s8 }}>
             <Type as="title">{n.title}</Type>
-            {n.date ? <Type as="caption">{plainDate(n.date)}</Type> : null}
+            {n.date || n.grades.length ? <Type as="caption">{[n.date && plainDate(n.date), n.grades.length && `For ${gradeList(n.grades)}`].filter(Boolean).join('. ')}</Type> : null}
           </View>
           <Photo uri={n.photo?.large} alt={n.photo?.alt} />
           {n.html ? <Html main html={n.html} /> : n.summary ? <Type>{n.summary}</Type> : null}

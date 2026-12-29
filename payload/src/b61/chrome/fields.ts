@@ -1,3 +1,4 @@
+import { isFamilyRead } from '../../access'
 import type { Field } from 'payload'
 import { link, segmented } from '../kit/controls'
 import { ICON_OPTIONS, iconChoice, list, onlyImages, photo } from '../kit/groups'
@@ -199,10 +200,11 @@ export const parentResources: Field = list(
   {
     maxRows: 6,
     // Like the password: read on the server after the password check, never through the public API.
-    access: { read: ({ req }: any) => Boolean(req.user) },
+    // (The school app reads it after its school code: access.ts isFamilyRead.)
+    access: { read: ({ req }: any) => Boolean(req.user) || isFamilyRead(req) },
     admin: {
       description:
-        'What parents see on the Parent resources page: tuition payments, the handbook, the lunch menu, forms. Upload files in Documents, then pick them here. Replace a file there and the link here stays the same. Leave empty to show events and news instead.',
+        'What parents see on the Parent resources page and in the school app: tuition payments, the handbook, the lunch menu, forms. Upload files in Documents, then pick them here. Replace a file there and the link here stays the same. Leave empty to show events and news instead.',
     },
   } as any,
 )

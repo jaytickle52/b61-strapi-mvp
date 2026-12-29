@@ -1,11 +1,14 @@
 # Banner 61 school app
 
-One app for every school (iPhone and Android). A parent picks their school, and the app shows its news, events, staff and announcements, with its color on everything you can tap. Staff edit nothing here: everything comes from Payload.
+One app for every school (iPhone and Android). A parent enters the code their school gave them, and the app shows its news, events, staff, announcements and Parent resources, with its color on everything you can tap. Staff edit nothing here: everything comes from Payload.
 
 - Built with Expo (React Native), SDK 58.
-- Reads the public connection at `https://websites.banner61.com/api/app/v1` (`payload/src/app-api`). Read-only, no sign-in, nothing about the parent is collected.
-- A school shows up once **Show in the school app** is ticked on its record in Payload (Banner 61 > Schools).
-- The last load is kept on the phone, so the app opens with no signal.
+- Reads `https://websites.banner61.com/api/app/v1` (`payload/src/app-api`), which answers only with a school's code. Nothing lists the schools.
+- The code: Banner 61 ticks **Turn on the school app** (Banner 61 > Schools); the school finds its code in School settings > Parents and sends it to families. A School Admin can change it there, and every phone then asks for the new one. It is shared by the whole school, so it shows that someone was given it, not who they are.
+- No sign-in. The only thing kept about a phone is what it needs for urgent alerts, if the parent turns them on: its push address, school and picked grades.
+- It is for families already at the school, so the website's Inquire, Visit and Apply buttons and footer links aren't in it. Staff tick **Leave out of the school app** on an open house or an application deadline.
+- Grades: a school ticks the ones it has in School settings > Parents, and tags news, events and announcements. Parents pick theirs in the app. Untagged items go to everyone.
+- The last load is kept on the phone, so the app opens with no signal. It is cleared when the code stops working.
 
 ## Run it on a phone
 
@@ -27,9 +30,9 @@ One app for every school (iPhone and Android). A parent picks their school, and 
 | --- | --- |
 | `src/app/` | Screens. The file names are the routes. |
 | `src/ui/` | The design system's components: buttons, rows, panels, filters (`kit.tsx`), screen bars (`Screen.tsx`), the news body (`Html.tsx`) |
-| `src/lib/` | Loading and saving (`api.ts`), the chosen school (`school.tsx`), design values (`tokens.ts`), school colors, days, event wording (`when.ts`), links |
+| `src/lib/` | Loading and saving (`api.ts`), the chosen school (`school.tsx`, `follow.ts`), urgent alerts (`push.ts`), design values (`tokens.ts`), school colors, days, event wording (`when.ts`), links |
 
-`banner61://school/<slug>` opens the app with that school picked, in store and test builds (not Expo Go).
+`banner61://school/<code>` opens the app with the code filled in, in store and test builds (not Expo Go).
 
 ## Design
 
@@ -39,8 +42,19 @@ The look comes from the [School App Design System](https://claude.ai/artifact/1s
 
 `npm run typecheck && npm test && npm run bundle`
 
+## Urgent alerts
+
+Publishing an Urgent announcement with **Also alert phones** ticked sends it once, through Expo's push service (`payload/src/app-api/push.ts`). The server side is live. In the app, alerts stay hidden until it is tied to an Expo project, which needs Banner 61's accounts:
+
+1. Expo account: `npx eas-cli login`, then `npx eas-cli init` in this folder. It writes `extra.eas.projectId` into `app.json`; that switches alerts on.
+2. iPhone: Apple Developer account. `eas build` offers to create the push key.
+3. Android: a Firebase project for `com.banner61.schools`. Its `google-services.json` goes in this folder (`android.googleServicesFile` in `app.json`), and its service account key is uploaded with `eas credentials`.
+4. Turn on "Enhanced security for push notifications" in the Expo project, and put its access token in Vercel as `EXPO_ACCESS_TOKEN` (Production).
+
+Alerts never work in Expo Go or a browser. They are sent only from the live site: Vercel previews hold copies of real phones' addresses, so they send nothing.
+
 ## Not done yet
 
-- Push alerts (I3), test builds through TestFlight and Google Play (I4).
+- Test builds through TestFlight and Google Play (I4), and trying alerts on real phones.
 - Final app name and icon. "Banner 61 Schools" and the current icon are placeholders, and so is `com.banner61.schools`. That ID can't change after the first store release.
 - Website links that open the app (needs the store IDs).

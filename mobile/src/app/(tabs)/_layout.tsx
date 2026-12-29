@@ -15,28 +15,20 @@ const tab = (title: string, on: IconName, off: IconName) => ({
 })
 
 export default function TabLayout() {
-  const { slug, config, colors, choose } = useSchool()
+  const { follow, config, colors } = useSchool()
   const router = useRouter()
   const insets = useSafeAreaInsets()
 
-  if (!slug) return <Redirect href="/pick" />
+  if (!follow) return <Redirect href="/pick" />
   if (!config.data)
     return (
       <View style={{ flex: 1, backgroundColor: color.white, paddingTop: insets.top, justifyContent: 'center' }}>
-        {config.problem === 'missing' ? (
+        {config.problem === 'code' ? (
           <Empty
-            title="This School Isn’t in the App"
-            text="It may have been taken out, or the link may be wrong."
-            action={
-              <Button
-                main
-                label="Choose a School"
-                onPress={async () => {
-                  await choose(null)
-                  router.replace('/pick')
-                }}
-              />
-            }
+            icon="key-outline"
+            title="Your School’s Code Changed"
+            text="Ask the school office for the new one, then enter it here."
+            action={<Button main label="Enter a Code" onPress={() => router.replace('/pick')} />}
           />
         ) : (
           <Waiting on={config} />
