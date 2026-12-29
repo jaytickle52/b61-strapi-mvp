@@ -12,7 +12,9 @@
 #      calendar limit, site icons, the one-H1 rule (scripts/seo.mjs, check-seo-helpers.ts),
 #   8. checks the MCP connector: keys, drafts only, no deletes (scripts/mcp.mjs),
 #   9. checks two-factor sign-in, optional for school staff and then (server
-#      restarted as on the live site) required for Banner 61 admins (scripts/two-factor.mjs).
+#      restarted as on the live site) required for Banner 61 admins (scripts/two-factor.mjs),
+#  10. checks the school app's read-only connection: public content only, one
+#      school at a time, and the shared school ID (scripts/app-api.mjs).
 # Vercel still deploys main on its own; a red check here means look before you trust that deploy.
 name: Payload checks
 
@@ -131,6 +133,13 @@ jobs:
           SMOKE_EMAIL: ci@example.com
           SMOKE_PASSWORD: ci-smoke-password-123
         run: node scripts/features.mjs
+
+      - name: School app connection test (public content only, shared school ID)
+        env:
+          BASE_URL: http://localhost:3000
+          SMOKE_EMAIL: ci@example.com
+          SMOKE_PASSWORD: ci-smoke-password-123
+        run: node scripts/app-api.mjs
 
       - name: Schoolbox setup test (spots, build from spots, preview links)
         env:

@@ -145,12 +145,16 @@ async function query<T>(collection: SiteCollection, schoolId: number | string, o
 async function findPage<T>(collection: SiteCollection, opts: FindOpts = {}): Promise<Found<T>> {
   const { user, draft, schoolId, viaLink } = await drafts()
   if (draft) return query<T>(collection, schoolId, opts, true, user, viaLink)
-  return unstable_cache(
+  return visitorPage<T>(collection, schoolId, opts)
+}
+
+/** What an anonymous visitor may see at one school, cached. Never drafts, whoever is asking. */
+const visitorPage = <T>(collection: SiteCollection, schoolId: number | string, opts: FindOpts = {}): Promise<Found<T>> =>
+  unstable_cache(
     () => query<T>(collection, schoolId, opts, false, null),
     [CACHE_VERSION, 'find', collection, String(schoolId), JSON.stringify(opts)],
     { tags: [schoolTag(schoolId)], revalidate: CACHE_SECONDS },
   )()
-}
 
 async function find<T>(collection: SiteCollection, opts: FindOpts = {}): Promise<T[]> {
   return (await findPage<T>(collection, opts)).docs
@@ -175,26 +179,31 @@ const upcomingWhere = (): Where => {
   return { or: [{ startsAt: { greater_than_equal: since } }, { endsAt: { greater_than_equal: new Date(now).toISOString() } }] }
 }
 
-export const getEvents = (opts: { limit?: number } = {}) =>
-  find<Event>('events', { where: { and: [{ audience: { equals: 'public' } }, upcomingWhere()] }, sort: 'startsAt', limit: opts.limit })
+/** One public event or news post by its address. */
+const publicBySlug = (slug: string): FindOpts => ({ where: { slug: { equals: slug }, audience: { equals: 'public' } }, limit: 1 })
+
+const upcomingEvents = (limit?: number): FindOpts => ({ where: { and: [{ audience: { equals: 'public' } }, upcomingWhere()] }, sort: 'startsAt', limit })
+
+export const getEvents = (opts: { limit?: number } = {}) => find<Event>('events', upcomingEvents(opts.limit))
+
+const eventsBetween = (from: Date, to: Date): FindOpts => ({
+  where: {
+    and: [
+      { audience: { equals: 'public' } },
+      { startsAt: { less_than: to.toISOString() } },
+      { or: [{ startsAt: { greater_than_equal: from.toISOString() } }, { endsAt: { greater_than_equal: from.toISOString() } }] },
+    ],
+  },
+  sort: 'startsAt',
+  limit: 500,
+  depth: 1,
+})
 
 /** Public events that touch the period from `from` to `to` (a month calendar). */
-export const getEventsBetween = (from: Date, to: Date) =>
-  find<Event>('events', {
-    where: {
-      and: [
-        { audience: { equals: 'public' } },
-        { startsAt: { less_than: to.toISOString() } },
-        { or: [{ startsAt: { greater_than_equal: from.toISOString() } }, { endsAt: { greater_than_equal: from.toISOString() } }] },
-      ],
-    },
-    sort: 'startsAt',
-    limit: 500,
-    depth: 1,
-  })
+export const getEventsBetween = (from: Date, to: Date) => find<Event>('events', eventsBetween(from, to))
 
 export async function getEvent(slug: string) {
-  const docs = await find<Event>('events', { where: { slug: { equals: slug }, audience: { equals: 'public' } }, limit: 1 })
+  const docs = await find<Event>('events', publicBySlug(slug))
   return docs[0] ?? null
 }
 
@@ -209,14 +218,17 @@ export const getNews = (opts: { limit?: number; category?: number | string } = {
 export const NEWS_PER_PAGE = 20
 
 /** One page of public news (newest first), with the page count, for the News page's Previous / Next links. */
-export const getNewsPage = (opts: { page?: number; category?: number | string } = {}) =>
-  findPage<News>('news', { where: newsWhere(opts.category), sort: '-date', limit: NEWS_PER_PAGE, page: Math.max(1, opts.page ?? 1) })
+export const getNewsPage = (opts: NewsPageOpts = {}) => findPage<News>('news', newsPage(opts))
+
+type NewsPageOpts = { page?: number; category?: number | string }
+const newsPage = (opts: NewsPageOpts): FindOpts => ({ where: newsWhere(opts.category), sort: '-date', limit: NEWS_PER_PAGE, page: Math.max(1, opts.page ?? 1) })
 
 /** This school's news categories, in the order staff dragged them. */
-export const getNewsCategories = cache(() => find<NewsCategory>('news-categories', { sort: '_order', limit: 50, depth: 0 }))
+const NEWS_CATEGORIES: FindOpts = { sort: '_order', limit: 50, depth: 0 }
+export const getNewsCategories = cache(() => find<NewsCategory>('news-categories', NEWS_CATEGORIES))
 
 export async function getNewsPost(slug: string) {
-  const docs = await find<News>('news', { where: { slug: { equals: slug }, audience: { equals: 'public' } }, limit: 1 })
+  const docs = await find<News>('news', publicBySlug(slug))
   return docs[0] ?? null
 }
 
@@ -259,32 +271,85 @@ export async function getPrograms(limit = 50): Promise<ProgramCard[]> {
 
 export const getStaff = (limit = 100) => find<Staff>('staff', { sort: '_order', limit })
 
-/** Announcements showing right now: started, not yet ended. Urgent ones first; bars, then pop-ups. */
-export const getAnnouncements = cache(async () => {
-  // The query uses 15-minute steps so it can be cached; the exact Show from /
-  // Hide after times are checked here, on every visit.
+/**
+ * Announcements around now. The query uses 15-minute steps so it can be
+ * cached; the exact Show from / Hide after times are checked in showingNow().
+ */
+const announcementsAround = (extra: Where[] = []): FindOpts => {
   const step = quarterHour().getTime()
-  const docs = await find<Announcement>('announcements', {
+  return {
     where: {
       and: [
         { startsAt: { less_than_equal: new Date(step + 900_000).toISOString() } },
         { or: [{ endsAt: { exists: false } }, { endsAt: { greater_than: new Date(step).toISOString() } }] },
+        ...extra,
       ],
     },
     sort: '-startsAt',
     limit: 20,
     depth: 1,
-  })
+  }
+}
+
+/** The ones showing at this moment, Urgent first, then Celebration, then Standard. */
+function showingNow(docs: Announcement[]): Announcement[] {
   const now = Date.now()
-  const showing = docs.filter((a) => new Date(a.startsAt).getTime() <= now && (!a.endsAt || new Date(a.endsAt).getTime() > now))
   const rank = { urgent: 0, celebrate: 1, standard: 2 } as Record<string, number>
-  const sorted = showing.sort((a, b) => (rank[a.style] ?? 2) - (rank[b.style] ?? 2))
+  return docs
+    .filter((a) => new Date(a.startsAt).getTime() <= now && (!a.endsAt || new Date(a.endsAt).getTime() > now))
+    .sort((a, b) => (rank[a.style] ?? 2) - (rank[b.style] ?? 2))
+}
+
+/** How many announcement bars show at once. */
+const MAX_BARS = 3
+
+/** Announcements showing right now: started, not yet ended. Urgent ones first; bars, then pop-ups. */
+export const getAnnouncements = cache(async () => {
+  const sorted = showingNow(await find<Announcement>('announcements', announcementsAround()))
   // Up to 3 bars, and a few pop-ups for the page to choose from (it shows one
   // at a time: the first that fits the page and the visitor hasn't closed).
-  const bars = sorted.filter((a) => a.display !== 'popup').slice(0, 3)
+  const bars = sorted.filter((a) => a.display !== 'popup').slice(0, MAX_BARS)
   const popups = sorted.filter((a) => a.display === 'popup').slice(0, 5)
   return [...bars, ...popups]
 })
+
+// ---------------------------------------------------------------------------
+// The school app (src/app-api): the same reads, for a school named in the
+// address instead of the one this website address belongs to.
+// ---------------------------------------------------------------------------
+
+const appSchools = unstable_cache(
+  async (): Promise<School[]> => {
+    const payload = await payloadClient()
+    return (await payload.find({ collection: 'schools', where: { inApp: { equals: true } }, sort: 'name', pagination: false, depth: 0, overrideAccess: true })).docs
+  },
+  ['app-schools', CACHE_VERSION],
+  { tags: [SCHOOLS_TAG], revalidate: CACHE_SECONDS },
+)
+
+/** Schools with "Show in the school app" ticked. */
+export const getAppSchools = () => appSchools()
+
+/** One of them by its short name, or null. */
+export const getAppSchool = async (slug: string) => (await appSchools()).find((s) => s.slug === slug) ?? null
+
+/** A visitor's reads at one school. No cookies, sign-in or preview: always published, public content. */
+export const appReads = (schoolId: number | string) => {
+  const list = async <T>(collection: SiteCollection, opts: FindOpts) => (await visitorPage<T>(collection, schoolId, opts)).docs
+  return {
+    settings: async () => (await list<SchoolSetting>('school-settings', { limit: 1, depth: 1 }))[0] ?? null,
+    // Bars only (Jay: never pop-ups), and not ones meant for particular website pages.
+    announcements: async () =>
+      showingNow(await list<Announcement>('announcements', announcementsAround([{ display: { not_equals: 'popup' } }, { showOn: { not_equals: 'pages' } }]))).slice(0, MAX_BARS),
+    news: (opts: NewsPageOpts) => visitorPage<News>('news', schoolId, newsPage(opts)),
+    newsPost: async (slug: string) => (await list<News>('news', publicBySlug(slug)))[0] ?? null,
+    newsCategories: () => list<NewsCategory>('news-categories', NEWS_CATEGORIES),
+    upcomingEvents: () => list<Event>('events', upcomingEvents(100)),
+    eventsBetween: (from: Date, to: Date) => list<Event>('events', eventsBetween(from, to)),
+    event: async (slug: string) => (await list<Event>('events', publicBySlug(slug)))[0] ?? null,
+    staff: () => list<Staff>('staff', { sort: '_order', limit: 300 }),
+  }
+}
 
 /**
  * The family calendar: public and parents-only items together. Parents-only items are
