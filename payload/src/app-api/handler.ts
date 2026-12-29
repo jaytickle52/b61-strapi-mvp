@@ -4,6 +4,7 @@ import { appReads, getAppSchool, payloadClient } from '@/lib/data'
 import type { School } from '@/payload-types'
 import { cleanGrades, forGrades } from '@/school/grades'
 import { tidyCode } from './code'
+import { family } from './family'
 import * as shape from './shape'
 import { thisWeek } from './this-week'
 import { requestOrigin, urlsFor } from './urls'
@@ -25,6 +26,10 @@ import { requestOrigin, urlsFor } from './urls'
  *   GET /api/app/v1/this-week       the weekly message, from Banner Connect
  *   GET /api/app/v1/staff
  *     news, events, announcements and this-week take ?grades=k,g2: those plus whole-school items.
+ *   POST   /api/app/v1/family/code     { email }: email this parent a code
+ *   POST   /api/app/v1/family/sign-in  { email, code }: { token } for this phone
+ *   GET    /api/app/v1/family          the parent's To Do, with the token in X-Family-Token; 403 when signed out
+ *   DELETE /api/app/v1/family          sign out
  *   POST   /api/app/v1/device       { token, platform, grades }: send this phone urgent alerts
  *   DELETE /api/app/v1/device       { token }: stop (no code needed; the token is the phone's own)
  *
@@ -102,6 +107,14 @@ export async function appApi(req: NextRequest, path: string[]): Promise<Response
   }
 
   return notFound()
+}
+
+/** A signed-in parent's own part, passed on to Banner Connect. */
+export async function familyApi(req: NextRequest, path: string[]): Promise<Response> {
+  const school = await schoolFor(req)
+  if (!school) return json({ error: 'code' }, 401)
+  const found = path.length < 2 ? await family(req, school, path[0] ?? '') : null
+  return found ? json(found.body, found.status) : notFound()
 }
 
 const TOKEN = /^Expo(nent)?PushToken\[[\w-]{10,100}\]$/

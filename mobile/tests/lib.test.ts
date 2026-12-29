@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { contrast, schoolColors } from '../src/lib/color'
+import { readSession, toDoCount, toDoLine } from '../src/lib/session'
 import { addMonths, byMonth, currentWeek, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
 import { dayLabel, factLines, rowDetail, savedWhen, timeRange } from '../src/lib/when'
 import { htmlBlocks } from '../src/lib/html'
@@ -32,6 +33,22 @@ test('days: the weekly message goes at the end of its Saturday', () => {
   assert.equal(currentWeek(sent, '2027-01-09'), sent)
   assert.equal(currentWeek(sent, '2027-01-10'), null)
   assert.equal(currentWeek(undefined, '2027-01-10'), null)
+})
+
+test('to do: what each line says', () => {
+  const day = (d: string) => d
+  const t = { kind: 'sign' as const, dueOn: 'Friday', children: ['Ella', 'Owen'], mine: [], left: 0, done: false }
+  assert.equal(toDoLine(t, day), 'Ella and Owen. Sign by Friday')
+  assert.equal(toDoLine({ ...t, done: true }, day), 'Answered for Ella and Owen')
+  const up = { ...t, kind: 'signup' as const, left: 1 }
+  assert.equal(toDoLine(up, day), '1 spot left. Sign up by Friday')
+  assert.equal(toDoLine({ ...up, left: 0 }, day), 'Full')
+  assert.equal(toDoLine({ ...up, done: true, mine: ['Napkins', 'Clean up'] }, day), 'You have Napkins and Clean up')
+  assert.equal(toDoCount([t, up]), '1 thing to do')
+  assert.equal(toDoCount([up]), 'A sign-up is open')
+  assert.equal(toDoCount([{ ...t, done: true }, { ...up, left: 0 }]), 'All caught up')
+  assert.equal(readSession('{"slug":"a","token":"b","x":1}')?.token, 'b')
+  for (const bad of [null, '', '{', '{"slug":"a"}', '[]']) assert.equal(readSession(bad), null)
 })
 
 test('colors: any school color comes out readable, and only as dark as it must be', () => {
