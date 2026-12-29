@@ -53,6 +53,12 @@ export async function lastAlert(payload: Payload, announcement: number, school: 
   return docs[0] ?? null
 }
 
+/** An alert from Banner Connect goes to phones once, ever: however often it's changed, taken down or put back. */
+export async function lastConnectAlert(payload: Payload, connectId: string, school: number): Promise<AppAlert | null> {
+  const { docs } = await payload.find({ collection: 'app-alerts', where: { and: [{ key: { contains: `:${connectId}:` } }, { school: { equals: school } }] }, sort: '-run', limit: 1, depth: 0, overrideAccess: true })
+  return docs[0] ?? null
+}
+
 /** Runs once the save has been answered (and committed), so a slow push never holds up publishing. */
 export const alertPhones: CollectionAfterChangeHook<Announcement> = ({ doc, previousDoc, req }) => {
   if (!alertsOn() || (doc.style !== 'urgent' && previousDoc?.style !== 'urgent')) return doc
@@ -84,8 +90,8 @@ export async function sendAlert(payload: Payload, id: number) {
   const a = await payload.findByID({ collection: 'announcements', id, depth: 0, draft: false, overrideAccess: true, disableErrors: true })
   if (!a) return
   const schoolId = idOf(a.school)
-  const last = await lastAlert(payload, id, schoolId)
-  const current = last && open(last) ? last : null
+  const last = a.connectId ? await lastConnectAlert(payload, a.connectId, schoolId) : await lastAlert(payload, id, schoolId)
+  const current = last && (a.connectId || open(last)) ? last : null
 
   if (!isAlert(a)) {
     // Taken down, ended early or no longer urgent: that alert is over, so using it again counts as new.
@@ -107,7 +113,7 @@ export async function sendAlert(payload: Payload, id: number) {
   }
   const before = current?.sent ?? 0
   const run = (last?.run ?? 0) + 1
-  const key = `${schoolId}:${id}:${run}`
+  const key = `${schoolId}:${a.connectId ?? id}:${run}`
   let alert: AppAlert
   try {
     // `key` is unique: of two saves at the same moment, one gets to send.

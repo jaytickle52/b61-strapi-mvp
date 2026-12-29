@@ -23,7 +23,7 @@ type Sent = {
 }
 
 /** Banner Connect writes grades PK, K, 1 to 12, and has one Pre-K where a website can have two. */
-const ours = (grades: string[]) => grades.flatMap((g) => (g === 'PK' ? ['ps', 'pk'] : g === 'K' ? ['k'] : [`g${g}`]))
+export const ours = (grades: string[]) => grades.flatMap((g) => (g === 'PK' ? ['ps', 'pk'] : g === 'K' ? ['k'] : [`g${g}`]))
 const names = (grades: string[]) => gradeOptions(ours(grades.filter((g) => g !== 'PK'))).map((g) => g.label)
 const labels = (grades: string[]) => [...(grades.includes('PK') ? ['Pre-K'] : []), ...names(grades)]
 

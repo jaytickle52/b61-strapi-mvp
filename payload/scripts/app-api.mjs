@@ -356,9 +356,114 @@ async function main() {
     check((await device('nobody', { token: tok('all') }, 'DELETE')).status === 200, 'a phone can stop alerts without a code')
     await urgent('Second closing')
     check((await settle()) === 'g2', 'a phone that switched schools or stopped gets nothing more from this one')
+
+    // An alert from Banner Connect: phones once, whatever happens to it here.
+    pushed.length = 0
+    const cid = crypto.randomUUID()
+    let sentThere = { version: 1, title: `Ice ${RUN}`, message: 'Stay home.', grades: [], startsAt: at(0), endsAt: at(1), down: false }
+    const there = createServer((_, res) => res.setHeader('Content-Type', 'application/json').end(JSON.stringify({ alert: sentThere })))
+    await new Promise((r) => there.listen(8798, r))
+    const tell = async () => (await app('/cedar-ridge/alert', {}, { method: 'POST', body: JSON.stringify({ id: cid }) })).json
+    try {
+      await tell()
+      check((await settle()) === 'g2' && (await tell()).phones?.sent === 1, 'an alert from Banner Connect reaches phones, and says how many')
+      sentThere = { ...sentThere, version: 2, title: `Icy ${RUN}`, endsAt: null }
+      await tell()
+      const [d] = (await api('GET', `/announcements?where[connectId][equals]=${cid}&depth=0`)).json.docs
+      made.push(['announcements', d.id])
+      await api('PATCH', `/announcements/${d.id}`, { _status: 'draft' })
+      sentThere = { ...sentThere, version: 3 }
+      await tell()
+      check((await settle()) === 'g2', '… and never a second time')
+    } finally {
+      there.close()
+    }
   } finally {
     for (const [n] of phones) await device('nobody', { token: tok(n) }, 'DELETE')
     expo.close()
+  }
+
+  console.log('\nAlerts from Banner Connect')
+  {
+    const id = crypto.randomUUID()
+    let alert = null
+    let asked = []
+    let race = null
+    const connect = createServer((req, res) => {
+      asked.push([req.url, req.headers.authorization])
+      const now = alert
+      if (race) [alert, race] = [race, null] // changed right after we read it
+      res.writeHead(now ? (typeof now === 'number' ? now : 200) : 404, { 'Content-Type': 'application/json' }).end(JSON.stringify({ alert: now }))
+    })
+    await new Promise((r) => connect.listen(8798, r))
+    const poke = async (body = { id }, slug = 'cedar-ridge') => app(`/${slug}/alert`, {}, { method: 'POST', body: JSON.stringify(body) })
+    const bars = async (slug = 'cedar-ridge') => (await app(`/${slug}/announcements`)).json.announcements.filter((a) => a.fromConnect)
+    const mine = async () => (await api('GET', `/announcements?where[connectId][equals]=${id}&depth=0`)).json.docs
+    const base = { version: 1, title: `Closed ${RUN}`, message: 'Icy roads.', grades: ['2', 'PK'], startsAt: at(0.01), endsAt: at(1), down: false }
+    try {
+      check((await poke()).status === 404 && (await poke({ id: 'x' })).status === 404 && (await poke({})).status === 404, 'nothing goes up unless Banner Connect has it')
+      check((await poke({ id }, 'K7QMZZZZ')).status === 401, 'not without a code')
+      alert = base
+      const invented = await poke({ id, title: 'Made up', alert: { ...base, title: 'Made up' } })
+      check(invented.json?.version === 1 && invented.json.showing === true, 'an alert goes up')
+      check(asked.every(([url, auth]) => url === `/api/app/alert/${cedar.sharedId}/${id}` && auth === `School ${codes['cedar-ridge']}`), "read from Banner Connect, for this school")
+      const [bar] = await bars()
+      check(bar?.title === base.title && bar.style === 'urgent' && bar.message === 'Icy roads.', "with Banner Connect's words, not the request's")
+      const [doc] = await mine()
+      made.push(['announcements', doc?.id])
+      check(doc?.grades.join() === 'ps,pk,g2' && doc.alertPhones && doc._status === 'published' && new Date(doc.startsAt) <= new Date(), 'for its grades, on phones too, starting now')
+      check((await bars('harbor-oaks')).length === 0, 'not at another school')
+      alert = { ...base, version: 2, title: `Delay ${RUN}`, message: '', endsAt: null }
+      // Someone has it open here, with changes that aren't published and wouldn't pass.
+      await api('PATCH', `/announcements/${doc.id}?draft=true&autosave=true`, { title: 'Half done', showOn: 'pages', pages: [], button: { label: 'Go', link: { type: 'url', url: 'https://example.org' } }, _status: 'draft' })
+      check((await poke()).json?.version === 2 && (await bars())[0]?.title === `Delay ${RUN}` && (await bars())[0].button === null && (await mine()).length === 1, "a change is used, without anyone's unfinished edits")
+      race = { ...alert, version: 4, title: `Two-hour delay ${RUN}` }
+      alert = { ...alert, version: 3 }
+      check((await poke()).json?.version === 4 && (await bars())[0]?.title === `Two-hour delay ${RUN}`, 'changed again meanwhile: the newest one wins')
+      alert = { ...alert, version: 2, title: 'Old' }
+      await poke()
+      check((await bars())[0]?.title === `Two-hour delay ${RUN}`, '… even when an older one arrives late')
+      await api('PATCH', `/announcements/${doc.id}?draft=true&autosave=true`, { title: '', _status: 'draft' })
+      alert = { ...base, version: 5, down: true }
+      check((await poke()).json?.showing === false && (await bars()).length === 0, 'taking it down takes it down, with a draft open too')
+      check((await api('PATCH', `/announcements/${doc.id}`, { title: 'Back', _status: 'published' })).status === 400 && (await bars()).length === 0, "nobody can put it back from here")
+
+      const second = crypto.randomUUID()
+      alert = { ...base, title: `Second ${RUN}` }
+      await poke({ id: second })
+      const [two2] = (await api('GET', `/announcements?where[connectId][equals]=${second}&depth=0`)).json.docs
+      made.push(['announcements', two2.id])
+      await api('PATCH', `/announcements/${two2.id}`, { _status: 'draft', connectId: null, connectVersion: 0 })
+      alert = { ...alert, version: 2, posted: true }
+      check((await poke({ id: second })).json?.showing === false && (await bars()).length === 0, 'one taken down here stays down when its words change')
+      await api('DELETE', `/announcements/${two2.id}`)
+      alert = { ...alert, version: 3 }
+      check((await poke({ id: second })).json?.showing === false && (await bars()).length === 0, '… and one deleted here stays gone')
+      const third = crypto.randomUUID()
+      alert = { ...base, title: `Third ${RUN}` }
+      await poke({ id: third })
+      const [doc3] = (await api('GET', `/announcements?where[connectId][equals]=${third}&depth=0`)).json.docs
+      made.push(['announcements', doc3.id])
+      await api('PATCH', `/schools/${cedar.id}`, { inApp: false })
+      alert = { ...alert, version: 2, down: true }
+      const off = await poke({ id: third })
+      await api('PATCH', `/schools/${cedar.id}`, { inApp: true })
+      check(off.json?.showing === false && (await bars()).length === 0, 'it comes down even when the app was turned off')
+      alert = { ...base, version: 9, title: `Later ${RUN}` }
+      alert = 500
+      check((await poke()).status === 502, 'Banner Connect trouble: try later')
+      alert = 401
+      check((await poke()).status === 409, '… and not linked says so')
+      const both = crypto.randomUUID()
+      alert = { ...base, title: `Twice ${RUN}` }
+      const two = await Promise.all([poke({ id: both }), poke({ id: both })])
+      const docs = (await api('GET', `/announcements?where[connectId][equals]=${both}&depth=0`)).json.docs
+      for (const d of docs) made.push(['announcements', d.id])
+      check(two.every((r) => r.status === 200) && docs.length === 1, 'asked twice at once: one bar')
+      check(!(await (await fetch(`${BASE}/api/announcements?limit=50`)).text()).includes(both), "visitors can't read its Banner Connect ID")
+    } finally {
+      connect.close()
+    }
   }
 
   console.log('\nThis Week')

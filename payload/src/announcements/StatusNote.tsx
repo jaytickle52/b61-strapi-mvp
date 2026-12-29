@@ -32,6 +32,7 @@ export function StatusNote() {
     showOn: (f.showOn?.value as string) ?? 'all',
     pages: (f.pages?.value as unknown[]) ?? [],
     alertPhones: Boolean(f.alertPhones?.value) && !f.hideFromApp?.value,
+    fromConnect: Boolean(f.connectId?.value),
     grades: ((f.grades?.value as unknown[]) ?? []).map((g) => (g && typeof g === 'object' ? (g as any).value : g)).join(','),
   }))
   const ends = useField<string | null>({ path: 'endsAt' })
@@ -121,6 +122,7 @@ export function StatusNote() {
 
   const link = (o: Other) => <a href={`/admin/collections/announcements/${o.id}`}>{o.title}</a>
   const lines: React.ReactNode[] = []
+  if (v.fromConnect) lines.push('It was sent from Banner Connect. Change it or take it down there, under Urgent Alerts, so both stay the same.')
   if (live === 'ended') lines.push('To use it again, change "Hide after" (or clear it) and publish.')
   if (popup && inWayNow.length > 0) {
     const o = inWayNow[0]

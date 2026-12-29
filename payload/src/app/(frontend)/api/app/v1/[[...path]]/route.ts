@@ -1,10 +1,10 @@
 export const dynamic = 'force-dynamic'
 import type { NextRequest } from 'next/server'
-import { appApi, familyApi, registerDevice, removeDevice } from '@/app-api/handler'
+import { alertChanged, appApi, familyApi, registerDevice, removeDevice } from '@/app-api/handler'
 
 /** The school app's connection. See src/app-api/handler.ts. */
 type Ctx = { params: Promise<{ path?: string[] }> }
-const isDevice = async ({ params }: Ctx) => (await params).path?.join('/') === 'device'
+const is = async ({ params }: Ctx, path: string) => (await params).path?.join('/') === path
 /** The rest of the path under /family, or null for anywhere else. */
 const familyPath = async ({ params }: Ctx) => {
   const [kind, ...rest] = (await params).path ?? []
@@ -19,10 +19,11 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 export async function POST(req: NextRequest, ctx: Ctx) {
   const mine = await familyPath(ctx)
   if (mine) return familyApi(req, mine)
-  return (await isDevice(ctx)) ? registerDevice(req) : notHere()
+  if (await is(ctx, 'alert')) return alertChanged(req)
+  return (await is(ctx, 'device')) ? registerDevice(req) : notHere()
 }
 export async function DELETE(req: NextRequest, ctx: Ctx) {
   const mine = await familyPath(ctx)
   if (mine) return familyApi(req, mine)
-  return (await isDevice(ctx)) ? removeDevice(req) : notHere()
+  return (await is(ctx, 'device')) ? removeDevice(req) : notHere()
 }

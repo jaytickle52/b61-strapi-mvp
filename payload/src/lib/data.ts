@@ -342,7 +342,12 @@ const appSchools = unstable_cache(
 )
 
 /** The school with this app code, if its app is on. There is no way to list schools. */
-export const getAppSchool = async (code: string) => (await appSchools()).find((s) => s.appCode && s.appCode === code) ?? null
+export const getAppSchool = async (code: string, appOff = false): Promise<School | null> => {
+  const on = (await appSchools()).find((s) => s.appCode && s.appCode === code)
+  if (on || !appOff || !code) return on ?? null
+  const payload = await payloadClient()
+  return (await payload.find({ collection: 'schools', where: { appCode: { equals: code } }, limit: 1, depth: 0, overrideAccess: true })).docs[0] ?? null
+}
 
 /** What the app reads at one school, once the code has been checked. No cookies, sign-in or preview: always published. */
 export const appReads = (schoolId: number | string) => {

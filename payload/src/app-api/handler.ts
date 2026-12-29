@@ -4,6 +4,7 @@ import { appReads, getAppSchool, payloadClient } from '@/lib/data'
 import type { School } from '@/payload-types'
 import { cleanGrades, forGrades } from '@/school/grades'
 import { tidyCode } from './code'
+import { connectAlert } from './connect-alert'
 import { family } from './family'
 import * as shape from './shape'
 import { thisWeek } from './this-week'
@@ -30,6 +31,7 @@ import { requestOrigin, urlsFor } from './urls'
  *   POST   /api/app/v1/family/sign-in  { email, code }: { token } for this phone
  *   GET    /api/app/v1/family          the parent's To Do, with the token in X-Family-Token; 403 when signed out
  *   DELETE /api/app/v1/family          sign out
+ *   POST   /api/app/v1/alert           { id }: Banner Connect sent or changed an urgent alert; we go and read it (connect-alert.ts)
  *   POST   /api/app/v1/device       { token, platform, grades }: send this phone urgent alerts
  *   DELETE /api/app/v1/device       { token }: stop (no code needed; the token is the phone's own)
  *
@@ -42,9 +44,9 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' } })
 const notFound = () => json({ error: 'not_found' }, 404)
 
-const schoolFor = async (req: NextRequest) => {
+const schoolFor = async (req: NextRequest, appOff = false) => {
   const code = /^School\s+(\S+)$/i.exec(req.headers.get('authorization') ?? '')?.[1]
-  return code ? getAppSchool(tidyCode(code)) : null
+  return code ? getAppSchool(tidyCode(code), appOff) : null
 }
 
 export async function appApi(req: NextRequest, path: string[]): Promise<Response> {
@@ -129,6 +131,15 @@ const body = async (req: NextRequest) => {
   } catch {
     return null
   }
+}
+
+/** Banner Connect says one of its urgent alerts is new or changed. */
+export async function alertChanged(req: NextRequest): Promise<Response> {
+  // Also when the school's app is off: the bar is on its website too, and has to come down.
+  const school = await schoolFor(req, true)
+  if (!school) return json({ error: 'code' }, 401)
+  const answer = await connectAlert(school, (await body(req))?.id)
+  return json(answer.body, answer.status)
 }
 
 /** Turn on urgent alerts for a phone, or update its school and grades. */
