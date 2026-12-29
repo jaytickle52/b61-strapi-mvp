@@ -249,5 +249,23 @@ export const Announcements: CollectionConfig = {
         description: 'Once closed, it stays closed on that visitor\'s browser.',
       },
     },
+    // An urgent alert written in Banner Connect (src/app-api/connect-alert.ts). Only our own code sets these.
+    {
+      name: 'connectId',
+      type: 'text',
+      unique: true,
+      index: true,
+      access: { read: ({ req }) => Boolean(req.user), create: () => false, update: () => false },
+      hooks: { beforeDuplicate: [() => null] },
+      admin: { hidden: true },
+    },
+    {
+      // Readable by anyone: it only says the alert came from there (shape.ts).
+      name: 'connectVersion',
+      type: 'number',
+      access: { create: () => false, update: () => false },
+      hooks: { beforeDuplicate: [() => null] },
+      admin: { hidden: true },
+    },
   ],
 }

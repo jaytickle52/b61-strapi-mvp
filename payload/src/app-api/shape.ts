@@ -96,6 +96,8 @@ export const announcement = (a: Announcement, u: Urls) => {
     style: a.style,
     startsAt: a.startsAt,
     endsAt: a.endsAt || null,
+    /** Written in Banner Connect, so that's where to change it. */
+    fromConnect: Boolean(a.connectVersion),
     button: url ? { label: a.button!.label as string, url } : null,
   }
 }

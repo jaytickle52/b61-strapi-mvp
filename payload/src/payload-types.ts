@@ -5256,6 +5256,8 @@ export interface Announcement {
    * Once closed, it stays closed on that visitor's browser.
    */
   dismissible?: boolean | null;
+  connectId?: string | null;
+  connectVersion?: number | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -9219,6 +9221,8 @@ export interface AnnouncementsSelect<T extends boolean = true> {
   showOn?: T;
   pages?: T;
   dismissible?: T;
+  connectId?: T;
+  connectVersion?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

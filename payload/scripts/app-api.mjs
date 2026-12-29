@@ -361,6 +361,62 @@ async function main() {
     expo.close()
   }
 
+  console.log('\nAlerts from Banner Connect')
+  {
+    const id = crypto.randomUUID()
+    let alert = null
+    let asked = []
+    let race = null
+    const connect = createServer((req, res) => {
+      asked.push([req.url, req.headers.authorization])
+      const now = alert
+      if (race) [alert, race] = [race, null] // changed right after we read it
+      res.writeHead(now ? (typeof now === 'number' ? now : 200) : 404, { 'Content-Type': 'application/json' }).end(JSON.stringify({ alert: now }))
+    })
+    await new Promise((r) => connect.listen(8798, r))
+    const poke = async (body = { id }, slug = 'cedar-ridge') => app(`/${slug}/alert`, {}, { method: 'POST', body: JSON.stringify(body) })
+    const bars = async (slug = 'cedar-ridge') => (await app(`/${slug}/announcements`)).json.announcements.filter((a) => a.fromConnect)
+    const mine = async () => (await api('GET', `/announcements?where[connectId][equals]=${id}&depth=0`)).json.docs
+    const base = { version: 1, title: `Closed ${RUN}`, message: 'Icy roads.', grades: ['2', 'PK'], startsAt: at(0.01), endsAt: at(1), down: false }
+    try {
+      check((await poke()).status === 404 && (await poke({ id: 'x' })).status === 404 && (await poke({})).status === 404, 'nothing goes up unless Banner Connect has it')
+      check((await poke({ id }, 'K7QMZZZZ')).status === 401, 'not without a code')
+      alert = base
+      const invented = await poke({ id, title: 'Made up', alert: { ...base, title: 'Made up' } })
+      check(invented.json?.version === 1 && invented.json.showing === true, 'an alert goes up')
+      check(asked.every(([url, auth]) => url === `/api/app/alert/${cedar.sharedId}/${id}` && auth === `School ${codes['cedar-ridge']}`), "read from Banner Connect, for this school")
+      const [bar] = await bars()
+      check(bar?.title === base.title && bar.style === 'urgent' && bar.message === 'Icy roads.', "with Banner Connect's words, not the request's")
+      const [doc] = await mine()
+      made.push(['announcements', doc?.id])
+      check(doc?.grades.join() === 'ps,pk,g2' && doc.alertPhones && doc._status === 'published' && new Date(doc.startsAt) <= new Date(), 'for its grades, on phones too, starting now')
+      check((await bars('harbor-oaks')).length === 0, 'not at another school')
+      await api('PATCH', `/announcements/${doc.id}`, { _status: 'draft', connectId: null, connectVersion: 0 })
+      check((await poke()).json?.showing === false && (await bars()).length === 0, 'asking again never puts back one taken down here')
+      alert = { ...base, version: 2, title: `Delay ${RUN}`, message: '', endsAt: null }
+      race = { ...alert, version: 3, title: `Two-hour delay ${RUN}` }
+      check((await poke()).json?.version === 3 && (await bars())[0]?.title === `Two-hour delay ${RUN}` && (await mine()).length === 1, 'a change is used, and the newest one wins')
+      alert = { ...alert, version: 2, title: 'Old' }
+      await poke()
+      check((await bars())[0]?.title === `Two-hour delay ${RUN}`, '… even when an older one arrives late')
+      alert = { ...base, version: 4, down: true }
+      check((await poke()).json?.showing === false && (await bars()).length === 0, 'taking it down takes it down')
+      alert = 500
+      check((await poke()).status === 502, 'Banner Connect trouble: try later')
+      alert = 401
+      check((await poke()).status === 409, '… and not linked says so')
+      const both = crypto.randomUUID()
+      alert = { ...base, title: `Twice ${RUN}` }
+      const two = await Promise.all([poke({ id: both }), poke({ id: both })])
+      const docs = (await api('GET', `/announcements?where[connectId][equals]=${both}&depth=0`)).json.docs
+      for (const d of docs) made.push(['announcements', d.id])
+      check(two.every((r) => r.status === 200) && docs.length === 1, 'asked twice at once: one bar')
+      check(!(await (await fetch(`${BASE}/api/announcements?limit=50`)).text()).includes(both), "visitors can't read its Banner Connect ID")
+    } finally {
+      connect.close()
+    }
+  }
+
   console.log('\nThis Week')
   {
     let answer = { status: 200, body: { thisWeek: null } }
