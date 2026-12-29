@@ -78,7 +78,7 @@ export async function appApi(req: NextRequest, path: string[]): Promise<Response
       return event ? json(shape.eventDetail(event, u)) : notFound()
     }
     const month = query.get('month')
-    if (month && !isMonth(month)) return json({ error: 'bad_month' }, 400)
+    if (month && !(isMonth(month) && /^20/.test(month))) return json({ error: 'bad_month' }, 400)
     const events = month
       ? await read.eventsBetween(zoned(`${month}-01`), zoned(`${monthGrid(month).nextMonth}-01`))
       : await read.upcomingEvents()

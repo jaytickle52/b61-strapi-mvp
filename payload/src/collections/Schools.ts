@@ -75,7 +75,13 @@ export const Schools: CollectionConfig = {
       defaultValue: () => randomUUID(),
       access: { read: b61Only, update: b61Only },
       hooks: {
-        beforeValidate: [({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value)],
+        beforeValidate: [
+          ({ value, originalDoc }) => {
+            // A school with none yet (made while an older version was still running) gets one on its next save.
+            if (!value && !originalDoc?.sharedId) return randomUUID()
+            return typeof value === 'string' ? value.trim().toLowerCase() : value
+          },
+        ],
         beforeDuplicate: [() => randomUUID()],
       },
       validate: (v: unknown) => (typeof v === 'string' && UUID.test(v)) || 'Paste the full ID, like 3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b.',

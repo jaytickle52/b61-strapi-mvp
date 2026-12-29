@@ -71,6 +71,8 @@ async function main() {
   check((await api('PATCH', `/schools/${fresh.id}`, { sharedId: 'nope' })).status === 400, 'something that is not an ID is refused')
   check((await api('PATCH', `/schools/${fresh.id}`, { sharedId: '' })).status === 400, "it can't be emptied")
   check((await api('PATCH', `/schools/${fresh.id}`, { sharedId: cedar.sharedId })).status === 400, "another school's ID is refused")
+  const other = (await api('PATCH', `/schools/${fresh.id}`, { name: `App test ${RUN}` })).json?.doc
+  check(other?.sharedId === fresh.sharedId, 'other edits leave it alone')
   const pasted = await api('PATCH', `/schools/${fresh.id}`, { sharedId: ' 3F2B8C1E-5D4A-4E6F-9A7B-1C2D3E4F5A6B ' })
   check(pasted.json?.doc?.sharedId === '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b', 'a pasted ID is tidied and saved')
 
@@ -98,6 +100,12 @@ async function main() {
   for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example', '/\t/evil.example']) {
     const r = await fetch(`${BASE}/next/school/cedar-ridge?to=${encodeURIComponent(bad)}`, { redirect: 'manual' })
     check(new URL(r.headers.get('location') ?? '/', BASE).href === `${new URL(BASE).origin}/`, `never sends anyone to another website (${JSON.stringify(bad)})`)
+  }
+
+  for (const [to, want] of [['/visit?a=1#map', '/visit?a=1#map'], ['/é', '/%C3%A9'], ['/日本', '/%E6%97%A5%E6%9C%AC'], ['/\x00', '/']]) {
+    const r = await fetch(`${BASE}/next/school/cedar-ridge?to=${encodeURIComponent(to)}`, { redirect: 'manual' })
+    const at = new URL(r.headers.get('location') ?? 'http://none/', BASE)
+    check(r.status === 307 && at.pathname + at.search + at.hash === want, `odd addresses don't break it (${JSON.stringify(to)})`)
   }
 
   console.log('\nNews')
@@ -140,18 +148,23 @@ async function main() {
   check((await app(`/cedar-ridge/events/${ev.slug}`)).json?.url, 'one event opens')
   const month = await app(`/cedar-ridge/events?month=${mine.firstDay.slice(0, 7)}`)
   check(month.json?.events?.some((e) => e.slug === ev.slug) && !month.text.includes('App parents event'), 'a month lists its public events')
-  check((await app('/cedar-ridge/events?month=2026-13')).status === 400, 'a nonsense month is refused')
+  for (const m of ['2026-13', '9999-12', '0001-01']) check((await app(`/cedar-ridge/events?month=${m}`)).status === 400, `a nonsense month is refused (${m})`)
+  // 7 PM to midnight Eastern on 19 January.
+  const late = await make('events', { school: cedar.id, title: `App late event ${RUN}`, startsAt: '2090-01-20T00:00:00.000Z', endsAt: '2090-01-20T05:00:00.000Z', audience: 'public' })
+  check((await app(`/cedar-ridge/events/${late.slug}`)).json?.lastDay === '2090-01-19', 'an evening event ending at midnight stays on its own day')
 
   console.log('\nAnnouncements')
   const ann = (title, extra = {}) => make('announcements', { school: cedar.id, title: `${title} ${RUN}`, style: 'standard', showOn: 'all', display: 'bar', startsAt: at(-0.01), ...extra })
   await ann('Plain bar')
   await ann('Urgent bar', { style: 'urgent' })
+  await ann('Trick bar', { button: { label: 'Go', link: { type: 'url', url: 'javascript:alert(1)' } } })
   await ann('Pop-up', { display: 'popup' })
   await ann('Tomorrow bar', { startsAt: at(1) })
   await ann('Over bar', { startsAt: at(-3), endsAt: at(-1) })
   await ann('Draft bar', { _status: 'draft' })
   const bars = await app('/cedar-ridge/announcements')
   check(bars.json?.announcements?.[0]?.title === `Urgent bar ${RUN}` && bars.text.includes(`Plain bar ${RUN}`), 'bars showing now, urgent first')
+  check(!bars.text.includes('javascript:'), 'an unsafe button link is dropped')
   check(!/Pop-up|Tomorrow bar|Over bar|Draft bar/.test(bars.text), 'no pop-ups, drafts, or bars that are over or not started')
 
   console.log('\nStaff')

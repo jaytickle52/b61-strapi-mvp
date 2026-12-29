@@ -20,6 +20,13 @@ export type Urls = {
   file: (url: string | null | undefined) => string | null
 }
 
+/** A web, email, phone or text link; "www.example.org" gets its https://. Anything else (javascript:, "about") is dropped. */
+export function outside(to: string): string | null {
+  const full = to.startsWith('//') ? `https:${to}` : /^www\./i.test(to) ? `https://${to}` : to
+  if (!/^(https?:\/\/|mailto:|tel:|sms:)/i.test(full)) return null
+  return URL.canParse(full) ? full : null
+}
+
 const isPath = (s: string) => s.startsWith('/') && !s.startsWith('//')
 
 export function urlsFor(school: Pick<School, 'slug' | 'domains'>, origin: string): Urls {
@@ -30,7 +37,7 @@ export function urlsFor(school: Pick<School, 'slug' | 'domains'>, origin: string
     link: (href) => {
       const to = href?.trim()
       if (!to || to.startsWith('#') || to.startsWith('?')) return null
-      if (!isPath(to)) return to
+      if (!isPath(to)) return outside(to)
       if (to.startsWith('/api/')) return file(to)
       if (own) return `https://${own}${to}`
       // No domain yet: the shared address needs to be told which school.

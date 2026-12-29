@@ -16,5 +16,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   ;(await cookies()).set(SCHOOL_COOKIE, String(school.id), { path: '/', sameSite: 'lax', secure: true, httpOnly: true, maxAge: 60 * 60 * 24 * 30 })
   // Only a page on this site, never another website ("//other.com", "/\\other.com").
   const to = new URL(req.url).searchParams.get('to') ?? '/'
-  redirect(/^\/(?![/\\])[^\s\\]*$/.test(to) ? to : '/')
+  const base = 'http://site.invalid'
+  const page = to.startsWith('/') && URL.canParse(to, base) ? new URL(to, base) : null
+  const path = page?.origin === base ? page.pathname + page.search + page.hash : '/'
+  redirect(path.startsWith('//') || /%0|%1/i.test(page?.pathname ?? '') ? '/' : path)
 }

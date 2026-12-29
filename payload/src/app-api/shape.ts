@@ -3,7 +3,7 @@ import { TONE_DEFAULTS, toneOf } from '@/b61/lib/theme'
 import { schoolTz, ymd } from '@/events/time'
 import { eventWhen, type Announcement, type Event, type News, type School, type SchoolSetting, type Staff } from '@/lib/data'
 import { bodyHtml } from './html'
-import type { Urls } from './urls'
+import { outside, type Urls } from './urls'
 
 /*
  * What the school app receives. Every field is picked by name: a new field on
@@ -70,7 +70,10 @@ export function config(school: School, s: Settings, u: Urls) {
     links: ((s.footerColumns as any[]) ?? [])
       .map((c) => ({ heading: (c.heading as string) || null, links: links(c.links, u) }))
       .filter((c) => c.links.length),
-    social: ((s.social as any[]) ?? []).filter((x) => x.url).map((x) => ({ platform: x.platform as string, url: x.url as string })),
+    social: ((s.social as any[]) ?? []).flatMap((x) => {
+      const url = outside(String(x.url ?? '').trim())
+      return url ? [{ platform: x.platform as string, url }] : []
+    }),
   }
 }
 
@@ -99,6 +102,13 @@ export const newsCard = (n: News, u: Urls) => ({
 
 export const newsPost = (n: News, u: Urls) => ({ ...newsCard(n, u), html: bodyHtml(n.body, u), url: u.link(`/news/${n.slug}`) })
 
+/** A timed event ending at midnight belongs to the day before, as on the website's calendar. */
+const lastDay = (e: Event) => {
+  if (!e.endsAt) return day(e.startsAt)
+  const end = new Date(e.endsAt).getTime() - (e.allDay ? 0 : 1)
+  return day(new Date(Math.max(end, new Date(e.startsAt).getTime())).toISOString())
+}
+
 export const eventCard = (e: Event, u: Urls) => ({
   slug: e.slug as string,
   title: e.title,
@@ -107,7 +117,7 @@ export const eventCard = (e: Event, u: Urls) => ({
   endsAt: e.endsAt || null,
   /** The days it covers at the school, and the wording the website uses. */
   firstDay: day(e.startsAt),
-  lastDay: day(e.endsAt || e.startsAt),
+  lastDay: lastDay(e),
   when: eventWhen(e),
   location: e.location || null,
   summary: e.summary || null,

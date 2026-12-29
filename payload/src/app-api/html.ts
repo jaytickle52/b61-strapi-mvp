@@ -34,6 +34,13 @@ export function bodyHtml(value: unknown, urls: Urls): string | null {
       },
       listitem: (a: any) =>
         `<li${a.parent?.listType === 'check' ? ` class="${a.node.checked ? 'done' : 'todo'}"` : ''}>${inner(a)}</li>`,
+      table: (a: any) => `<table>${inner(a)}</table>`,
+      tablerow: (a: any) => `<tr>${inner(a)}</tr>`,
+      tablecell: (a: any) => {
+        const tag = (a.node.headerState ?? 0) > 0 ? 'th' : 'td'
+        const span = (name: string, n: unknown) => (Number(n) > 1 ? ` ${name}="${Number(n)}"` : '')
+        return `<${tag}${span('colspan', a.node.colSpan)}${span('rowspan', a.node.rowSpan)}>${inner(a)}</${tag}>`
+      },
       upload: ({ node }: any) => {
         const doc = node.value
         if (!doc || typeof doc !== 'object') return ''
