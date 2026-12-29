@@ -44,9 +44,9 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' } })
 const notFound = () => json({ error: 'not_found' }, 404)
 
-const schoolFor = async (req: NextRequest) => {
+const schoolFor = async (req: NextRequest, appOff = false) => {
   const code = /^School\s+(\S+)$/i.exec(req.headers.get('authorization') ?? '')?.[1]
-  return code ? getAppSchool(tidyCode(code)) : null
+  return code ? getAppSchool(tidyCode(code), appOff) : null
 }
 
 export async function appApi(req: NextRequest, path: string[]): Promise<Response> {
@@ -135,7 +135,8 @@ const body = async (req: NextRequest) => {
 
 /** Banner Connect says one of its urgent alerts is new or changed. */
 export async function alertChanged(req: NextRequest): Promise<Response> {
-  const school = await schoolFor(req)
+  // Also when the school's app is off: the bar is on its website too, and has to come down.
+  const school = await schoolFor(req, true)
   if (!school) return json({ error: 'code' }, 401)
   const answer = await connectAlert(school, (await body(req))?.id)
   return json(answer.body, answer.status)

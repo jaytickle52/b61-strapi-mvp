@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionBeforeChangeHook } from 'payload'
 import { contentAccess, guardPublishing, publishedOrSignedIn } from '../access'
 import { alertRetryEndpoint, alertStatusEndpoint } from '../app-api/endpoints'
 import { alertPhones } from '../app-api/push'
@@ -22,6 +23,15 @@ import { previewUrl } from './content'
  */
 
 const isPopup = (_: unknown, s: any) => s?.display === 'popup'
+
+/** One sent from Banner Connect and since taken down stays down: publishing it here would leave Banner Connect saying otherwise. */
+const stayDown: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
+  if (!req.user || !originalDoc?.connectId || data?._status !== 'published') return data
+  const live: any = await req.payload.db.findOne({ collection: 'announcements', where: { id: { equals: originalDoc.id } }, req })
+  if (live?._status !== 'published') throw new APIError('This was sent from Banner Connect and taken down. Send a new alert there, or make a new announcement here.', 400, null, true)
+  return data
+}
+
 export const Announcements: CollectionConfig = {
   slug: 'announcements',
   labels: { singular: 'Announcement', plural: 'Announcements' },
@@ -38,7 +48,7 @@ export const Announcements: CollectionConfig = {
   },
   access: { read: publishedOrSignedIn, ...contentAccess },
   versions: { drafts: { autosave: { interval: 400 } }, maxPerDoc: 25 },
-  hooks: { beforeChange: [guardPublishing], afterChange: [alertPhones] },
+  hooks: { beforeChange: [guardPublishing, stayDown], afterChange: [alertPhones] },
   endpoints: [alertStatusEndpoint, alertRetryEndpoint],
   defaultSort: '-startsAt',
   fields: [

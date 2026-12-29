@@ -137,6 +137,8 @@ export async function pendingAt(req: PayloadRequest, schoolId: number): Promise<
         user: req.user,
       })
       for (const doc of res.docs ?? []) {
+        // Urgent alerts belong to Banner Connect: a draft here is one that was taken down.
+        if (collection === 'announcements' && doc.connectId) continue
         if (doc._status === 'draft') out.push({ collection, doc, isNew: !(await wasLive(req, collection, doc.id)) })
       }
       if (!res.hasNextPage) break
