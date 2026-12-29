@@ -1,36 +1,38 @@
 import { useRouter } from 'expo-router'
-import { Pressable, StyleSheet, View } from 'react-native'
-import { dayNumber, monthShort, weekdayShort } from '@/lib/days'
+import { StyleSheet, View } from 'react-native'
+import { dayNumber } from '@/lib/days'
 import { useSchool } from '@/lib/school'
+import { color, font, space } from '@/lib/tokens'
 import type { SchoolEvent } from '@/lib/types'
-import { styles, Type } from './kit'
+import { dayLabel, rowDetail } from '@/lib/when'
+import { styles, Tap, Type } from './kit'
 
-/** One event in a list: its day at the left, what and where beside it. */
-export function EventRow({ event: e, last }: { event: SchoolEvent; last?: boolean }) {
-  const { colors } = useSchool()
+/** One event in a list. Under a month heading pass `month`, so the row doesn't repeat it. */
+export function EventRow({ event: e, first, month, from }: { event: SchoolEvent; first?: boolean; month?: string; from: 'Home' | 'Events' }) {
+  const { config } = useSchool()
   const router = useRouter()
+  const zone = config.data?.timezone ?? 'America/New_York'
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Tap
+      first={first}
       accessibilityLabel={[e.title, e.when, e.location].filter(Boolean).join(', ')}
-      onPress={() => router.push(`/event/${e.slug}`)}
-      style={({ pressed }) => [s.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line }, pressed && styles.pressed]}
+      onPress={() => router.push({ pathname: '/event/[slug]', params: { slug: e.slug, from } })}
+      style={s.row}
     >
       <View style={s.day}>
-        <Type size="small" muted>{weekdayShort(e.firstDay)}</Type>
-        <Type size="heading" accessibilityRole="none">{dayNumber(e.firstDay)}</Type>
-        <Type size="small" muted>{monthShort(e.firstDay)}</Type>
+        <Type as="caption">{dayLabel(e, month)}</Type>
+        <Type style={s.number}>{dayNumber(e.firstDay)}</Type>
       </View>
-      <View style={styles.fill}>
-        <Type size="item">{e.title}</Type>
-        <Type size="small" muted>{e.when}</Type>
-        {e.location ? <Type size="small" muted>{e.location}</Type> : null}
+      <View style={[styles.fill, { gap: 2 }]}>
+        <Type as="item">{e.title}</Type>
+        <Type as="detail">{rowDetail(e, zone, month)}</Type>
       </View>
-    </Pressable>
+    </Tap>
   )
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 16, paddingVertical: 14, alignItems: 'center' },
-  day: { width: 48, alignItems: 'center' },
+  row: { flexDirection: 'row', gap: space.s16, paddingVertical: space.s16 },
+  day: { width: 44, alignItems: 'center' },
+  number: { fontSize: 20, lineHeight: 26, fontFamily: font.semibold, color: color.ink },
 })

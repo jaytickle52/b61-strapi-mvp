@@ -1,18 +1,20 @@
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { load } from '@/lib/api'
-import { NOTICE } from '@/lib/color'
-import { notOver, plainDate, today } from '@/lib/days'
+import { listDate, notOver, today } from '@/lib/days'
+import { squareMark } from '@/lib/links'
 import { open } from '@/lib/open'
 import { useSchool, useSchoolApi } from '@/lib/school'
+import { color, radius, space } from '@/lib/tokens'
 import type { Announcement, NewsItem, NewsPage, SchoolEvent } from '@/lib/types'
 import { EventRow } from '@/ui/EventRow'
-import { Button, Chips, Empty, GAP, Icon, OfflineNote, Photo, styles, Type, waiting } from '@/ui/kit'
+import { Button, Empty, Filters, OfflineNote, Panel, Photo, styles, Tap, TextLink, Type, usePull, Waiting } from '@/ui/kit'
 
+/** In this order: school name, urgent alert, notice, two quick links, Coming Up, News. */
 export default function Home() {
-  const { config, colors, slug } = useSchool()
+  const { config, slug } = useSchool()
   const school = config.data!
   const insets = useSafeAreaInsets()
   const [category, setCategory] = useState('')
@@ -20,7 +22,6 @@ export default function Home() {
   const notices = useSchoolApi<{ announcements: Announcement[] }>('/announcements')
   const events = useSchoolApi<{ events: SchoolEvent[] }>('/events')
   const news = useSchoolApi<NewsPage>(`/news${filter}`)
-  const [pulling, setPulling] = useState(false)
 
   // Later pages, for "Show older news". Page 1 changing starts them over.
   const [older, setOlder] = useState<{ news: NewsItem[]; page: number }>({ news: [], page: 1 })
@@ -30,11 +31,7 @@ export default function Home() {
     setMore('idle')
   }, [filter, slug, news.data])
 
-  const refresh = async () => {
-    setPulling(true)
-    await Promise.all([config.refresh(), notices.refresh(), events.refresh(), news.refresh()])
-    setPulling(false)
-  }
+  const pull = usePull(() => Promise.all([config.refresh(), notices.refresh(), events.refresh(), news.refresh()]), insets.top)
   const showOlder = useCallback(async () => {
     setMore('loading')
     try {
@@ -59,135 +56,116 @@ export default function Home() {
     if (category && news.problem === 'missing') setCategory('')
   }, [category, news.problem])
 
-  // A logo made for light backgrounds could vanish on the school's color, so only its dark-background version goes here.
-  const logo = colors.onPrimary === '#ffffff' ? school.logoOnDark : null
+  const now = today(school.timezone)
   // The phone's saved copy can be days old: leave out what has since ended.
   const showing = (notices.data?.announcements ?? []).filter((a) => !a.endsAt || new Date(a.endsAt).getTime() > Date.now())
-  const next = notOver(events.data?.events ?? [], today(school.timezone)).slice(0, 3)
+  // One urgent alert and one notice at most, so an alert is never one of many.
+  const urgent = showing.find((a) => a.style === 'urgent')
+  const notice = showing.find((a) => a.style !== 'urgent')
+  const next = notOver(events.data?.events ?? [], now).slice(0, 3)
+  const mark = squareMark(school)
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{ paddingBottom: 32 }}
-      refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} progressViewOffset={insets.top} />}
-    >
-      <View style={[s.band, { backgroundColor: colors.primary, paddingTop: insets.top + 18 }]}>
-        <View style={s.brand}>
-          <Photo uri={logo} contain style={s.logo} />
-          <Type size="title" color={colors.onPrimary} style={styles.fill}>{school.name}</Type>
+    <ScrollView style={{ backgroundColor: color.white }} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: space.s32 }} refreshControl={pull}>
+      <View style={s.head}>
+        {mark ? <Photo uri={mark} contain style={s.mark} /> : null}
+        <View style={styles.fill}>
+          <Type as="section">{school.name}</Type>
+          {school.tagline ? <Type as="detail">{school.tagline}</Type> : null}
         </View>
-        {school.tagline ? <Type color={colors.onPrimary}>{school.tagline}</Type> : null}
       </View>
 
-      <OfflineNote from={config} />
+      <View style={[styles.gutter, styles.stack]}>
+        {urgent ? <Notice a={urgent} /> : null}
+        <OfflineNote from={config} />
+        {notice ? <Notice a={notice} /> : null}
+        {school.actions.length > 0 ? (
+          <View style={s.pair}>
+            {school.actions.slice(0, 2).map((a) => (
+              <Button key={a.label} label={a.label} onPress={() => open(a.url)} style={styles.fill} />
+            ))}
+          </View>
+        ) : null}
+      </View>
 
-      {showing.map((a) => (
-        <Notice key={a.id} a={a} />
-      ))}
-
-      {school.actions.length > 0 && (
-        <View style={s.actions}>
-          {school.actions.map((a) => (
-            <Button key={a.label} quiet label={a.label} onPress={() => open(a.url)} style={styles.fill} />
-          ))}
+      {next.length > 0 ? (
+        <View style={[styles.gutter, { marginTop: 28 }]}>
+          <Type as="section">Coming Up</Type>
+          {next.map((e, i) => <EventRow key={e.slug} event={e} first={i === 0} from="Home" />)}
         </View>
-      )}
+      ) : null}
 
-      {next.length > 0 && (
-        <View style={s.section}>
-          <Type size="heading">Coming up</Type>
-          <View>{next.map((e, i) => <EventRow key={e.slug} event={e} last={i === next.length - 1} />)}</View>
-        </View>
-      )}
-
-      <View style={s.news}>
-        <Type size="heading" style={s.inset}>News</Type>
-        {categories.length > 0 && (
-          <Chips
-            label="News categories"
+      <View style={{ marginTop: next.length ? space.s20 : space.s32 }}>
+        <Type as="section" style={styles.gutter}>News</Type>
+        {categories.length > 0 ? (
+          <Filters
+            label="Topic"
             value={category}
             onChange={setCategory}
             choices={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]}
           />
-        )}
-        {waiting(news) ??
-          (posts.length === 0 ? (
-            <Empty title={category ? 'Nothing in this category yet' : 'No news yet'} />
-          ) : (
-            <View style={s.inset}>
-              {posts.map((n, i) => (
-                <NewsCard key={n.slug} item={n} lead={i === 0} />
-              ))}
-              {news.data && older.page < news.data.totalPages && news.data.totalPages > 1 && (
-                <Button
-                  quiet
-                  label={more === 'loading' ? 'Loading…' : more === 'failed' ? "Couldn't load. Try again" : 'Show older news'}
-                  onPress={() => more !== 'loading' && showOlder()}
-                  style={s.older}
-                />
-              )}
-            </View>
-          ))}
+        ) : null}
+        <Waiting on={news} />
+        {news.data && posts.length === 0 ? <Empty title={category ? 'Nothing on This Topic Yet' : 'No News Yet'} text="Stories show up here as the school adds them." /> : null}
+        {posts.length > 0 ? (
+          <View style={[styles.gutter, { paddingTop: space.s12 }]}>
+            {posts.map((n, i) => <Story key={n.slug} item={n} first={i === 0} now={now} />)}
+            {news.data && older.page < news.data.totalPages ? (
+              <Button
+                disabled={more === 'loading'}
+                label={more === 'loading' ? 'Loading\u2026' : more === 'failed' ? 'Couldn\u2019t Load. Try Again' : 'Show Older News'}
+                onPress={showOlder}
+                style={{ marginTop: space.s12 }}
+              />
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </ScrollView>
   )
 }
 
 function Notice({ a }: { a: Announcement }) {
-  const { colors } = useSchool()
   const urgent = a.style === 'urgent'
-  const ink = urgent ? NOTICE.urgent.text : colors.text
   return (
-    <View accessibilityRole={urgent ? 'alert' : undefined} style={[s.notice, { backgroundColor: urgent ? NOTICE.urgent.fill : colors.card }]}>
-      <Icon name={urgent ? 'warning' : a.style === 'celebrate' ? 'star' : 'megaphone'} size={22} color={urgent ? ink : colors.link} />
-      <View style={[styles.fill, { gap: 4 }]}>
-        <Type size="item" color={ink}>{a.title}</Type>
-        {a.message ? <Type color={ink}>{a.message}</Type> : null}
-        {a.button ? (
-          <Pressable accessibilityRole="link" onPress={() => open(a.button!.url)} hitSlop={8} style={s.noticeLink}>
-            <Type bold color={urgent ? ink : colors.link} style={s.underline}>{a.button.label}</Type>
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
+    <Panel urgent={urgent} icon={urgent ? 'warning' : a.style === 'celebrate' ? 'star' : 'megaphone'}>
+      <Type as="item">{a.title}</Type>
+      {a.message ? <Type style={urgent && { color: color.ink }}>{a.message}</Type> : null}
+      {a.button ? <TextLink label={a.button.label} onPress={() => open(a.button!.url)} /> : null}
+    </Panel>
   )
 }
 
-function NewsCard({ item: n, lead }: { item: NewsItem; lead: boolean }) {
-  const { colors } = useSchool()
+/** The newest story gets the large photo; the rest a small one at the right. No photo, no gap. */
+function Story({ item: n, first, now }: { item: NewsItem; first: boolean; now: string }) {
   const router = useRouter()
-  const big = lead && n.photo
+  const words = (
+    <View style={styles.fill}>
+      <Type as="item">{n.title}</Type>
+      {n.date ? <Type as="caption">{listDate(n.date, now)}</Type> : null}
+    </View>
+  )
+  const go = () => router.push(`/news/${n.slug}`)
+  if (first && n.photo)
+    return (
+      <Tap first onPress={go} style={s.lead}>
+        <Photo uri={n.photo.medium} />
+        {words}
+      </Tap>
+    )
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push(`/news/${n.slug}`)}
-      style={({ pressed }) => [s.card, { borderColor: colors.line }, !big && s.cardRow, pressed && styles.pressed]}
-    >
-      {big ? <Photo uri={n.photo!.medium} style={s.leadPhoto} /> : null}
-      <View style={[styles.fill, { gap: 4 }]}>
-        <Type size={big ? 'heading' : 'item'} accessibilityRole="none">{n.title}</Type>
-        {n.summary ? <Type size={big ? 'body' : 'small'} muted numberOfLines={3}>{n.summary}</Type> : null}
-        {n.date ? <Type size="small" muted>{plainDate(n.date)}</Type> : null}
-      </View>
-      {!big && n.photo ? <Photo uri={n.photo.small} style={s.thumb} /> : null}
-    </Pressable>
+    <Tap first={first} onPress={go} style={s.story}>
+      {words}
+      <Photo uri={n.photo?.small} style={s.thumb} />
+    </Tap>
   )
 }
 
 const s = StyleSheet.create({
-  band: { paddingHorizontal: GAP, paddingBottom: 22, gap: 6 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  logo: { height: 56, width: 56 },
-  notice: { flexDirection: 'row', gap: 12, paddingHorizontal: GAP, paddingVertical: 16, marginBottom: 1 },
-  noticeLink: { minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' },
-  underline: { textDecorationLine: 'underline' },
-  actions: { flexDirection: 'row', gap: 10, paddingHorizontal: GAP, paddingTop: GAP },
-  section: { paddingHorizontal: GAP, paddingTop: 28, gap: 4 },
-  news: { paddingTop: 28, gap: 12 },
-  inset: { paddingHorizontal: GAP },
-  card: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 16, gap: 12 },
-  cardRow: { flexDirection: 'row', gap: 14 },
-  leadPhoto: { width: '100%', aspectRatio: 16 / 9, borderRadius: 10 },
-  thumb: { width: 84, height: 84, borderRadius: 8 },
-  older: { marginTop: 20 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingHorizontal: space.s20, paddingTop: space.s12, paddingBottom: space.s20 },
+  mark: { width: 48, height: 48, borderRadius: radius.control },
+  pair: { flexDirection: 'row', gap: space.s12 },
+  lead: { gap: space.s12, paddingBottom: space.s16 },
+  story: { flexDirection: 'row', alignItems: 'center', gap: space.s16, paddingVertical: space.s16 },
+  thumb: { width: 104, height: 78, borderRadius: radius.control },
 })

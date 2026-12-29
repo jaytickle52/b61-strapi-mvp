@@ -50,3 +50,6 @@ export function googleUrl(e: Details): string {
   })
   return `https://calendar.google.com/calendar/render?${q}`
 }
+
+/** The school's square mark, if it set one. The server falls back to the full logo, which is no good at 48px. */
+export const squareMark = (s: { icon: string | null; logo: string | null }) => (s.icon && s.icon !== s.logo ? s.icon : null)

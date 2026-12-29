@@ -23,8 +23,11 @@ export const monthTitle = (month: string) => show(`${month}-01`, { month: 'long'
 export const monthShort = (day: string) => show(day, { month: 'short' })
 export const dayNumber = (day: string) => String(Number(day.slice(8)))
 export const weekdayShort = (day: string) => show(day, { weekday: 'short' })
+export const weekday = (day: string) => show(day, { weekday: 'long' })
 export const longDay = (day: string) => show(day, { weekday: 'long', month: 'long', day: 'numeric' })
 export const plainDate = (day: string) => show(day, { month: 'long', day: 'numeric', year: 'numeric' })
+/** "December 28", with the year only when it isn't this one. */
+export const listDate = (day: string, now: string) => (day.slice(0, 4) === now.slice(0, 4) ? show(day, { month: 'long', day: 'numeric' }) : plainDate(day))
 
 export function addMonths(month: string, n: number): string {
   const [y, m] = month.split('-').map(Number)
@@ -43,6 +46,17 @@ export function monthWeeks(month: string): (string | null)[][] {
 
 type Spans = { firstDay: string; lastDay: string }
 export const onDay = <T extends Spans>(events: T[], day: string) => events.filter((e) => e.firstDay <= day && e.lastDay >= day)
+
+/** The days of a month a multi-day event covers (a band on the grid) and those with a one-day event (a dot). */
+export function monthMarks<T extends Spans>(events: T[], month: string): { band: Set<string>; dot: Set<string> } {
+  const band = new Set<string>()
+  const dot = new Set<string>()
+  for (const day of monthWeeks(month).flat()) {
+    if (!day) continue
+    for (const e of onDay(events, day)) (e.lastDay > e.firstDay ? band : dot).add(day)
+  }
+  return { band, dot }
+}
 
 /** Drops events whose last day has passed. */
 export const notOver = <T extends Spans>(events: T[], now: string) => events.filter((e) => e.lastDay >= now)

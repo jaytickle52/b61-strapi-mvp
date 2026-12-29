@@ -2,29 +2,35 @@ import { Redirect, Tabs, useRouter } from 'expo-router'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSchool } from '@/lib/school'
-import { Button, Empty, Icon, styles, waiting, type IconName } from '@/ui/kit'
+import { color, space } from '@/lib/tokens'
+import { Button, Empty, Icon, Type, Waiting, type IconName } from '@/ui/kit'
 
-const icon = (on: IconName, off: IconName) => {
-  const TabIcon = ({ focused, color }: { focused: boolean; color: any }) => <Icon name={focused ? on : off} size={24} color={color} />
-  return TabIcon
-}
+/** The current tab changes three ways: filled icon, school color, heavier label. */
+const tab = (title: string, on: IconName, off: IconName) => ({
+  title,
+  tabBarIcon: ({ focused, color: ink }: { focused: boolean; color: any }) => <Icon name={focused ? on : off} size={24} color={ink} />,
+  tabBarLabel: ({ focused, color: ink }: { focused: boolean; color: any }) => (
+    <Type as="caption" maxFontSizeMultiplier={1.2} style={[{ color: ink }, focused && { fontFamily: 'Figtree_600SemiBold' }]}>{title}</Type>
+  ),
+})
 
 export default function TabLayout() {
-  const { slug, config, colors, headingFont, choose } = useSchool()
+  const { slug, config, colors, choose } = useSchool()
   const router = useRouter()
   const insets = useSafeAreaInsets()
 
   if (!slug) return <Redirect href="/pick" />
   if (!config.data)
     return (
-      <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top, justifyContent: 'center' }]}>
+      <View style={{ flex: 1, backgroundColor: color.white, paddingTop: insets.top, justifyContent: 'center' }}>
         {config.problem === 'missing' ? (
           <Empty
-            title="This school isn't in the app"
+            title="This School Isn’t in the App"
             text="It may have been taken out, or the link may be wrong."
             action={
               <Button
-                label="Choose a school"
+                main
+                label="Choose a School"
                 onPress={async () => {
                   await choose(null)
                   router.replace('/pick')
@@ -33,7 +39,7 @@ export default function TabLayout() {
             }
           />
         ) : (
-          waiting(config)
+          <Waiting on={config} />
         )}
       </View>
     )
@@ -41,20 +47,19 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: colors.onPrimary,
-        headerTitleStyle: headingFont ? { fontFamily: headingFont } : { fontWeight: '700' },
-        headerShadowVisible: false,
-        tabBarActiveTintColor: colors.link,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.line },
-        sceneStyle: { backgroundColor: colors.background },
+        headerShown: false,
+        tabBarActiveTintColor: colors.school,
+        tabBarInactiveTintColor: color.muted,
+        tabBarLabelPosition: 'below-icon',
+        tabBarStyle: { height: space.tabBar + insets.bottom, paddingBottom: insets.bottom, paddingTop: 0, backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line, elevation: 0 },
+        tabBarItemStyle: { height: space.tabBar - 1, paddingVertical: 6, justifyContent: 'center' },
+        sceneStyle: { backgroundColor: color.white },
       }}
     >
-      <Tabs.Screen name="home" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('home', 'home-outline') }} />
-      <Tabs.Screen name="events" options={{ title: 'Events', tabBarIcon: icon('calendar', 'calendar-outline') }} />
-      <Tabs.Screen name="directory" options={{ title: 'Directory', tabBarIcon: icon('people', 'people-outline') }} />
-      <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('menu', 'menu-outline') }} />
+      <Tabs.Screen name="home" options={tab('Home', 'home', 'home-outline')} />
+      <Tabs.Screen name="events" options={tab('Events', 'calendar', 'calendar-outline')} />
+      <Tabs.Screen name="directory" options={tab('Directory', 'people', 'people-outline')} />
+      <Tabs.Screen name="more" options={tab('More', 'menu', 'menu-outline')} />
     </Tabs>
   )
 }
