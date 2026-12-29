@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Banner 61 Schools",
+    "slug": "banner61-schools",
+    "version": "0.1.0",
+    "scheme": "banner61",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": { "bundleIdentifier": "com.banner61.schools", "supportsTablet": true },
+    "android": {
+      "package": "com.banner61.schools",
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#ffffff" }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser",
+      ["expo-splash-screen", { "image": "./assets/splash.png", "backgroundColor": "#ffffff", "imageWidth": 160 }],
+      ["expo-calendar", { "writeOnlyAccess": true, "writeOnlyCalendarPermission": "Used only when you add a school event to your own calendar.", "remindersPermission": false }]
+    ]
+  }
+}
