@@ -157,7 +157,7 @@ const editorLinks = {
 
 const instructions = `Banner 61 school websites (Payload CMS). One app serves many schools.
 - Every item belongs to a school through its \`school\` field. Find the school in \`schools\` first and always filter by it (where: {"school": {"equals": <id>}}).
-- Writes to pages, news, events, staff, announcements and school settings are saved as drafts. Nothing goes live until it's published: by a person in the editor, or with the publish tool if this key has it switched on. Publish only what the person asked to go live. After a change, call editorLinks and give the person the link.
+- Writes to pages, news, events, staff, announcements and school settings are saved as drafts. Nothing goes live until it's published (publishing an Urgent announcement also alerts parents' phones, once): by a person in the editor, or with the publish tool if this key has it switched on. Publish only what the person asked to go live. After a change, call editorLinks and give the person the link.
 - Nothing can be deleted here. Private data (users, form answers, email log) is not available.
 - Pages: \`sections\` is the list of sections. Read an existing page first (findPages, draft: true) and copy its structure rather than inventing fields; pageSections outlines each section type. Change pages with createPage / updatePage, one page at a time.
 - Photos and logos: add one from a public https address with uploadPhoto (school, url, alt; an SVG is saved as a PNG), then use its id as \`image\` in a section.

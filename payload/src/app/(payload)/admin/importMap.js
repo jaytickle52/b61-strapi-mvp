@@ -61,6 +61,7 @@ import { ThemeSelect as ThemeSelect_08add69e25474841b4be5fda9c369270 } from '@/b
 import { TestEmailButton as TestEmailButton_9efb266fe7741fea6a447ccc8b6dfc05 } from '@/email/TestEmailButton'
 import { HiddenNote as HiddenNote_e7cf3b3dfec20e5639861c1de043d742 } from '@/seo/HiddenNote'
 import { SetupNote as SetupNote_ad3208fc0d6a1f0e5094f01910836258 } from '@/analytics/SetupNote'
+import { AppCode as AppCode_fa292a54ccd7962565f5da2c3001b237 } from '@/app-api/AppCode'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { InviteStatus as InviteStatus_347c307375689c3154b14532242e9bc9 } from '@/users/InviteStatus'
@@ -153,6 +154,7 @@ export const importMap = {
   "@/email/TestEmailButton#TestEmailButton": TestEmailButton_9efb266fe7741fea6a447ccc8b6dfc05,
   "@/seo/HiddenNote#HiddenNote": HiddenNote_e7cf3b3dfec20e5639861c1de043d742,
   "@/analytics/SetupNote#SetupNote": SetupNote_ad3208fc0d6a1f0e5094f01910836258,
+  "@/app-api/AppCode#AppCode": AppCode_fa292a54ccd7962565f5da2c3001b237,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
   "@/users/InviteStatus#InviteStatus": InviteStatus_347c307375689c3154b14532242e9bc9,

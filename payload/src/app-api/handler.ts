@@ -1,55 +1,61 @@
 import type { NextRequest } from 'next/server'
 import { monthGrid, isMonth, zoned } from '@/events/time'
-import { appReads, getAppSchool, getAppSchools } from '@/lib/data'
+import { appReads, getAppSchool, payloadClient } from '@/lib/data'
+import type { School } from '@/payload-types'
+import { cleanGrades, forGrades } from '@/school/grades'
+import { tidyCode } from './code'
 import * as shape from './shape'
 import { requestOrigin, urlsFor } from './urls'
 
 /*
- * The school app's read-only connection (thread I1).
+ * The school app's connection.
  *
- *   GET /api/app/v1                          schools in the app (the school picker)
- *   GET /api/app/v1/<school>                 name, logo, colors, fonts, contact, links
- *   GET /api/app/v1/<school>/announcements   bars showing right now, urgent first
- *   GET /api/app/v1/<school>/news            ?page=2 &category=<slug>
- *   GET /api/app/v1/<school>/news/<slug>
- *   GET /api/app/v1/<school>/events          upcoming, or ?month=2026-11
- *   GET /api/app/v1/<school>/events/<slug>
- *   GET /api/app/v1/<school>/staff
+ * Every read needs the school's app code (Authorization: School K7QM3XVP),
+ * which the school gives its families; the code is also what says which
+ * school. A wrong code, a changed one, or a school whose app is off all
+ * answer the same 401. Nothing lists the schools.
  *
- * Always reads as an anonymous visitor, whoever is asking: published items
- * only, never parents-only news or events. A school answers only while its
- * "Show in the school app" box is ticked (Banner 61 > Schools).
+ *   GET /api/app/v1                 name, logo, colors, contact, links, Parent resources, grades
+ *   GET /api/app/v1/announcements   bars showing right now, urgent first
+ *   GET /api/app/v1/news            ?page=2 &category=<slug>
+ *   GET /api/app/v1/news/<slug>
+ *   GET /api/app/v1/events          upcoming, or ?month=2026-11
+ *   GET /api/app/v1/events/<slug>
+ *   GET /api/app/v1/staff
+ *     news, events and announcements take ?grades=k,g2: those plus whole-school items.
+ *   POST   /api/app/v1/device       { token, platform, grades }: send this phone urgent alerts
+ *   DELETE /api/app/v1/device       { token }: stop (no code needed; the token is the phone's own)
+ *
+ * Published items only, whoever is asking, never drafts. Parents-only news and
+ * events are included: that is what the code is for.
  */
 
 const json = (body: unknown, status = 200) =>
-  Response.json(body, {
-    status,
-    headers: { 'Cache-Control': status === 200 ? 'public, max-age=60' : 'no-store', 'X-Robots-Tag': 'noindex' },
-  })
+  // Never kept by a browser, phone or CDN: the address is the same for every school.
+  Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' } })
 const notFound = () => json({ error: 'not_found' }, 404)
 
+const schoolFor = async (req: NextRequest) => {
+  const code = /^School\s+(\S+)$/i.exec(req.headers.get('authorization') ?? '')?.[1]
+  return code ? getAppSchool(tidyCode(code)) : null
+}
+
 export async function appApi(req: NextRequest, path: string[]): Promise<Response> {
-  const origin = requestOrigin(req)
-  const [slug, kind, item, ...rest] = path
+  const [kind, item, ...rest] = path
+  const school = await schoolFor(req)
+  if (!school) return json({ error: 'code' }, 401)
   if (rest.length) return notFound()
-
-  if (!slug) {
-    const schools = await getAppSchools()
-    const cards = await Promise.all(
-      schools.map(async (s) => shape.schoolCard(s, (await appReads(s.id).settings()) ?? undefined, urlsFor(s, origin))),
-    )
-    return json({ schools: cards.sort((a, b) => a.name.localeCompare(b.name)) })
-  }
-
-  const school = await getAppSchool(slug)
-  if (!school) return notFound()
-  const u = urlsFor(school, origin)
+  const u = urlsFor(school, requestOrigin(req))
   const read = appReads(school.id)
   const query = req.nextUrl.searchParams
+  const grades = cleanGrades((query.get('grades') ?? '').split(','))
 
   if (!kind) return json(shape.config(school, (await read.settings()) ?? {}, u))
 
-  if (kind === 'announcements' && !item) return json({ announcements: (await read.announcements()).map((a) => shape.announcement(a, u)) })
+  if (kind === 'announcements' && !item) {
+    const bars = (await read.announcements()).filter((a) => forGrades(a.grades, grades)).slice(0, 3)
+    return json({ announcements: bars.map((a) => shape.announcement(a, u)) })
+  }
 
   if (kind === 'staff' && !item) return json({ staff: (await read.staff()).map((p) => shape.staffCard(p, u)) })
 
@@ -63,7 +69,7 @@ export async function appApi(req: NextRequest, path: string[]): Promise<Response
     const category = wanted ? categories.find((c) => c.slug === wanted) : undefined
     if (wanted && !category) return notFound()
     const page = Math.min(Math.max(1, Math.floor(Number(query.get('page')) || 1)), 1000)
-    const found = await read.news({ page, category: category?.id })
+    const found = await read.news({ page, category: category?.id, grades })
     return json({
       news: found.docs.map((n) => shape.newsCard(n, u)),
       page: found.page,
@@ -82,8 +88,52 @@ export async function appApi(req: NextRequest, path: string[]): Promise<Response
     const events = month
       ? await read.eventsBetween(zoned(`${month}-01`), zoned(`${monthGrid(month).nextMonth}-01`))
       : await read.upcomingEvents()
-    return json({ events: events.map((e) => shape.eventCard(e, u)) })
+    return json({ events: events.filter((e) => forGrades(e.grades, grades)).map((e) => shape.eventCard(e, u)) })
   }
 
   return notFound()
+}
+
+const TOKEN = /^Expo(nent)?PushToken\[[\w-]{10,100}\]$/
+/** Far more phones than any school has families; stops one code from filling the table. */
+const MAX_PHONES = 5000
+
+const body = async (req: NextRequest) => {
+  const text = await req.text().catch(() => '')
+  if (text.length > 2000) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+/** Turn on urgent alerts for a phone, or update its school and grades. */
+export async function registerDevice(req: NextRequest): Promise<Response> {
+  const school: School | null = await schoolFor(req)
+  if (!school) return json({ error: 'code' }, 401)
+  const b = await body(req)
+  if (typeof b?.token !== 'string' || !TOKEN.test(b.token)) return json({ error: 'token' }, 400)
+  const payload = await payloadClient()
+  const data = { school: school.id, platform: b.platform === 'android' ? 'android' : 'ios', grades: cleanGrades(b.grades), lastSeen: new Date().toISOString() } as any
+  const mine = { token: { equals: b.token } }
+  const update = async () => (await payload.update({ collection: 'app-devices', where: mine, data, overrideAccess: true })).docs.length > 0
+  if (await update()) return json({ ok: true })
+  const { totalDocs } = await payload.count({ collection: 'app-devices', where: { school: { equals: school.id } }, overrideAccess: true })
+  if (totalDocs >= MAX_PHONES) return json({ error: 'full' }, 429)
+  try {
+    await payload.create({ collection: 'app-devices', data: { token: b.token, ...data }, overrideAccess: true })
+  } catch (err) {
+    // The app asked twice at once and the other one made it.
+    if (!(await update())) throw err
+  }
+  return json({ ok: true })
+}
+
+export async function removeDevice(req: NextRequest): Promise<Response> {
+  const b = await body(req)
+  if (typeof b?.token !== 'string' || !TOKEN.test(b.token)) return json({ error: 'token' }, 400)
+  const payload = await payloadClient()
+  await payload.delete({ collection: 'app-devices', where: { token: { equals: b.token } }, overrideAccess: true })
+  return json({ ok: true })
 }

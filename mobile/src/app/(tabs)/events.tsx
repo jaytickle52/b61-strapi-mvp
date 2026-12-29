@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { addDays, addMonths, byMonth, dayNumber, longDay, monthMarks, monthOf, monthTitle, monthWeeks, notOver, onDay, today } from '@/lib/days'
 import { subscribeUrl } from '@/lib/links'
 import { open } from '@/lib/open'
-import { useSchool, useSchoolApi } from '@/lib/school'
+import { useGradeApi, useSchool } from '@/lib/school'
 import { color, radius, space } from '@/lib/tokens'
 import type { SchoolEvent } from '@/lib/types'
 import { EventRow } from '@/ui/EventRow'
@@ -29,7 +29,7 @@ export default function Events() {
 
 function Upcoming({ now }: { now: string }) {
   const { config } = useSchool()
-  const events = useSchoolApi<{ events: SchoolEvent[] }>('/events')
+  const events = useGradeApi<{ events: SchoolEvent[] }>('/events')
   const pull = usePull(events.refresh)
   const groups = useMemo(() => byMonth(notOver(events.data?.events ?? [], now), now), [events.data, now])
   const feed = config.data?.calendarFeed
@@ -47,7 +47,7 @@ function Upcoming({ now }: { now: string }) {
       {feed && events.data ? (
         <View style={{ marginTop: space.s32, gap: space.s8 }}>
           <Button icon="calendar-outline" label="Add All Events to My Calendar" onPress={() => open(subscribeUrl(feed, Platform.OS))} />
-          <Type as="detail" style={styles.center}>New and changed events show up there by themselves.</Type>
+          <Type as="detail" style={styles.center}>New and changed events show up there by themselves. Parents-only events stay in the app.</Type>
         </View>
       ) : null}
     </ScrollView>
@@ -60,7 +60,7 @@ function Month({ now }: { now: string }) {
   const [month, setMonth] = useState(monthOf(now))
   // Opens on today. In another month nothing is chosen yet, so the whole month is listed.
   const [picked, setPicked] = useState<string | null>(now)
-  const found = useSchoolApi<{ events: SchoolEvent[] }>(`/events?month=${month}`)
+  const found = useGradeApi<{ events: SchoolEvent[] }>(`/events?month=${month}`)
   const pull = usePull(found.refresh)
   const events = found.data?.events ?? []
   const marks = monthMarks(events, month)

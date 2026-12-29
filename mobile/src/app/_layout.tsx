@@ -4,12 +4,13 @@ import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium'
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold'
 import { Figtree_600SemiBold_Italic } from '@expo-google-fonts/figtree/600SemiBold_Italic'
 import { useFonts } from 'expo-font'
-import { Stack } from 'expo-router'
+import { Stack, useRouter } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { watchAlerts } from '@/lib/push'
 import { SchoolProvider, useSchool } from '@/lib/school'
 import { color } from '@/lib/tokens'
 
@@ -44,6 +45,9 @@ function Screens({ fonts }: { fonts: boolean }) {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {})
   }, [ready])
+  // Tapping an alert opens Home, where the announcement is.
+  const router = useRouter()
+  useEffect(() => (ready ? watchAlerts(() => router.navigate('/home')) : undefined), [ready, router])
   if (!ready) return null
   return (
     <>

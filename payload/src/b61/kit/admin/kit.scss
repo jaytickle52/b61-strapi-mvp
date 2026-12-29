@@ -225,3 +225,4 @@ html[data-theme='dark'] .b61-notice-status--draft { background: #3d2c0d; color: 
 .b61-notice-note p:last-child { margin-bottom: 0; }
 .b61-notice-note__lead { color: var(--theme-elevation-600); }
 .b61-notice-note__head { font-weight: 600; }
+.b61-notice-note__again { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }

@@ -8,6 +8,7 @@ import { validateBrandFontRole, validateFontFamily } from '../branding/fonts'
 import { BODY_FONTS, HEADING_FONTS, UI_FONTS } from '../b61/lib/theme'
 import { CUSTOM_CSS_MAX } from '../b61/lib/custom-css'
 import { styleGroup } from '../b61/lib/style-fields'
+import { GRADES } from '../school/grades'
 import { addressFields, factFields, withJoinedAddress } from '../school/fields'
 
 /**
@@ -365,6 +366,15 @@ export const SchoolSettings: CollectionConfig = {
         {
           label: 'Parents',
           fields: [
+            { name: 'appCodeNote', type: 'ui', admin: { components: { Field: '@/app-api/AppCode#AppCode' } } },
+            {
+              name: 'gradesOffered',
+              label: 'Grades at this school',
+              type: 'select',
+              hasMany: true,
+              options: GRADES,
+              admin: { description: 'Parents pick their children\u2019s grades from these in the school app, and then see what is tagged for them plus everything for the whole school. Leave empty and the app won\u2019t ask.' },
+            },
             {
               name: 'parentPassword',
               label: 'Parent password',

@@ -50,6 +50,7 @@ import * as migration_20261223_184500_mcp_preview_image from './20261223_184500_
 import * as migration_20261223_190447_icons_lock_shield from './20261223_190447_icons_lock_shield';
 import * as migration_20261223_201739_slab_fonts from './20261223_201739_slab_fonts';
 import * as migration_20261229_013716_app_connection from './20261229_013716_app_connection';
+import * as migration_20261229_054828_school_app_code_alerts from './20261229_054828_school_app_code_alerts';
 
 export const migrations = [
   {
@@ -310,6 +311,11 @@ export const migrations = [
   {
     up: migration_20261229_013716_app_connection.up,
     down: migration_20261229_013716_app_connection.down,
-    name: '20261229_013716_app_connection'
+    name: '20261229_013716_app_connection',
+  },
+  {
+    up: migration_20261229_054828_school_app_code_alerts.up,
+    down: migration_20261229_054828_school_app_code_alerts.down,
+    name: '20261229_054828_school_app_code_alerts'
   },
 ];

@@ -1,6 +1,9 @@
 import type { CollectionConfig } from 'payload'
 import { contentAccess, guardPublishing, publishedOrSignedIn } from '../access'
+import { alertRetryEndpoint, alertStatusEndpoint } from '../app-api/endpoints'
+import { alertPhones } from '../app-api/push'
 import { link } from '../b61/kit/controls'
+import { gradesField, hideFromAppField } from '../school/grades'
 import { previewUrl } from './content'
 
 /*
@@ -35,7 +38,8 @@ export const Announcements: CollectionConfig = {
   },
   access: { read: publishedOrSignedIn, ...contentAccess },
   versions: { drafts: { autosave: { interval: 400 } }, maxPerDoc: 25 },
-  hooks: { beforeChange: [guardPublishing] },
+  hooks: { beforeChange: [guardPublishing], afterChange: [alertPhones] },
+  endpoints: [alertStatusEndpoint, alertRetryEndpoint],
   defaultSort: '-startsAt',
   fields: [
     {
@@ -173,6 +177,19 @@ export const Announcements: CollectionConfig = {
       ],
       admin: { position: 'sidebar' },
     },
+    { ...hideFromAppField, admin: { ...hideFromAppField.admin, condition: (_: unknown, s: any) => s?.display !== 'popup' && s?.showOn !== 'pages' } },
+    {
+      name: 'alertPhones',
+      label: 'Also alert phones',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        position: 'sidebar',
+        condition: (_, s) => s?.style === 'urgent' && s?.display !== 'popup' && s?.showOn !== 'pages' && !s?.hideFromApp,
+        description: 'Publishing sends it once to every phone that turned on alerts in the school app. Editing it later doesn\u2019t send it again; taking it down and publishing it again does.',
+      },
+    },
+    { ...gradesField('For the school app. Leave empty for the whole school. Parents who picked other grades won\u2019t see it there or be alerted. The website shows it to everyone.'), admin: { position: 'sidebar', condition: (_: unknown, s: any) => s?.display !== 'popup' && !s?.hideFromApp, description: 'For the school app. Leave empty for the whole school. Parents who picked other grades won\u2019t see it there or be alerted. The website shows it to everyone.' } },
     {
       name: 'startsAt',
       label: 'Show from',

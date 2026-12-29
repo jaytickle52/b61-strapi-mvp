@@ -9,14 +9,18 @@ const SAVED = 'copy:'
 type Copy<T> = { at: number; data: T }
 const TIMEOUT = 12_000
 
-export type Problem = 'offline' | 'missing'
+/** 'code': the school's code doesn't work, or stopped working. */
+export type Problem = 'offline' | 'missing' | 'code'
 class Missing extends Error {}
+export class WrongCode extends Error {}
 
-export async function load<T>(path: string): Promise<T> {
+/** One address at the school this code belongs to. */
+export async function load<T>(path: string, code: string): Promise<T> {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), TIMEOUT)
   try {
-    const res = await fetch(API + path, { signal: stop.signal })
+    const res = await fetch(API + path, { signal: stop.signal, headers: { Authorization: `School ${code}` } })
+    if (res.status === 401) throw new WrongCode()
     if (res.status === 404) throw new Missing()
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return (await res.json()) as T
@@ -24,6 +28,10 @@ export async function load<T>(path: string): Promise<T> {
     clearTimeout(timer)
   }
 }
+
+/** Whatever is on screen now, loaded again: an alert just arrived. */
+const showing = new Set<() => Promise<void>>()
+export const refreshAll = () => showing.forEach((refresh) => refresh())
 
 export type Loaded<T> = {
   data: T | null
@@ -40,7 +48,9 @@ export type Loaded<T> = {
  * once (so the app opens with no signal), then the latest. Asks again when the
  * app comes back to the front.
  */
-export function useApi<T>(path: string | null): Loaded<T> {
+export function useApi<T>(address: string | null, code: string | null | undefined): Loaded<T> {
+  // A new code is a new address, even where the rest is the same.
+  const path = address === null || !code ? null : `${code}${address}`
   const [state, setState] = useState<{ path: string | null; data: T | null; at: number; problem: Problem | null; loading: boolean }>({
     path,
     data: null,
@@ -55,7 +65,7 @@ export function useApi<T>(path: string | null): Loaded<T> {
     if (path === null) return
     const mine = () => wanted.current === path
     try {
-      const data = await load<T>(path)
+      const data = await load<T>(path.slice(code!.length), code!)
       if (mine()) {
         const at = Date.now()
         setState({ path, data, at, problem: null, loading: false })
@@ -63,12 +73,13 @@ export function useApi<T>(path: string | null): Loaded<T> {
       }
     } catch (e) {
       if (!mine()) return
-      const missing = e instanceof Missing
-      // Taken down on the website: drop the saved copy too.
-      if (missing) AsyncStorage.removeItem(SAVED + path).catch(() => {})
-      setState((s) => ({ path, data: missing || s.path !== path ? null : s.data, at: s.at, problem: missing ? 'missing' : 'offline', loading: false }))
+      const problem: Problem = e instanceof WrongCode ? 'code' : e instanceof Missing ? 'missing' : 'offline'
+      // Taken down on the website, or no longer ours to see: drop the saved copy too.
+      if (problem === 'missing') AsyncStorage.removeItem(SAVED + path).catch(() => {})
+      if (problem === 'code') forgetSaved().catch(() => {})
+      setState((s) => ({ path, data: problem !== 'offline' || s.path !== path ? null : s.data, at: s.at, problem, loading: false }))
     }
-  }, [path])
+  }, [path, code])
 
   useEffect(() => {
     setState({ path, data: null, at: 0, problem: null, loading: path !== null })
@@ -84,7 +95,9 @@ export function useApi<T>(path: string | null): Loaded<T> {
       .catch(() => {})
       .finally(() => live && refresh())
     const sub = AppState.addEventListener('change', (now) => now === 'active' && refresh())
+    showing.add(refresh)
     return () => {
+      showing.delete(refresh)
       live = false
       sub.remove()
     }
@@ -95,7 +108,7 @@ export function useApi<T>(path: string | null): Loaded<T> {
   return { data: current.data, at: current.at, problem: current.problem, loading: current.loading, refresh }
 }
 
-/** Clears every saved copy, when someone changes school. */
+/** Clears every saved copy, when the school or its code changes. */
 export async function forgetSaved() {
   const keys = await AsyncStorage.getAllKeys()
   await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(SAVED)))

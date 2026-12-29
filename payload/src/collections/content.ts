@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import { ymd, zoned } from '../events/time'
 import { slugify } from '../lib/slugify'
+import { gradesField, hideFromAppField } from '../school/grades'
 import { slugField } from 'payload'
 import { descriptionEditor, tidyRemovedNodes } from '../b61/kit/editors'
 
@@ -56,8 +57,8 @@ const audience = {
   required: true,
   defaultValue: 'public',
   options: [
-    { label: 'Everyone (website and family calendar)', value: 'public' },
-    { label: 'Parents only (family calendar)', value: 'parents' },
+    { label: 'Everyone (website, app and family calendar)', value: 'public' },
+    { label: 'Parents only (family calendar and school app)', value: 'parents' },
   ],
   admin: { position: 'sidebar' as const },
 }
@@ -177,6 +178,8 @@ export const Events: CollectionConfig = {
     },
     { name: 'location', type: 'text' },
     audience,
+    hideFromAppField,
+    gradesField('Leave empty for the whole school. In the school app, parents who picked other grades won\u2019t see it. The website shows it to everyone.'),
     // Filled in by "Calendar feeds" for events copied from another calendar.
     {
       name: 'importedFrom',
@@ -217,6 +220,8 @@ export const News: CollectionConfig = {
     slugField({ disableUnique: true }),
     { name: 'date', type: 'date', required: true, admin: { position: 'sidebar' } },
     audience,
+    hideFromAppField,
+    gradesField('Leave empty for the whole school. In the school app, parents who picked other grades won\u2019t see it. The website shows it to everyone.'),
     {
       name: 'categories',
       type: 'relationship',

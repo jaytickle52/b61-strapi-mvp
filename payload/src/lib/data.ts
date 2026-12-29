@@ -1,3 +1,4 @@
+import { FAMILY_READ } from '@/access'
 import { cache } from 'react'
 import { cookies, draftMode, headers } from 'next/headers'
 import { unstable_cache } from 'next/cache'
@@ -117,7 +118,7 @@ function withoutSignedInFields(collection: SiteCollection, doc: any): any {
   return doc
 }
 
-async function query<T>(collection: SiteCollection, schoolId: number | string, opts: FindOpts, draft: boolean, user: any, viaLink = false): Promise<Found<T>> {
+async function query<T>(collection: SiteCollection, schoolId: number | string, opts: FindOpts, draft: boolean, user: any, viaLink = false, family = false): Promise<Found<T>> {
   const payload = await payloadClient()
   const mine: Where = { school: { equals: schoolId } }
   const res = await payload.find({
@@ -132,6 +133,7 @@ async function query<T>(collection: SiteCollection, schoolId: number | string, o
     user,
     // A setup preview link has no user; the school filter above still applies.
     overrideAccess: viaLink,
+    ...(family ? { context: FAMILY_READ } : {}),
   })
   const docs = viaLink ? res.docs.map((d) => withoutSignedInFields(collection, d)) : res.docs
   return { docs: docs as T[], page: res.page ?? 1, totalPages: res.totalPages ?? 1, totalDocs: res.totalDocs ?? res.docs.length }
@@ -153,6 +155,14 @@ const visitorPage = <T>(collection: SiteCollection, schoolId: number | string, o
   unstable_cache(
     () => query<T>(collection, schoolId, opts, false, null),
     [CACHE_VERSION, 'find', collection, String(schoolId), JSON.stringify(opts)],
+    { tags: [schoolTag(schoolId)], revalidate: CACHE_SECONDS },
+  )()
+
+/** What a family with the school's app code may see: the same, plus parents-only items. Cached apart. */
+const familyPage = <T>(collection: SiteCollection, schoolId: number | string, opts: FindOpts = {}): Promise<Found<T>> =>
+  unstable_cache(
+    () => query<T>(collection, schoolId, opts, false, null, false, true),
+    [CACHE_VERSION, 'family', collection, String(schoolId), JSON.stringify(opts)],
     { tags: [schoolTag(schoolId)], revalidate: CACHE_SECONDS },
   )()
 
@@ -179,6 +189,7 @@ const upcomingWhere = (): Where => {
   return { or: [{ startsAt: { greater_than_equal: since } }, { endsAt: { greater_than_equal: new Date(now).toISOString() } }] }
 }
 
+const bySlug = (slug: string): FindOpts => ({ where: { slug: { equals: slug } }, limit: 1 })
 /** One public event or news post by its address. */
 const publicBySlug = (slug: string): FindOpts => ({ where: { slug: { equals: slug }, audience: { equals: 'public' } }, limit: 1 })
 
@@ -186,12 +197,15 @@ const upcomingEvents = (limit?: number): FindOpts => ({ where: { and: [{ audienc
 
 export const getEvents = (opts: { limit?: number } = {}) => find<Event>('events', upcomingEvents(opts.limit))
 
+const touching = (from: Date, to: Date): Where[] => [
+  { startsAt: { less_than: to.toISOString() } },
+  { or: [{ startsAt: { greater_than_equal: from.toISOString() } }, { endsAt: { greater_than_equal: from.toISOString() } }] },
+]
 const eventsBetween = (from: Date, to: Date): FindOpts => ({
   where: {
     and: [
       { audience: { equals: 'public' } },
-      { startsAt: { less_than: to.toISOString() } },
-      { or: [{ startsAt: { greater_than_equal: from.toISOString() } }, { endsAt: { greater_than_equal: from.toISOString() } }] },
+      ...touching(from, to),
     ],
   },
   sort: 'startsAt',
@@ -314,8 +328,8 @@ export const getAnnouncements = cache(async () => {
 })
 
 // ---------------------------------------------------------------------------
-// The school app (src/app-api): the same reads, for a school named in the
-// address instead of the one this website address belongs to.
+// The school app (src/app-api): the same reads, for the school whose app code
+// came with the request instead of the one this website address belongs to.
 // ---------------------------------------------------------------------------
 
 const appSchools = unstable_cache(
@@ -327,26 +341,36 @@ const appSchools = unstable_cache(
   { tags: [SCHOOLS_TAG], revalidate: CACHE_SECONDS },
 )
 
-/** Schools with "Show in the school app" ticked. */
-export const getAppSchools = () => appSchools()
+/** The school with this app code, if its app is on. There is no way to list schools. */
+export const getAppSchool = async (code: string) => (await appSchools()).find((s) => s.appCode && s.appCode === code) ?? null
 
-/** One of them by its short name, or null. */
-export const getAppSchool = async (slug: string) => (await appSchools()).find((s) => s.slug === slug) ?? null
-
-/** A visitor's reads at one school. No cookies, sign-in or preview: always published, public content. */
+/** What the app reads at one school, once the code has been checked. No cookies, sign-in or preview: always published. */
 export const appReads = (schoolId: number | string) => {
-  const list = async <T>(collection: SiteCollection, opts: FindOpts) => (await visitorPage<T>(collection, schoolId, opts)).docs
+  const list = async <T>(collection: SiteCollection, opts: FindOpts) => (await familyPage<T>(collection, schoolId, opts)).docs
+  // News, events and announcements marked "Leave out of the school app".
+  const inApp: Where = { hideFromApp: { not_equals: true } }
+  const shown = (opts: FindOpts): FindOpts => ({ ...opts, where: opts.where ? { and: [inApp, opts.where] } : inApp })
   return {
     settings: async () => (await list<SchoolSetting>('school-settings', { limit: 1, depth: 1 }))[0] ?? null,
     // Bars only (Jay: never pop-ups), and not ones meant for particular website pages.
     announcements: async () =>
-      showingNow(await list<Announcement>('announcements', announcementsAround([{ display: { not_equals: 'popup' } }, { showOn: { not_equals: 'pages' } }]))).slice(0, MAX_BARS),
-    news: (opts: NewsPageOpts) => visitorPage<News>('news', schoolId, newsPage(opts)),
-    newsPost: async (slug: string) => (await list<News>('news', publicBySlug(slug)))[0] ?? null,
-    newsCategories: () => list<NewsCategory>('news-categories', NEWS_CATEGORIES),
-    upcomingEvents: () => list<Event>('events', upcomingEvents(100)),
-    eventsBetween: (from: Date, to: Date) => list<Event>('events', eventsBetween(from, to)),
-    event: async (slug: string) => (await list<Event>('events', publicBySlug(slug)))[0] ?? null,
+      showingNow(await list<Announcement>('announcements', announcementsAround([inApp, { display: { not_equals: 'popup' } }, { showOn: { not_equals: 'pages' } }]))),
+    news: ({ grades = [], ...opts }: NewsPageOpts & { grades?: string[] }) => {
+      const where: Where[] = [inApp]
+      if (opts.category) where.push({ categories: { in: [opts.category] } })
+      if (grades.length) where.push({ or: [{ grades: { exists: false } }, { grades: { in: grades } }] })
+      return familyPage<News>('news', schoolId, { ...newsPage(opts), where: { and: where } })
+    },
+    newsPost: async (slug: string) => (await list<News>('news', shown(bySlug(slug))))[0] ?? null,
+    /** Topics with something in the app: "Admissions" goes when its posts are left out. */
+    newsCategories: async () => {
+      const [all, posts] = await Promise.all([list<NewsCategory>('news-categories', NEWS_CATEGORIES), list<News>('news', shown({ limit: 1000, depth: 0, select: { categories: true } }))])
+      const used = new Set(posts.flatMap((p) => (p.categories ?? []).map((c) => String(typeof c === 'object' ? c.id : c))))
+      return all.filter((c) => used.has(String(c.id)))
+    },
+    upcomingEvents: () => list<Event>('events', shown({ where: upcomingWhere(), sort: 'startsAt', limit: 300 })),
+    eventsBetween: (from: Date, to: Date) => list<Event>('events', shown({ ...eventsBetween(from, to), where: { and: touching(from, to) } })),
+    event: async (slug: string) => (await list<Event>('events', shown(bySlug(slug))))[0] ?? null,
     staff: () => list<Staff>('staff', { sort: '_order', limit: 300 }),
   }
 }

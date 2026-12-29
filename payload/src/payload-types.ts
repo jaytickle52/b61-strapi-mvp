@@ -87,6 +87,8 @@ export interface Config {
     schools: School;
     'news-categories': NewsCategory;
     videos: Video;
+    'app-devices': AppDevice;
+    'app-alerts': AppAlert;
     'totp-attempts': TotpAttempt;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
@@ -121,6 +123,8 @@ export interface Config {
     schools: SchoolsSelect<false> | SchoolsSelect<true>;
     'news-categories': NewsCategoriesSelect<false> | NewsCategoriesSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
+    'app-devices': AppDevicesSelect<false> | AppDevicesSelect<true>;
+    'app-alerts': AppAlertsSelect<false> | AppAlertsSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -148,6 +152,7 @@ export interface Config {
   jobs: {
     tasks: {
       importCalendars: TaskImportCalendars;
+      checkAppAlerts: TaskCheckAppAlerts;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -4573,9 +4578,13 @@ export interface School {
       }[]
     | null;
   /**
-   * Parents can pick this school in the Banner 61 app and see its published news, events, staff and announcements. Leave off until the school is ready.
+   * Families who have this school’s app code can open it in the Banner 61 app. Leave off until the school is ready.
    */
   inApp?: boolean | null;
+  /**
+   * Schools see it, and can change it, in School settings > Parents.
+   */
+  appCode?: string | null;
   /**
    * Links this school to its Banner Connect account. Already on Banner Connect? Replace this with the ID on its Website forms page. If not, its Banner Connect account gets this ID when it is created.
    */
@@ -4616,8 +4625,6 @@ export interface Document {
    * Optional. One or two lines on what is inside.
    */
   description?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -4687,7 +4694,6 @@ export interface Media {
    * Photographer or source, e.g. "Photo: Jane Smith".
    */
   credit?: string | null;
-  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -5223,6 +5229,19 @@ export interface Announcement {
    */
   form?: (number | null) | Form;
   style: 'standard' | 'urgent' | 'celebrate';
+  /**
+   * For things meant for new families, like an open house or application deadline. The website still shows it.
+   */
+  hideFromApp?: boolean | null;
+  /**
+   * Publishing sends it once to every phone that turned on alerts in the school app. Editing it later doesn’t send it again; taking it down and publishing it again does.
+   */
+  alertPhones?: boolean | null;
+  /**
+   * For the school app. Leave empty for the whole school. Parents who picked other grades won’t see it there or be alerted. The website shows it to everyone.
+   */
+  grades?:
+    ('ps' | 'pk' | 'k' | 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6' | 'g7' | 'g8' | 'g9' | 'g10' | 'g11' | 'g12')[] | null;
   startsAt: string;
   /**
    * Leave empty to keep it up until you unpublish it.
@@ -5261,6 +5280,15 @@ export interface Event {
   endsAt?: string | null;
   location?: string | null;
   audience: 'public' | 'parents';
+  /**
+   * For things meant for new families, like an open house or application deadline. The website still shows it.
+   */
+  hideFromApp?: boolean | null;
+  /**
+   * Leave empty for the whole school. In the school app, parents who picked other grades won’t see it. The website shows it to everyone.
+   */
+  grades?:
+    ('ps' | 'pk' | 'k' | 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6' | 'g7' | 'g8' | 'g9' | 'g10' | 'g11' | 'g12')[] | null;
   /**
    * Copied from this calendar feed. Change it in the original calendar: edits here are replaced at the next import.
    */
@@ -5354,6 +5382,15 @@ export interface News {
   slug: string;
   date: string;
   audience: 'public' | 'parents';
+  /**
+   * For things meant for new families, like an open house or application deadline. The website still shows it.
+   */
+  hideFromApp?: boolean | null;
+  /**
+   * Leave empty for the whole school. In the school app, parents who picked other grades won’t see it. The website shows it to everyone.
+   */
+  grades?:
+    ('ps' | 'pk' | 'k' | 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6' | 'g7' | 'g8' | 'g9' | 'g10' | 'g11' | 'g12')[] | null;
   /**
    * Visitors can filter the News page by these. Use + to add a new category; reorder them from "Manage categories" above the News list.
    */
@@ -5504,8 +5541,6 @@ export interface FormSubmission {
 export interface FormUpload {
   id: number;
   school?: (number | null) | School;
-  prefix?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -6051,11 +6086,16 @@ export interface SchoolSetting {
    */
   gaPropertyId?: string | null;
   /**
+   * Parents pick their children’s grades from these in the school app, and then see what is tagged for them plus everything for the whole school. Leave empty and the app won’t ask.
+   */
+  gradesOffered?:
+    ('ps' | 'pk' | 'k' | 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6' | 'g7' | 'g8' | 'g9' | 'g10' | 'g11' | 'g12')[] | null;
+  /**
    * One shared password families use to open the Parent resources page. Leave empty to keep the page closed. Files in Documents can still be opened by anyone who has their address, so keep private lists, such as a family directory, out of them.
    */
   parentPassword?: string | null;
   /**
-   * What parents see on the Parent resources page: tuition payments, the handbook, the lunch menu, forms. Upload files in Documents, then pick them here. Replace a file there and the link here stays the same. Leave empty to show events and news instead.
+   * What parents see on the Parent resources page and in the school app: tuition payments, the handbook, the lunch menu, forms. Upload files in Documents, then pick them here. Replace a file there and the link here stays the same. Leave empty to show events and news instead.
    */
   parentLinks?:
     | {
@@ -6236,6 +6276,57 @@ export interface Video {
    */
   title?: string | null;
   link: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "app-devices".
+ */
+export interface AppDevice {
+  id: number;
+  school?: (number | null) | School;
+  token: string;
+  platform?: ('ios' | 'android') | null;
+  grades?:
+    ('ps' | 'pk' | 'k' | 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6' | 'g7' | 'g8' | 'g9' | 'g10' | 'g11' | 'g12')[] | null;
+  lastSeen?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "app-alerts".
+ */
+export interface AppAlert {
+  id: number;
+  school?: (number | null) | School;
+  key: string;
+  announcementId: number;
+  run: number;
+  title?: string | null;
+  until?: string | null;
+  status: 'sending' | 'sent' | 'failed';
+  phones?: number | null;
+  sent?: number | null;
+  pending?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  tickets?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -6521,7 +6612,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'importCalendars' | 'schedulePublish';
+        taskSlug: 'inline' | 'importCalendars' | 'checkAppAlerts' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -6554,7 +6645,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'importCalendars' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'importCalendars' | 'checkAppAlerts' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -6652,6 +6743,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'videos';
         value: number | Video;
+      } | null)
+    | ({
+        relationTo: 'app-devices';
+        value: number | AppDevice;
+      } | null)
+    | ({
+        relationTo: 'app-alerts';
+        value: number | AppAlert;
       } | null)
     | ({
         relationTo: 'payload-mcp-api-keys';
@@ -9107,6 +9206,9 @@ export interface AnnouncementsSelect<T extends boolean = true> {
   image?: T;
   form?: T;
   style?: T;
+  hideFromApp?: T;
+  alertPhones?: T;
+  grades?: T;
   startsAt?: T;
   endsAt?: T;
   showOn?: T;
@@ -9130,6 +9232,8 @@ export interface EventsSelect<T extends boolean = true> {
   endsAt?: T;
   location?: T;
   audience?: T;
+  hideFromApp?: T;
+  grades?: T;
   importedFrom?: T;
   importUid?: T;
   importHash?: T;
@@ -9174,6 +9278,8 @@ export interface NewsSelect<T extends boolean = true> {
   slug?: T;
   date?: T;
   audience?: T;
+  hideFromApp?: T;
+  grades?: T;
   categories?: T;
   summary?: T;
   body?: T;
@@ -9218,7 +9324,6 @@ export interface MediaSelect<T extends boolean = true> {
   altAuto?: T;
   caption?: T;
   credit?: T;
-  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9294,8 +9399,6 @@ export interface DocumentsSelect<T extends boolean = true> {
   school?: T;
   title?: T;
   description?: T;
-  prefix?: T;
-  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9600,8 +9703,6 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
  */
 export interface FormUploadsSelect<T extends boolean = true> {
   school?: T;
-  prefix?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -9905,6 +10006,7 @@ export interface SchoolSettingsSelect<T extends boolean = true> {
   hideFromSearch?: T;
   gaMeasurementId?: T;
   gaPropertyId?: T;
+  gradesOffered?: T;
   parentPassword?: T;
   parentLinks?:
     | T
@@ -10015,6 +10117,7 @@ export interface SchoolsSelect<T extends boolean = true> {
         id?: T;
       };
   inApp?: T;
+  appCode?: T;
   sharedId?: T;
   setupStage?: T;
   setupSpots?: T;
@@ -10042,6 +10145,38 @@ export interface VideosSelect<T extends boolean = true> {
   school?: T;
   title?: T;
   link?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "app-devices_select".
+ */
+export interface AppDevicesSelect<T extends boolean = true> {
+  school?: T;
+  token?: T;
+  platform?: T;
+  grades?: T;
+  lastSeen?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "app-alerts_select".
+ */
+export interface AppAlertsSelect<T extends boolean = true> {
+  school?: T;
+  key?: T;
+  announcementId?: T;
+  run?: T;
+  title?: T;
+  until?: T;
+  status?: T;
+  phones?: T;
+  sent?: T;
+  pending?: T;
+  tickets?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -10290,6 +10425,16 @@ export interface CollectionsWidget {
  * via the `definition` "TaskImportCalendars".
  */
 export interface TaskImportCalendars {
+  input?: unknown;
+  output: {
+    summary?: string | null;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCheckAppAlerts".
+ */
+export interface TaskCheckAppAlerts {
   input?: unknown;
   output: {
     summary?: string | null;

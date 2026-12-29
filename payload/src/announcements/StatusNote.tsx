@@ -16,6 +16,8 @@ import { endOfTomorrow, noticeState, outranks, overlap, sharePages, shortDate, s
 
 type Other = { id: number; title: string; display?: string; style?: string; startsAt?: string; endsAt?: string | null; showOn?: string; pages?: unknown[] }
 
+type Alerts = { on: boolean; phones: number; last: { status: string; sentAt: string; sent: number; phones: number; until: string | null } | null }
+
 const where = (n: number, showOn: string, pages: unknown[]) =>
   showOn === 'home' ? 'on the home page' : showOn === 'pages' ? `on ${n === 1 ? '1 chosen page' : `${n} chosen pages`}` : 'on every page'
 
@@ -29,6 +31,8 @@ export function StatusNote() {
     endsAt: f.endsAt?.value as string | null | undefined,
     showOn: (f.showOn?.value as string) ?? 'all',
     pages: (f.pages?.value as unknown[]) ?? [],
+    alertPhones: Boolean(f.alertPhones?.value) && !f.hideFromApp?.value,
+    grades: ((f.grades?.value as unknown[]) ?? []).map((g) => (g && typeof g === 'object' ? (g as any).value : g)).join(','),
   }))
   const ends = useField<string | null>({ path: 'endsAt' })
 
@@ -66,6 +70,24 @@ export function StatusNote() {
       .then((j) => setOthers(j.docs ?? []))
       .catch(() => setOthers([]))
   }, [school, id])
+
+  // Phones (the school app): who an urgent bar would alert, and whether it already did.
+  const couldAlert = v.style === 'urgent' && v.display !== 'popup' && v.showOn !== 'pages'
+  const alerts = couldAlert && v.alertPhones
+  const [tried, setTried] = useState(0)
+  const [phones, setPhones] = useState<Alerts | null>(null)
+  useEffect(() => {
+    if (!couldAlert || !school) return setPhones(null)
+    const q = new URLSearchParams({ school: String(school), grades: v.grades, ...(id ? { id: String(id) } : {}) })
+    const load = () =>
+      fetch(`/api/announcements/alert-status?${q}`, { credentials: 'include' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then(setPhones)
+        .catch(() => setPhones(null))
+    load()
+    const again = setTimeout(load, 5000) // just published: it goes out a moment later
+    return () => clearTimeout(again)
+  }, [couldAlert, school, id, v.grades, hasPublishedDoc, unpublishedVersionCount, tried])
 
   const now = Date.now()
   const live = noticeState({ published: true, startsAt: v.startsAt, endsAt: v.endsAt }, now)
@@ -120,6 +142,31 @@ export function StatusNote() {
   if (!popup && blockedNow) lines.push('Only 3 bars show at once. This one appears when one of the others ends.')
   if (stale) lines.push(`It has been up for ${stale} days with no end date. Still needed? Set "Hide after" or unpublish it.`)
   if (setForYou && v.endsAt) lines.push('"Hide after" is set to the end of tomorrow, as urgent messages are usually short-lived. Change or clear it.')
+
+  if (alerts && phones?.on) {
+    const count = phones.phones === 1 ? '1 phone' : `${phones.phones} phones`
+    const last = phones.last
+    const sameOne = last && (!last.until || new Date(last.until).getTime() > now)
+    if (sameOne)
+      lines.push(
+        last.status === 'sending' ? 'Alerting phones now.' : last.status === 'failed' ? (
+          <>
+            The phone alert reached {last.sent} of {last.phones} phones.{' '}
+            <button
+              type="button"
+              className="b61-notice-note__again"
+              onClick={() => fetch(`/api/announcements/${id}/alert-retry`, { method: 'POST', credentials: 'include' }).finally(() => setTimeout(() => setTried((n) => n + 1), 1500))}
+            >
+              Send to the rest
+            </button>
+          </>
+        ) : `Phone alert sent ${shortDate(last.sentAt, true)} to ${last.sent === 1 ? '1 phone' : `${last.sent} phones`}. Changes here don\u2019t send it again.`,
+      )
+    else if (live === 'showing') lines.push(`Publishing alerts ${count} right away.`)
+    else if (live === 'scheduled') lines.push('Phones are only alerted when this is published while showing. To alert them, publish it at the time, with "Show from" set to now.')
+  }
+
+  if (couldAlert && !alerts && phones?.on && live === 'showing') lines.push('Phones won\u2019t be alerted.')
 
   // What the website shows right now, when that differs from these settings.
   const notLive = !hasPublishedDoc

@@ -1,10 +1,13 @@
 // School app connection test: what /api/app/v1 gives the app, and above all
-// what it never gives (drafts, parents-only items, other schools, schools that
-// aren't in the app, staff-only fields). Also the shared school ID.
+// what it never gives (anything without the school's code, drafts, other
+// schools, staff-only fields). Also the shared school ID, and phone alerts
+// through a pretend Expo: start the site with APP_PUSH_URL=http://localhost:8799.
 //
 //   BASE_URL=http://localhost:3000 SMOKE_EMAIL=... SMOKE_PASSWORD=... node scripts/app-api.mjs
 //
 // Creates throwaway records in the demo schools and removes them; run on a test database.
+
+import { createServer } from 'node:http'
 
 const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
 const RUN = Date.now().toString(36)
@@ -27,8 +30,11 @@ async function api(method, path, body) {
   })
   return { status: res.status, json: await res.json().catch(() => null) }
 }
-async function app(path, headers = {}) {
-  const res = await fetch(`${BASE}/api/app/v1${path}`, { headers, redirect: 'manual' })
+/** app('cedar-ridge/news'): the first part picks whose code to send. */
+const codes = {}
+async function app(path, headers = {}, init = {}) {
+  const [, slug, rest] = /^\/([^/?]*)(.*)$/.exec(path)
+  const res = await fetch(`${BASE}/api/app/v1${rest}`, { headers: { Authorization: `School ${codes[slug] ?? slug}`, ...headers }, redirect: 'manual', ...init })
   const text = await res.text()
   let json = null
   try {
@@ -76,26 +82,61 @@ async function main() {
   const pasted = await api('PATCH', `/schools/${fresh.id}`, { sharedId: ' 3F2B8C1E-5D4A-4E6F-9A7B-1C2D3E4F5A6B ' })
   check(pasted.json?.doc?.sharedId === '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b', 'a pasted ID is tidied and saved')
 
-  console.log('\nSchool picker')
-  const list = await app('')
-  const slugs = (list.json?.schools ?? []).map((s) => s.slug)
-  check(list.status === 200 && slugs.includes('cedar-ridge') && slugs.includes('harbor-oaks'), 'lists the schools in the app')
-  check(!slugs.includes(fresh.slug), 'leaves out a school that is not in the app')
-  check(!list.text.includes(cedar.sharedId), "doesn't give out shared IDs")
-  check((await app(`/${fresh.slug}`)).status === 404 && (await app(`/${fresh.slug}/news`)).status === 404, "a school that isn't in the app doesn't answer")
+  console.log('\nSchool code')
+  const CODE = /^[A-HJKMNP-TV-Z2-9]{8}$/
+  check(schools.every((x) => CODE.test(x.appCode ?? '')) && new Set(schools.map((x) => x.appCode)).size === schools.length, 'every school has its own code')
+  for (const x of [...schools, fresh]) codes[x.slug] = x.appCode
+  check(CODE.test(fresh.appCode ?? ''), 'a new school gets one by itself')
+  const wrong = await app('/K7QMZZZZ')
+  check(wrong.status === 401 && (await app(`/${fresh.slug}`)).text === wrong.text, 'a wrong code and a school whose app is off get the same answer')
+  check((await fetch(`${BASE}/api/app/v1`)).status === 401 && (await fetch(`${BASE}/api/app/v1/cedar-ridge`)).status === 401, 'no code, no answer: schools are never listed')
+  check((await fetch(`${BASE}/api/app/v1`, { headers: { Authorization: `JWT ${token}`, Cookie: `payload-token=${token}` } })).status === 401, '… even for a signed-in Banner 61 admin')
+  check((await app(`/${cedar.appCode.slice(0, 4).toLowerCase()}-${cedar.appCode.slice(4)}`)).status === 200, 'typed in lower case with a dash is fine')
   await api('PATCH', `/schools/${fresh.id}`, { inApp: true })
-  check((await app(`/${fresh.slug}`)).json?.name === `App test ${RUN}`, '… and answers once the box is ticked')
+  check((await app(`/${fresh.slug}`)).json?.name === `App test ${RUN}`, 'a school answers once its app is on')
+  await api('PATCH', `/schools/${fresh.id}`, { appCode: 'AAAAAAAA' })
+  check((await app(`/${fresh.slug}`)).status === 200, "a code can't be typed in by hand")
+  const shown = await api('GET', `/schools/${fresh.id}/app-code`)
+  check(shown.json?.code?.replace('-', '') === fresh.appCode && shown.json.on, 'School settings shows the code')
+  const renewed = await api('POST', `/schools/${fresh.id}/app-code`)
+  check((await app(`/${fresh.slug}`)).status === 401, 'after "Make a new code" the old one stops at once')
+  codes[fresh.slug] = renewed.json?.code
+  check((await app(`/${fresh.slug}`)).status === 200, '… and the new one works')
   await api('PATCH', `/schools/${fresh.id}`, { inApp: false })
-  check((await app(`/${fresh.slug}`)).status === 404, '… and stops when it is unticked')
-  check((await app('/no-such-school')).status === 404, 'an unknown school is not found')
+  check((await app(`/${fresh.slug}`)).status === 401, 'switching the app off stops it')
+
+  // School accounts: an Editor sees the code, only a School Admin changes it, a Contributor and other schools get nothing.
+  const admin = token
+  const signIn = async (role, school) => {
+    const email = `app-${role}-${school.slug}-${RUN}@example.com`
+    const password = `Pw-${RUN}-school-app-1`
+    token = admin
+    const u = await api('POST', '/users', { email, password, name: role, role: 'editor', tenants: [{ tenant: school.id, role }] })
+    if (!u.json?.doc) throw new Error(`Couldn't make ${role}: ${JSON.stringify(u.json)}`)
+    made.push(['users', u.json.doc.id])
+    token = ''
+    token = (await api('POST', '/users/login', { email, password })).json?.token ?? ''
+  }
+  const path = `/schools/${cedar.id}/app-code`
+  token = ''
+  check((await api('GET', path)).status === 403 && (await api('POST', path)).status === 403, 'a visitor gets no code from the editor')
+  check(!/appCode/.test(JSON.stringify((await api('GET', '/schools?depth=0')).json)), '… nor from the schools list')
+  await signIn('contributor', cedar)
+  check((await api('GET', path)).status === 403, 'a Contributor gets no code')
+  await signIn('editor', cedar)
+  check((await api('GET', path)).status === 200 && (await api('POST', path)).status === 403, 'an Editor sees the code but can\u2019t change it')
+  check((await api('GET', `/schools/${harbor.id}/app-code`)).status === 403, "… and not another school's")
+  check(!/appCode/.test(JSON.stringify((await api('GET', `/schools/${cedar.id}`)).json)), '… nor in the school record')
+  token = admin
 
   console.log('\nSchool details')
   const cfg = await app('/cedar-ridge')
   check(cfg.json?.name?.startsWith('Cedar Ridge') && /^#/.test(cfg.json?.theme?.primary), 'gives the name and colors')
-  check(cfg.json?.links?.length > 0 && cfg.json.links.every((c) => c.links.every((l) => /^https?:\/\//.test(l.url))), 'quick links are full addresses')
-  check(!/parentPassword|parentLinks|gaPropertyId|formRecipients|customCss|sharedId/.test(cfg.text), 'no private settings')
+  check(!('actions' in cfg.json) && !('links' in cfg.json), 'no Inquire, Visit or Apply buttons: the app is for families already here')
+  check(!/parentPassword|parentLinks|gaPropertyId|formRecipients|customCss|sharedId|appCode/.test(cfg.text), 'no private settings')
   check((await fetch(cfg.json.calendarFeed)).headers.get('content-type')?.startsWith('text/calendar'), 'the calendar address works')
-  const site = await fetch(cfg.json.links[0].links[0].url, { redirect: 'manual' })
+  check(cfg.headers.get('cache-control') === 'private, no-store', 'answers are never kept by a cache on the way')
+  const site = await fetch(`${BASE}/next/school/cedar-ridge?to=/about`, { redirect: 'manual' })
   check(site.status === 307 && new URL(site.headers.get('location'), BASE).pathname === '/about', 'a link opens that page at that school')
   for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example', '/\t/evil.example']) {
     const r = await fetch(`${BASE}/next/school/cedar-ridge?to=${encodeURIComponent(bad)}`, { redirect: 'manual' })
@@ -116,12 +157,12 @@ async function main() {
     block('emphasis', { text: 'Standout line' }),
     block('callout', { tone: 'important', title: 'Heads up', text: 'Read & reply' }),
   )
-  const post = await make('news', { school: cedar.id, title: `App news ${RUN}`, date: at(1), audience: 'public', categories: [cat.id], body })
+  const post = await make('news', { school: cedar.id, title: `App news ${RUN}`, date: at(1.5), audience: 'public', categories: [cat.id], body })
   await make('news', { school: cedar.id, title: `App parents news ${RUN}`, date: at(1), audience: 'parents' })
   await make('news', { school: cedar.id, title: `App draft news ${RUN}`, date: at(1), audience: 'public', _status: 'draft' })
   const news = await app('/cedar-ridge/news')
   check(news.json?.news?.[0]?.title === post.title, 'a new post shows at once, newest first')
-  check(!news.text.includes('App parents news') && !news.text.includes('App draft news'), 'no parents-only or draft posts')
+  check(news.text.includes('App parents news') && !news.text.includes('App draft news'), 'parents-only posts, never drafts')
   check(!(await app('/harbor-oaks/news')).text.includes(RUN), "nothing from one school in another's news")
   const only = await app(`/cedar-ridge/news?category=${cat.slug}`)
   check(only.json?.news?.length === 1 && only.json.categories.some((c) => c.slug === cat.slug), 'filters by category')
@@ -131,9 +172,18 @@ async function main() {
   check(html.includes('<strong>Bold &lt;words&gt;</strong>') && html.includes('Standout line') && html.includes('Read &amp; reply') && html.includes('<li class="done">Lunch</li>'), 'the post body comes as simple HTML')
   check(/href="https?:\/\/[^"]+%2Fabout"/.test(html) && !html.includes('javascript:'), 'its links are full addresses, and unsafe ones are dropped')
   for (const [who, headers] of [['a visitor', {}], ['a signed-in Banner 61 admin', { Authorization: `JWT ${token}`, Cookie: `payload-token=${token}` }]]) {
-    check((await app(`/cedar-ridge/news/app-parents-news-${RUN}`, headers)).status === 404, `a parents-only post is not found for ${who}`)
-    check((await app(`/cedar-ridge/news/app-draft-news-${RUN}`, headers)).status === 404, `a draft post is not found for ${who}`)
+    const open = await fetch(`${BASE}/api/app/v1/news/app-parents-news-${RUN}`, { headers })
+    check(open.status === 401, `a parents-only post needs the code (${who})`)
   }
+  check((await app(`/cedar-ridge/news/app-draft-news-${RUN}`)).status === 404, 'a draft post is not found')
+  const forParents = await app(`/cedar-ridge/news/app-parents-news-${RUN}`)
+  check(forParents.status === 200 && forParents.json.url === null && one.json.url, "a parents-only post has no website address to share; a public one does")
+  // The website itself is unchanged: parents-only items stay off every public route.
+  for (const p of [`/api/news?where[slug][equals]=app-parents-news-${RUN}`, `/api/news?where[slug][equals]=app-parents-news-${RUN}&context[b61FamilyRead]=true&b61FamilyRead=true`]) {
+    const r = await (await fetch(BASE + p, { headers: { Authorization: `School ${cedar.appCode}` } })).json()
+    check(r.docs?.length === 0, 'the public API still hides it, code or not')
+  }
+  check(!(await (await fetch(`${BASE}/news`, { headers: { Cookie: 'b61-school=cedar-ridge' } })).text()).includes('App parents news'), 'the website still hides it')
   check((await app(`/harbor-oaks/news/${post.slug}`)).status === 404, "a post isn't found at another school")
 
   console.log('\nEvents')
@@ -143,11 +193,11 @@ async function main() {
   const events = await app('/cedar-ridge/events')
   const mine = events.json?.events?.find((e) => e.slug === ev.slug)
   check(mine?.when && mine.location === 'Gym' && /^\d{4}-\d\d-\d\d$/.test(mine.firstDay), 'upcoming events with day and wording')
-  check(!events.text.includes('App parents event') && !events.text.includes('App past event'), 'no parents-only or past events')
-  check((await app(`/cedar-ridge/events/app-parents-event-${RUN}`)).status === 404, 'a parents-only event is not found')
+  check(events.text.includes('App parents event') && !events.text.includes('App past event'), 'parents-only events too, but not past ones')
+  check((await app(`/cedar-ridge/events/app-parents-event-${RUN}`)).json?.url === null, 'a parents-only event opens, with no website address')
   check((await app(`/cedar-ridge/events/${ev.slug}`)).json?.url, 'one event opens')
   const month = await app(`/cedar-ridge/events?month=${mine.firstDay.slice(0, 7)}`)
-  check(month.json?.events?.some((e) => e.slug === ev.slug) && !month.text.includes('App parents event'), 'a month lists its public events')
+  check(month.json?.events?.some((e) => e.slug === ev.slug) && month.text.includes('App parents event'), 'a month lists its events')
   for (const m of ['2026-13', '9999-12', '0001-01']) check((await app(`/cedar-ridge/events?month=${m}`)).status === 400, `a nonsense month is refused (${m})`)
   // 7 PM to midnight Eastern on 19 January.
   const late = await make('events', { school: cedar.id, title: `App late event ${RUN}`, startsAt: '2090-01-20T00:00:00.000Z', endsAt: '2090-01-20T05:00:00.000Z', audience: 'public' })
@@ -175,6 +225,140 @@ async function main() {
   check(!staff.text.includes('App Draft Teacher'), 'no draft staff')
   const withPhoto = staff.json?.staff?.find((p) => p.photo)
   if (withPhoto) check((await fetch(withPhoto.photo.medium)).status === 200, 'staff photos open from their full address')
+
+  console.log('\nLeft out of the app')
+  const admissions = await make('news-categories', { school: cedar.id, name: `App admissions ${RUN}`, slug: `app-admissions-${RUN}`, generateSlug: false, _status: undefined })
+  const lead = { audience: 'public', hideFromApp: true }
+  await make('news', { school: cedar.id, title: `App openhouse news ${RUN}`, date: at(1), categories: [admissions.id], ...lead })
+  const tour = await make('events', { school: cedar.id, title: `App openhouse event ${RUN}`, startsAt: at(2), ...lead })
+  await ann('App openhouse bar', { hideFromApp: true })
+  for (const kind of ['news', 'events', 'announcements']) check(!(await app(`/cedar-ridge/${kind}`)).text.includes('openhouse'), `${kind}: what staff leave out isn't there`)
+  check((await app(`/cedar-ridge/events/${tour.slug}`)).status === 404, '… nor by its address')
+  check(!(await app('/cedar-ridge/news')).json.categories.some((c) => c.slug === admissions.slug), 'a topic with nothing in the app is not offered')
+  check((await (await fetch(`${BASE}/api/events?where[slug][equals]=${tour.slug}`)).json()).docs?.length === 1, 'the website still has it')
+
+  console.log('\nGrades')
+  await make('news', { school: cedar.id, title: `App second grade ${RUN}`, date: at(1), audience: 'public', grades: ['g2'] })
+  await make('events', { school: cedar.id, title: `App second grade trip ${RUN}`, startsAt: at(2), audience: 'public', grades: ['g2', 'g3'] })
+  await ann('Second grade bar', { style: 'urgent', grades: ['g2'], alertPhones: false })
+  for (const kind of ['news', 'events', 'announcements']) {
+    const seen = async (q) => (await app(`/cedar-ridge/${kind}${q}`)).text
+    check((await seen('')).toLowerCase().includes('second grade'), `${kind}: no grades picked shows everything`)
+    const [k, g2] = [await seen('?grades=k'), await seen('?grades=k,g2')]
+    const everyone = { news: 'App news', events: 'App event', announcements: 'Urgent bar' }[kind]
+    check(!k.toLowerCase().includes('second grade') && k.includes(everyone), `${kind}: other grades' items are left out, whole-school ones stay`)
+    check(g2.toLowerCase().includes('second grade') && g2.includes(everyone), `${kind}: a picked grade's items show`)
+  }
+
+  console.log('\nFor Families')
+  const settings = (await api('GET', `/school-settings?where[school][equals]=${harbor.id}&depth=0`)).json.docs[0]
+  const before = { parentLinks: settings.parentLinks, gradesOffered: settings.gradesOffered ?? [] }
+  try {
+    await api('PATCH', `/school-settings/${settings.id}`, {
+      _status: 'published',
+      gradesOffered: ['g2', 'k'],
+      parentLinks: [{ heading: `Guides ${RUN}`, links: [{ label: 'Lunch menu', icon: 'document', description: 'January', link: { type: 'url', url: 'https://example.org/menu.pdf' } }, { label: 'Trick', icon: 'document', link: { type: 'url', url: 'javascript:alert(1)' } }] }],
+    })
+    const h = (await app('/harbor-oaks')).json
+    const group = h?.families?.find((g) => g.heading === `Guides ${RUN}`)
+    check(group?.links.length === 1 && group.links[0].label === 'Lunch menu' && group.links[0].detail === 'January', 'Parent resources come with the code')
+    check(h?.grades?.map((g) => g.value).join() === 'k,g2', "the school's grades, youngest first")
+    check(!(await (await fetch(`${BASE}/api/school-settings?where[school][equals]=${harbor.id}`)).text()).includes(`Guides ${RUN}`), '… and still not from the public API')
+  } finally {
+    await api('PATCH', `/school-settings/${settings.id}`, { _status: 'published', ...before })
+  }
+
+  console.log('\nPhone alerts')
+  const pushed = []
+  let down = false
+  const expo = createServer((req, res) => {
+    let raw = ''
+    req.on('data', (d) => (raw += d)).on('end', () => {
+      const messages = JSON.parse(raw)
+      if (down) return res.writeHead(503).end()
+      // As Expo does: one phone from some other app spoils the whole request.
+      if (messages.length > 1 && messages.some((m) => m.to.includes('[foreign'))) return res.writeHead(400).end('{}')
+      pushed.push(...messages)
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify({ data: messages.map((m) => (m.to.includes('gone') ? { status: 'error', details: { error: 'DeviceNotRegistered' } } : { status: 'ok', id: `t-${m.to}` })) }))
+    })
+  })
+  await new Promise((done, bad) => expo.on('error', bad).listen(8799, done))
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const tok = (n) => `ExponentPushToken[${n}-${RUN}-0000000]`
+  const device = (slug, body, method = 'POST') => app(`/${slug}/device`, {}, { method, body: JSON.stringify(body) })
+  const phones = [['k', 'cedar-ridge', ['k']], ['g2', 'cedar-ridge', ['g2']], ['all', 'cedar-ridge', []], ['gone', 'cedar-ridge', []], ['harbor', 'harbor-oaks', []]]
+  try {
+    for (const [n, slug, grades] of phones) check((await device(slug, { token: tok(n), platform: 'ios', grades })).status === 200, `a phone signs up (${n})`)
+    check((await device('K7QMZZZZ', { token: tok('x') })).status === 401, 'not without a code')
+    check((await device('cedar-ridge', { token: 'nonsense' })).status === 400, 'not with a made-up address')
+    await device('cedar-ridge', { token: tok('all'), platform: 'ios', grades: [] })
+    const status = async (q = '') => (await api('GET', `/announcements/alert-status?school=${cedar.id}${q}`)).json
+    check((await status()).phones === 4 && (await status('&grades=g2')).phones === 3, 'counted once each, and by grade')
+    check((await api('GET', '/app-devices')).status === 403, 'nobody can list phones')
+
+    const got = () => pushed.map((m) => m.to.match(/\[(\w+)-/)[1]).sort().join()
+    const settle = async () => (await wait(2500), got())
+    const urgent = (title, extra) => ann(title, { style: 'urgent', message: 'Stay home.', ...extra })
+    await ann('Plain news')
+    await urgent('Draft closing', { _status: 'draft' })
+    await urgent('Later closing', { startsAt: at(1) })
+    await urgent('Quiet closing', { alertPhones: false })
+    await urgent('Closing pop-up', { display: 'popup' })
+    await urgent('Left out closing', { hideFromApp: true })
+    check((await settle()) === '', 'no alert for standard, draft, later, unticked or pop-up ones')
+    const snow = await urgent('Snow day', { endsAt: at(1) })
+    check((await settle()) === 'all,g2,gone,k', "publishing an urgent one alerts that school's phones only")
+    check(pushed[0]?.title.includes('Cedar Ridge') && pushed[0].title.includes('Snow day') && pushed[0].body === 'Stay home.', 'it says which school and what')
+    const after = await status(`&id=${snow.id}`)
+    check(after.last?.status === 'sent' && after.last.sent === 3, 'staff see that it went, and to how many')
+    check(after.phones === 3, 'a phone that deleted the app is dropped')
+    await api('PATCH', `/announcements/${snow.id}`, { message: 'Stay warm.', endsAt: at(2), _status: 'published' })
+    await Promise.all([1, 2, 3].map((n) => api('PATCH', `/announcements/${snow.id}`, { message: `Stay warm ${n}.`, _status: 'published' })))
+    check((await settle()) === 'all,g2,gone,k', "changing it doesn't alert again")
+    pushed.length = 0
+    await api('PATCH', `/announcements/${snow.id}`, { _status: 'draft' })
+    check((await settle()) === '', 'taking it down sends nothing')
+    await api('PATCH', `/announcements/${snow.id}`, { message: 'Early dismissal.', _status: 'published' })
+    check((await settle()) === 'all,g2,k' && pushed[0].body === 'Early dismissal.', 'using it again after taking it down alerts again')
+    pushed.length = 0
+    const noEnd = await urgent('No end closing', {})
+    await settle()
+    await api('PATCH', `/announcements/${noEnd.id}`, { endsAt: at(-0.001), startsAt: at(-1), _status: 'published' })
+    await settle()
+    pushed.length = 0
+    await api('PATCH', `/announcements/${noEnd.id}`, { startsAt: at(-0.0005), endsAt: null, _status: 'published' })
+    check((await settle()) === 'all,g2,k', '… and so does one that had no end date, ended early, then used again')
+
+    pushed.length = 0
+    down = true
+    const missed = await urgent('Missed closing')
+    await wait(8000)
+    check((await status(`&id=${missed.id}`)).last?.status === 'failed', 'when Expo is down staff are told')
+    down = false
+    await api('POST', `/announcements/${missed.id}/alert-retry`)
+    check((await settle()) === 'all,g2,k' && (await status(`&id=${missed.id}`)).last?.sent === 3, '"Send to the rest" reaches the ones it missed')
+    await api('POST', `/announcements/${missed.id}/alert-retry`)
+    check((await settle()) === 'all,g2,k', '… once')
+
+    pushed.length = 0
+    await device('cedar-ridge', { token: tok('foreign'), platform: 'ios', grades: [] })
+    await urgent('Mixed closing')
+    check((await settle()).split(',').filter((x) => x !== 'foreign').join() === 'all,g2,k', "one bad address doesn't stop the others")
+    await device('nobody', { token: tok('foreign') }, 'DELETE')
+
+    pushed.length = 0
+    await urgent('Second grade closing', { grades: ['g2'] })
+    check((await settle()) === 'all,g2', 'a grade alert skips phones that picked other grades')
+    pushed.length = 0
+    await device('harbor-oaks', { token: tok('k'), platform: 'ios', grades: [] })
+    check((await device('nobody', { token: tok('all') }, 'DELETE')).status === 200, 'a phone can stop alerts without a code')
+    await urgent('Second closing')
+    check((await settle()) === 'g2', 'a phone that switched schools or stopped gets nothing more from this one')
+  } finally {
+    for (const [n] of phones) await device('nobody', { token: tok(n) }, 'DELETE')
+    expo.close()
+  }
 
   console.log('\nRead-only')
   for (const method of ['POST', 'PATCH', 'DELETE']) {

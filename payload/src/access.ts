@@ -91,11 +91,21 @@ export const publishedOrSignedIn: Access = ({ req }) => {
   return { _status: { equals: 'published' } }
 }
 
+/**
+ * A read for the school app, after the family's school code was checked
+ * (lib/data.ts appReads). `context` is set by our own code only; nothing in a
+ * web request can set it. Opens parents-only news and events and the Parent
+ * resources, still published items only.
+ */
+export const FAMILY_READ = { b61FamilyRead: true } as const
+export const isFamilyRead = (req: { context?: Record<string, unknown> }) => req.context?.b61FamilyRead === true
+
 // Events and news: visitors only see published items tagged "public".
 // Parents-only items are never served to anonymous visitors through any API;
 // the parent feed reads them server-side after its password check.
 export const publicAudienceOrSignedIn: Access = ({ req }) => {
   if (req.user) return true
+  if (isFamilyRead(req)) return { _status: { equals: 'published' } }
   const where: Where = { and: [{ _status: { equals: 'published' } }, { audience: { equals: 'public' } }] }
   return where
 }

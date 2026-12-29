@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import { addToCalendar } from '@/lib/calendar'
+import { gradeList } from '@/lib/follow'
 import { useSchool, useSchoolApi } from '@/lib/school'
 import { color, space } from '@/lib/tokens'
 import type { EventDetail } from '@/lib/types'
@@ -27,6 +28,7 @@ export default function Event() {
             <View style={{ gap: space.s12 }}>
               <Fact icon="time-outline" lines={factLines(e, config.data?.timezone ?? 'America/New_York')} />
               {e.location ? <Fact icon="location-outline" lines={[e.location]} /> : null}
+              {e.grades.length ? <Fact icon="people-outline" lines={[`For ${gradeList(e.grades)}`]} /> : null}
             </View>
           </View>
           <Button main icon="calendar-outline" label="Add to My Calendar" onPress={() => addToCalendar(e)} style={{ marginVertical: space.s4 }} />
