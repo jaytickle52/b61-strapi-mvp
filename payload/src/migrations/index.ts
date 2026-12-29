@@ -49,6 +49,7 @@ import * as migration_20261223_175757_parent_resources from './20261223_175757_p
 import * as migration_20261223_184500_mcp_preview_image from './20261223_184500_mcp_preview_image';
 import * as migration_20261223_190447_icons_lock_shield from './20261223_190447_icons_lock_shield';
 import * as migration_20261223_201739_slab_fonts from './20261223_201739_slab_fonts';
+import * as migration_20261229_013716_app_connection from './20261229_013716_app_connection';
 
 export const migrations = [
   {
@@ -304,6 +305,11 @@ export const migrations = [
   {
     up: migration_20261223_201739_slab_fonts.up,
     down: migration_20261223_201739_slab_fonts.down,
-    name: '20261223_201739_slab_fonts'
+    name: '20261223_201739_slab_fonts',
+  },
+  {
+    up: migration_20261229_013716_app_connection.up,
+    down: migration_20261229_013716_app_connection.down,
+    name: '20261229_013716_app_connection'
   },
 ];

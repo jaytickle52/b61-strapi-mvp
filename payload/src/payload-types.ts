@@ -4573,6 +4573,14 @@ export interface School {
       }[]
     | null;
   /**
+   * Parents can pick this school in the Banner 61 app and see its published news, events, staff and announcements. Leave off until the school is ready.
+   */
+  inApp?: boolean | null;
+  /**
+   * Links this school to its Banner Connect account. Already on Banner Connect? Replace this with the ID on its Website forms page. If not, its Banner Connect account gets this ID when it is created.
+   */
+  sharedId?: string | null;
+  /**
    * Only for Schoolbox schools. During Setup and Review, Base Camp builds the pages from the school’s answers. At Live that stops and the pages are edited like any other site.
    */
   setupStage?: ('setup' | 'review' | 'live') | null;
@@ -4608,8 +4616,6 @@ export interface Document {
    * Optional. One or two lines on what is inside.
    */
   description?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -4679,7 +4685,6 @@ export interface Media {
    * Photographer or source, e.g. "Photo: Jane Smith".
    */
   credit?: string | null;
-  _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -5429,6 +5434,10 @@ export interface Staff {
   department?: string | null;
   email?: string | null;
   /**
+   * A school number families may call, e.g. (864) 555-0100 ext. 12. For the school app; not on the website yet. Published staff details are public, so no personal numbers.
+   */
+  phone?: string | null;
+  /**
    * Shown on the person's own page; staff cards show the first sentence or two. Use + or / for a Quote, Emphasis line or Callout; headings for parts of a longer bio.
    */
   bio?: {
@@ -5492,8 +5501,6 @@ export interface FormSubmission {
 export interface FormUpload {
   id: number;
   school?: (number | null) | School;
-  prefix?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -9189,6 +9196,7 @@ export interface StaffSelect<T extends boolean = true> {
   role?: T;
   department?: T;
   email?: T;
+  phone?: T;
   bio?: T;
   photo?: T;
   updatedAt?: T;
@@ -9205,7 +9213,6 @@ export interface MediaSelect<T extends boolean = true> {
   altAuto?: T;
   caption?: T;
   credit?: T;
-  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9281,8 +9288,6 @@ export interface DocumentsSelect<T extends boolean = true> {
   school?: T;
   title?: T;
   description?: T;
-  prefix?: T;
-  _objectKey?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -9587,8 +9592,6 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
  */
 export interface FormUploadsSelect<T extends boolean = true> {
   school?: T;
-  prefix?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -10001,6 +10004,8 @@ export interface SchoolsSelect<T extends boolean = true> {
         domain?: T;
         id?: T;
       };
+  inApp?: T;
+  sharedId?: T;
   setupStage?: T;
   setupSpots?: T;
   updatedAt?: T;

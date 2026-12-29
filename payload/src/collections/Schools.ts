@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isB61Admin } from '../access'
 import { schoolStarterHook } from '../school/starter'
@@ -7,6 +8,8 @@ import { twoFactorPending } from '../users/two-factor-rules'
 
 /** Banner 61 admins who have finished signing in (two-factor code included). */
 const b61Only = ({ req }: { req: any }) => isB61Admin(req.user) && !twoFactorPending(req.user)
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * The schools this app serves. Every page, event, news post, program, staff
@@ -49,6 +52,37 @@ export const Schools: CollectionConfig = {
       labels: { singular: 'Domain', plural: 'Domains' },
       admin: { description: 'Web addresses that show this school, e.g. cedarridge.org. No https://. The first is the main address; the others (like www.cedarridge.org) redirect to it.' },
       fields: [{ name: 'domain', type: 'text', required: true, index: true }],
+    },
+    {
+      name: 'inApp',
+      label: 'Show in the school app',
+      type: 'checkbox',
+      defaultValue: false,
+      access: { read: b61Only, update: b61Only },
+      admin: {
+        position: 'sidebar',
+        description: 'Parents can pick this school in the Banner 61 app and see its published news, events, staff and announcements. Leave off until the school is ready.',
+      },
+    },
+    {
+      // The one ID every Banner 61 product knows this school by (Jay, 28 Dec 2026).
+      // It is the school's own id in Banner Connect (schools.id there).
+      name: 'sharedId',
+      label: 'Shared school ID',
+      type: 'text',
+      unique: true,
+      index: true,
+      defaultValue: () => randomUUID(),
+      access: { read: b61Only, update: b61Only },
+      hooks: {
+        beforeValidate: [({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value)],
+        beforeDuplicate: [() => randomUUID()],
+      },
+      validate: (v: unknown) => (typeof v === 'string' && UUID.test(v)) || 'Paste the full ID, like 3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b.',
+      admin: {
+        position: 'sidebar',
+        description: 'Links this school to its Banner Connect account. Already on Banner Connect? Replace this with the ID on its Website forms page. If not, its Banner Connect account gets this ID when it is created.',
+      },
     },
     {
       // Schoolbox setup in Base Camp (src/setup). Banner 61 only.
