@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { contrast, schoolColors } from '../src/lib/color'
-import { addMonths, byMonth, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
+import { addMonths, byMonth, currentWeek, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
 import { dayLabel, factLines, rowDetail, savedWhen, timeRange } from '../src/lib/when'
 import { htmlBlocks } from '../src/lib/html'
 import { activeGrades, gradeList, readFollow, showCode, tidyCode, withGrades } from '../src/lib/follow'
@@ -24,6 +24,14 @@ test('days: multi-day events show on every day, and ones under way sit in this m
   assert.deepEqual(onDay([trip, game], '2026-12-31'), [trip])
   assert.deepEqual(notOver([trip, game], '2027-01-03'), [game])
   assert.deepEqual(byMonth([trip, game], '2027-01-01').map((g) => g.month), ['2027-01', '2027-02'])
+})
+
+test('days: the weekly message goes at the end of its Saturday', () => {
+  const sent = { week: '2027-01-04' }
+  assert.equal(currentWeek(sent, '2027-01-02'), sent)
+  assert.equal(currentWeek(sent, '2027-01-09'), sent)
+  assert.equal(currentWeek(sent, '2027-01-10'), null)
+  assert.equal(currentWeek(undefined, '2027-01-10'), null)
 })
 
 test('colors: any school color comes out readable, and only as dark as it must be', () => {

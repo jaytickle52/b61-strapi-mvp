@@ -5,6 +5,7 @@ import type { School } from '@/payload-types'
 import { cleanGrades, forGrades } from '@/school/grades'
 import { tidyCode } from './code'
 import * as shape from './shape'
+import { thisWeek } from './this-week'
 import { requestOrigin, urlsFor } from './urls'
 
 /*
@@ -21,8 +22,9 @@ import { requestOrigin, urlsFor } from './urls'
  *   GET /api/app/v1/news/<slug>
  *   GET /api/app/v1/events          upcoming, or ?month=2026-11
  *   GET /api/app/v1/events/<slug>
+ *   GET /api/app/v1/this-week       the weekly message, from Banner Connect
  *   GET /api/app/v1/staff
- *     news, events and announcements take ?grades=k,g2: those plus whole-school items.
+ *     news, events, announcements and this-week take ?grades=k,g2: those plus whole-school items.
  *   POST   /api/app/v1/device       { token, platform, grades }: send this phone urgent alerts
  *   DELETE /api/app/v1/device       { token }: stop (no code needed; the token is the phone's own)
  *
@@ -56,6 +58,14 @@ export async function appApi(req: NextRequest, path: string[]): Promise<Response
     const bars = (await read.announcements()).filter((a) => forGrades(a.grades, grades)).slice(0, 3)
     return json({ announcements: bars.map((a) => shape.announcement(a, u)) })
   }
+
+  if (kind === 'this-week' && !item)
+    try {
+      return json({ thisWeek: await thisWeek(school, grades) })
+    } catch (err) {
+      console.error('this-week:', err instanceof Error ? err.message : err)
+      return json({ error: 'later' }, 502)
+    }
 
   if (kind === 'staff' && !item) return json({ staff: (await read.staff()).map((p) => shape.staffCard(p, u)) })
 

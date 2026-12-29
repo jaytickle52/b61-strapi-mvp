@@ -72,3 +72,6 @@ export function byMonth<T extends Spans>(events: T[], now: string): { month: str
   }
   return groups.sort((a, b) => a.month.localeCompare(b.month))
 }
+
+/** The weekly message until its Saturday is over, since the phone's saved copy can be older than that. */
+export const currentWeek = <T extends { week: string }>(sent: T | null | undefined, now: string) => (sent && now <= addDays(sent.week, 5) ? sent : null)

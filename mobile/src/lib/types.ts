@@ -79,3 +79,12 @@ export type Person = {
   photo: Photo | null
   html: string | null
 }
+/** The weekly message, already picked for this family's grades. Grades are labels; empty for the whole school. */
+export type ThisWeek = {
+  label: string
+  /** Its Monday. */
+  week: string
+  todos: { title: string; url: string | null; dueOn: string; grades: string[] }[]
+  parts: { name: string; about: string | null; grades: string[]; html: string }[]
+  days: { day: string; lunch: string | null; events: { title: string; time: string | null; place: string | null; grades: string[] }[] }[]
+}

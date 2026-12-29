@@ -3,26 +3,28 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { load } from '@/lib/api'
-import { listDate, notOver, today } from '@/lib/days'
+import { currentWeek, listDate, notOver, today } from '@/lib/days'
 import { squareMark } from '@/lib/links'
 import { open } from '@/lib/open'
 import { withGrades } from '@/lib/follow'
 import { useGradeApi, useSchool } from '@/lib/school'
 import { color, radius, space } from '@/lib/tokens'
-import type { Announcement, NewsItem, NewsPage, SchoolEvent } from '@/lib/types'
+import type { Announcement, NewsItem, NewsPage, SchoolEvent, ThisWeek } from '@/lib/types'
 import { EventRow } from '@/ui/EventRow'
-import { Button, Empty, Filters, OfflineNote, Panel, Photo, styles, Tap, TextLink, Type, usePull, Waiting } from '@/ui/kit'
+import { Button, Empty, Filters, OfflineNote, Panel, Photo, Row, styles, Tap, TextLink, Type, usePull, Waiting } from '@/ui/kit'
 
-/** In this order: school name, urgent alert, notice, two quick links, Coming Up, News. */
+/** In this order: school name, urgent alert, notice, This Week, two quick links, Coming Up, News. */
 export default function Home() {
   const { config, follow, grades } = useSchool()
   const code = follow!.code
   const school = config.data!
   const insets = useSafeAreaInsets()
+  const router = useRouter()
   const [category, setCategory] = useState('')
   const filter = category ? `?category=${encodeURIComponent(category)}` : ''
   const notices = useGradeApi<{ announcements: Announcement[] }>('/announcements')
   const events = useGradeApi<{ events: SchoolEvent[] }>('/events')
+  const week = useGradeApi<{ thisWeek: ThisWeek | null }>('/this-week')
   const news = useGradeApi<NewsPage>(`/news${filter}`)
 
   // Later pages, for "Show older news". Page 1 changing starts them over.
@@ -33,7 +35,7 @@ export default function Home() {
     setMore('idle')
   }, [filter, code, news.data])
 
-  const pull = usePull(() => Promise.all([config.refresh(), notices.refresh(), events.refresh(), news.refresh()]), insets.top)
+  const pull = usePull(() => Promise.all([config.refresh(), notices.refresh(), events.refresh(), week.refresh(), news.refresh()]), insets.top)
   const showOlder = useCallback(async () => {
     setMore('loading')
     try {
@@ -64,6 +66,7 @@ export default function Home() {
   // One urgent alert and one notice at most, so an alert is never one of many.
   const urgent = showing.find((a) => a.style === 'urgent')
   const notice = showing.find((a) => a.style !== 'urgent')
+  const thisWeek = currentWeek(week.data?.thisWeek, now)
   const next = notOver(events.data?.events ?? [], now).slice(0, 3)
   // The school's first two family links, e.g. Pay Tuition and Lunch Menu. All of them are on More.
   const quick = school.families.flatMap((g) => g.links).slice(0, 2)
@@ -83,6 +86,12 @@ export default function Home() {
         {urgent ? <Notice a={urgent} /> : null}
         <OfflineNote from={config} />
         {notice ? <Notice a={notice} /> : null}
+        {thisWeek ? (
+          <View>
+            <Row first icon="newspaper-outline" label="This Week" detail={[thisWeek.label, needed(thisWeek.todos.length)].filter(Boolean).join('. ')} onPress={() => router.push('/this-week')} />
+            <View style={styles.hairline} />
+          </View>
+        ) : null}
         {quick.length > 0 ? (
           <View style={s.pair}>
             {quick.map((a) => (
@@ -128,6 +137,8 @@ export default function Home() {
     </ScrollView>
   )
 }
+
+const needed = (n: number) => (n === 0 ? '' : n === 1 ? '1 thing needed' : `${n} things needed`)
 
 function Notice({ a }: { a: Announcement }) {
   const urgent = a.style === 'urgent'
