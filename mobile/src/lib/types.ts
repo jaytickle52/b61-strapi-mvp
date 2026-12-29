@@ -33,6 +33,8 @@ export type SchoolConfig = {
   }
   /** What parents can pick from. Empty: don't ask. */
   grades: Grade[]
+  /** Parents can sign in to see what's needed from their family. */
+  toDo?: boolean
   /** Parent resources: the handbook, the lunch menu, forms. */
   families: { heading: string | null; links: (LinkItem & { detail: string | null })[] }[]
   social: { platform: string; url: string }[]
@@ -84,7 +86,25 @@ export type ThisWeek = {
   label: string
   /** Its Monday. */
   week: string
-  todos: { title: string; url: string | null; dueOn: string; grades: string[] }[]
+  todos: { kind?: 'do' | 'sign' | 'signup'; title: string; url: string | null; dueOn: string; grades: string[] }[]
   parts: { name: string; about: string | null; grades: string[]; html: string }[]
   days: { day: string; lunch: string | null; events: { title: string; time: string | null; place: string | null; grades: string[] }[] }[]
 }
+/** Something needed from this family. */
+export type ToDo = {
+  id: string
+  kind: 'do' | 'sign' | 'signup'
+  title: string
+  dueOn: string
+  done: boolean
+  html: string
+  /** First names of the children it's for. */
+  children: string[]
+  /** Spots this family has. */
+  mine: string[]
+  /** Spots still open. */
+  left: number
+  /** The family's own page, where they answer. */
+  page: string
+}
+export type FamilyToDo = { email: string; today: string; toDo: ToDo[] }

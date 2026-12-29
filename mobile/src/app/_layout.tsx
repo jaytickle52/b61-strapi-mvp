@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { FamilyProvider } from '@/lib/family'
 import { watchAlerts } from '@/lib/push'
 import { SchoolProvider, useSchool } from '@/lib/school'
 import { color } from '@/lib/tokens'
@@ -22,7 +23,9 @@ export default function Root() {
   return (
     <SafeAreaProvider>
       <SchoolProvider>
-        <Screens fonts={loaded || Boolean(failed)} />
+        <FamilyProvider>
+          <Screens fonts={loaded || Boolean(failed)} />
+        </FamilyProvider>
       </SchoolProvider>
     </SafeAreaProvider>
   )

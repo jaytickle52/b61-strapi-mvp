@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router'
+import { Redirect, useRouter } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import { currentWeek, longDay, today } from '@/lib/days'
 import { gradeList } from '@/lib/follow'
@@ -13,6 +13,7 @@ import { Detail } from '@/ui/Screen'
 /** The school's weekly message, for the grades picked on this phone: what's needed, what teachers wrote, then each day. */
 export default function ThisWeekScreen() {
   const { config, follow } = useSchool()
+  const router = useRouter()
   const sent = useGradeApi<{ thisWeek: ThisWeek | null }>('/this-week')
   if (!follow) return <Redirect href="/pick" />
   const week = currentWeek(sent.data?.thisWeek, today(config.data?.timezone ?? 'America/New_York'))
@@ -33,7 +34,10 @@ export default function ThisWeekScreen() {
               <Type as="section">Needed from You</Type>
               {week.todos.map((t, i) => {
                 const detail = [gradeList(t.grades), `Due ${longDay(t.dueOn)}`].filter(Boolean).join('. ')
-                return t.url ? (
+                // Slips and sign-ups are answered from the family's own list.
+                return t.kind && t.kind !== 'do' ? (
+                  <Row key={i} first={i === 0} icon={t.kind === 'sign' ? 'create-outline' : 'people-outline'} label={t.title} detail={detail} onPress={() => router.push('/to-do')} />
+                ) : t.url ? (
                   <Row key={i} first={i === 0} icon="checkbox-outline" label={t.title} detail={detail} onPress={() => open(t.url!)} />
                 ) : (
                   <View key={i} style={[i > 0 && styles.hairline, s.todo]}>

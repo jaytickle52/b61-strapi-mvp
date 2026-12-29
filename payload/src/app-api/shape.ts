@@ -68,6 +68,8 @@ export function config(school: School, s: Settings, u: Urls) {
     // school (Inquire, Visit, Apply), and the app is for families already there (Jay, 29 Dec 2026).
     /** Grades a parent can pick from. Empty: the app doesn't ask. */
     grades: GRADES.filter((g) => cleanGrades(s.gradesOffered).includes(g.value)),
+    /** Whether parents can sign in to see what's needed from their family (see family.ts). */
+    toDo: Boolean(school.sharedId),
     /** School settings > Parents > Parent resources. */
     families: ((s.parentLinks as any[]) ?? [])
       .map((c) => ({

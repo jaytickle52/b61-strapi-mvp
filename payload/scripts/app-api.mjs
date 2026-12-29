@@ -412,6 +412,54 @@ async function main() {
     }
   }
 
+  console.log('\nA parent signed in')
+  {
+    let answer = { status: 200, body: {} }
+    const asked = []
+    const connect = createServer((req, res) => {
+      let body = ''
+      req.on('data', (d) => (body += d)).on('end', () => {
+        asked.push({ to: `${req.method} ${req.url}`, school: req.headers.authorization, token: req.headers['x-family-token'], body })
+        res.writeHead(answer.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer.body))
+      })
+    })
+    await new Promise((r) => connect.listen(8798, r))
+    try {
+      const token = 'a'.repeat(64)
+      const go = async (method, path = '', { code = codes['cedar-ridge'], headers = {}, body } = {}) => {
+        const res = await fetch(`${BASE}/api/app/v1/family${path}`, { method, headers: { Authorization: `School ${code}`, ...headers }, body: body && JSON.stringify(body) })
+        const text = await res.text()
+        return { status: res.status, text, json: text ? JSON.parse(text) : null, cache: res.headers.get('cache-control') }
+      }
+      const at = `/api/app/family/${cedar.sharedId}`
+      answer.body = { ok: true, emailOff: true, secret: 1 }
+      const sent = await go('POST', '/code', { body: { email: 'mom@example.org' } })
+      check(sent.status === 200 && sent.text === '{"ok":true,"emailOff":true}' && asked[0].to === `POST ${at}/code` && asked[0].body.includes('mom@example.org') && asked[0].school === `School ${codes['cedar-ridge']}`, "asks for a code with the school's own code")
+      answer = { status: 400, body: { error: 'wrong_code' } }
+      const wrong = await go('POST', '/sign-in', { body: { email: 'x', code: '1' } })
+      check(wrong.status === 400 && wrong.json.error === 'wrong_code', 'a wrong code says so')
+      answer = { status: 200, body: { token } }
+      check((await go('POST', '/sign-in', { body: {} })).json?.token === token, 'a right one gives the phone its token')
+      const item = { id: '1', kind: 'sign', title: 'Zoo', url: null, dueOn: '2027-01-08', done: false, lines: [{ runs: [{ t: '<i>Hi</i>' }] }], children: [{ firstName: 'Ella', yes: null }], mine: [], left: 0, page: 'https://connect.example.org/family/x#1' }
+      answer = { status: 200, body: { email: 'mom@example.org', today: '2027-01-04', toDo: [item, { ...item, id: '2', page: 'javascript:alert(1)' }] } }
+      const list = await go('GET', '', { headers: { 'X-Family-Token': token } })
+      check(list.json?.toDo.length === 1 && list.json.toDo[0].children.join() === 'Ella' && list.json.toDo[0].html === '<p>&lt;i&gt;Hi&lt;/i&gt;</p>' && asked.at(-1).token === token, 'their list, with nothing unsafe in it')
+      check(/no-store/.test(list.cache ?? ''), 'never kept by a cache')
+      await go('GET', '', { headers: { 'X-Family-Token': 'x y' } })
+      check(asked.at(-1).token === undefined, 'only a real token is passed on')
+      answer = { status: 403, body: { error: 'signed_out' } }
+      check((await go('GET')).status === 403, 'signed out is told apart')
+      answer = { status: 401, body: { error: 'code' } }
+      check((await go('GET')).status === 409, "a school not set up there isn't mistaken for a wrong school code")
+      answer = { status: 500, body: {} }
+      check((await go('GET')).status === 502, 'Banner Connect down: try later')
+      const n = asked.length
+      check((await go('GET', '', { code: 'K7QMZZZZ' })).status === 401 && (await go('POST', '')).status === 404 && (await go('POST', '/code/x')).status === 404 && (await go('GET', '/code')).status === 404 && asked.length === n, 'wrong school code and other addresses never reach Banner Connect')
+    } finally {
+      connect.close()
+    }
+  }
+
   console.log('\nRead-only')
   for (const method of ['POST', 'PATCH', 'DELETE']) {
     const r = await fetch(`${BASE}/api/app/v1/cedar-ridge/news`, { method, headers: { Authorization: `JWT ${token}` } })

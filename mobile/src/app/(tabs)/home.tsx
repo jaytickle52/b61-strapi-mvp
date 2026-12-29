@@ -6,18 +6,21 @@ import { load } from '@/lib/api'
 import { currentWeek, listDate, notOver, today } from '@/lib/days'
 import { squareMark } from '@/lib/links'
 import { open } from '@/lib/open'
+import { useFamily } from '@/lib/family'
 import { withGrades } from '@/lib/follow'
+import { toDoCount } from '@/lib/session'
 import { useGradeApi, useSchool } from '@/lib/school'
 import { color, radius, space } from '@/lib/tokens'
 import type { Announcement, NewsItem, NewsPage, SchoolEvent, ThisWeek } from '@/lib/types'
 import { EventRow } from '@/ui/EventRow'
 import { Button, Empty, Filters, OfflineNote, Panel, Photo, Row, styles, Tap, TextLink, Type, usePull, Waiting } from '@/ui/kit'
 
-/** In this order: school name, urgent alert, notice, This Week, two quick links, Coming Up, News. */
+/** In this order: school name, urgent alert, notice, This Week, the family's To Do, two quick links, Coming Up, News. */
 export default function Home() {
   const { config, follow, grades } = useSchool()
   const code = follow!.code
   const school = config.data!
+  const family = useFamily()
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const [category, setCategory] = useState('')
@@ -35,7 +38,7 @@ export default function Home() {
     setMore('idle')
   }, [filter, code, news.data])
 
-  const pull = usePull(() => Promise.all([config.refresh(), notices.refresh(), events.refresh(), week.refresh(), news.refresh()]), insets.top)
+  const pull = usePull(() => Promise.all([config.refresh(), notices.refresh(), events.refresh(), week.refresh(), family.refresh(), news.refresh()]), insets.top)
   const showOlder = useCallback(async () => {
     setMore('loading')
     try {
@@ -86,9 +89,21 @@ export default function Home() {
         {urgent ? <Notice a={urgent} /> : null}
         <OfflineNote from={config} />
         {notice ? <Notice a={notice} /> : null}
-        {thisWeek ? (
+        {thisWeek || school.toDo ? (
           <View>
-            <Row first icon="newspaper-outline" label="This Week" detail={[thisWeek.label, needed(thisWeek.todos.length)].filter(Boolean).join('. ')} onPress={() => router.push('/this-week')} />
+            {thisWeek ? (
+              // Signed in, the row below counts what this family has left.
+              <Row first icon="newspaper-outline" label="This Week" detail={[thisWeek.label, family.signedIn ? '' : needed(thisWeek.todos.length)].filter(Boolean).join('. ')} onPress={() => router.push('/this-week')} />
+            ) : null}
+            {school.toDo && family.ready ? (
+              <Row
+                first={!thisWeek}
+                icon="checkbox-outline"
+                label="Your Family’s To Do"
+                detail={!family.signedIn ? 'Sign in for permission slips and sign-ups' : family.data ? toDoCount(family.data.toDo) : null}
+                onPress={() => router.push('/to-do')}
+              />
+            ) : null}
             <View style={styles.hairline} />
           </View>
         ) : null}

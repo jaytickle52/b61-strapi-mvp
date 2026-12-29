@@ -11,14 +11,14 @@ import { outside } from './urls'
  * grades. It names no family or child.
  */
 
-const bannerConnect = () => (process.env.BANNER_CONNECT_URL || 'https://banner-connect-app.vercel.app').replace(/\/$/, '')
+export const bannerConnect = () => (process.env.BANNER_CONNECT_URL || 'https://banner-connect-app.vercel.app').replace(/\/$/, '')
 
-type Line = { li?: boolean; runs: { t: string; href?: string }[] }
+export type Line = { li?: boolean; runs: { t: string; href?: string }[] }
 type Sent = {
   label: string
   week: string
   parts: { name: string; about: string; grades: string[]; lines: Line[] }[]
-  todos: { title: string; url: string | null; dueOn: string; grades: string[] }[]
+  todos: { kind?: 'do' | 'sign' | 'signup'; title: string; url: string | null; dueOn: string; grades: string[] }[]
   days: { day: string; events: { title: string; time: string; place: string | null; grades: string[] }[]; lunch: string }[]
 }
 
@@ -28,7 +28,7 @@ const names = (grades: string[]) => gradeOptions(ours(grades.filter((g) => g !==
 const labels = (grades: string[]) => [...(grades.includes('PK') ? ['Pre-K'] : []), ...names(grades)]
 
 /** A teacher's lines as the simple tags the app styles. */
-function linesHtml(lines: Line[]) {
+export function linesHtml(lines: Line[]) {
   const words = (l: Line) =>
     l.runs
       .map((r) => {
@@ -59,7 +59,7 @@ export async function thisWeek(school: School, picked: string[]) {
     label: sent.label,
     /** Its Monday. */
     week: sent.week,
-    todos: mine(sent.todos).map((t) => ({ title: t.title, url: t.url ? outside(t.url) : null, dueOn: t.dueOn, grades: labels(t.grades) })),
+    todos: mine(sent.todos).map((t) => ({ kind: t.kind ?? 'do', title: t.title, url: t.url ? outside(t.url) : null, dueOn: t.dueOn, grades: labels(t.grades) })),
     parts: mine(sent.parts).map((p) => ({ name: p.name, about: p.about || null, grades: labels(p.grades), html: linesHtml(p.lines) })),
     days: sent.days
       .map((d) => ({ day: d.day, lunch: d.lunch || null, events: mine(d.events).map((e) => ({ title: e.title, time: e.time || null, place: e.place, grades: labels(e.grades) })) }))

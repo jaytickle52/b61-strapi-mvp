@@ -1,0 +1,134 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as SecureStore from 'expo-secure-store'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AppState, Platform } from 'react-native'
+import { API } from './api'
+import { readSession, type Session } from './session'
+import { useSchool } from './school'
+import type { FamilyToDo } from './types'
+
+/*
+ * The parent signed in on this phone, and their To Do. Only the sign-in is
+ * kept, in the phone's keychain. The list has children's names in it, so it's
+ * read again each time instead of being saved.
+ */
+
+const KEY = 'family'
+// Browsers have no keychain. The web copy is only for testing.
+const box = Platform.OS === 'web'
+  ? { get: () => AsyncStorage.getItem(KEY), set: (v: string) => AsyncStorage.setItem(KEY, v), clear: () => AsyncStorage.removeItem(KEY) }
+  : { get: () => SecureStore.getItemAsync(KEY), set: (v: string) => SecureStore.setItemAsync(KEY, v), clear: () => SecureStore.deleteItemAsync(KEY) }
+
+export type Trouble = 'offline' | 'off' | 'too_many' | 'email' | 'wrong_code'
+
+type Answer = { status: number; body: any }
+async function ask(code: string, method: string, path: string, more: { token?: string; body?: object } = {}): Promise<Answer | null> {
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), 12_000)
+  try {
+    const res = await fetch(`${API}/family${path}`, {
+      method,
+      signal: stop.signal,
+      headers: { Authorization: `School ${code}`, ...(more.token ? { 'X-Family-Token': more.token } : {}), ...(more.body ? { 'Content-Type': 'application/json' } : {}) },
+      body: more.body && JSON.stringify(more.body),
+    })
+    return { status: res.status, body: await res.json() }
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const troubleOf = (a: Answer | null): Trouble | null =>
+  !a || a.status >= 500 ? 'offline' : a.status === 409 || a.status === 401 ? 'off' : a.status === 429 ? 'too_many' : a.status >= 400 ? (a.body?.error === 'email' ? 'email' : 'wrong_code') : null
+
+type FamilyState = {
+  /** False until the keychain has been read. */
+  ready: boolean
+  signedIn: boolean
+  data: FamilyToDo | null
+  trouble: Trouble | null
+  refresh: () => Promise<void>
+  sendCode: (email: string) => Promise<{ trouble: Trouble | null; emailOff: boolean }>
+  signIn: (email: string, code: string) => Promise<Trouble | null>
+  signOut: () => Promise<void>
+}
+const Context = createContext<FamilyState | null>(null)
+
+export function FamilyProvider({ children }: { children: ReactNode }) {
+  const { follow, ready: known } = useSchool()
+  const [saved, setSaved] = useState<Session | null>(null)
+  const [ready, setReady] = useState(false)
+  const [data, setData] = useState<FamilyToDo | null>(null)
+  const [trouble, setTrouble] = useState<Trouble | null>(null)
+  const code = follow?.code
+  // Signed in at one school means nothing at another.
+  const token = saved && follow && saved.slug === follow.slug ? saved.token : null
+  const wanted = useRef(token)
+  wanted.current = token
+
+  useEffect(() => {
+    box.get().then((v) => setSaved(readSession(v))).catch(() => {}).finally(() => setReady(true))
+  }, [])
+
+  const forget = useCallback(async () => {
+    setSaved(null)
+    setData(null)
+    setTrouble(null)
+    await box.clear().catch(() => {})
+  }, [])
+
+  const refresh = useCallback(async () => {
+    if (!code || !token) return
+    const a = await ask(code, 'GET', '', { token })
+    if (wanted.current !== token) return
+    if (a?.status === 403) return forget()
+    setTrouble(troubleOf(a))
+    if (a?.status === 200) setData(a.body as FamilyToDo)
+  }, [code, token, forget])
+
+  useEffect(() => {
+    setData(null)
+    setTrouble(null)
+    if (!token) return
+    refresh()
+    const sub = AppState.addEventListener('change', (now) => now === 'active' && refresh())
+    return () => sub.remove()
+  }, [token, refresh])
+
+  const value = useMemo<FamilyState>(
+    () => ({
+      ready: ready && known,
+      signedIn: Boolean(token),
+      data,
+      trouble,
+      refresh,
+      sendCode: async (email) => {
+        const a = await ask(code!, 'POST', '/code', { body: { email } })
+        return { trouble: troubleOf(a), emailOff: a?.body?.emailOff === true }
+      },
+      signIn: async (email, typed) => {
+        const a = await ask(code!, 'POST', '/sign-in', { body: { email, code: typed } })
+        const wrong = troubleOf(a)
+        if (wrong) return wrong
+        const session = { slug: follow!.slug, token: String(a!.body.token) }
+        await box.set(JSON.stringify(session)).catch(() => {})
+        setSaved(session)
+        return null
+      },
+      signOut: async () => {
+        if (code && token) ask(code, 'DELETE', '', { token })
+        await forget()
+      },
+    }),
+    [ready, known, token, data, trouble, refresh, code, follow, forget],
+  )
+  return <Context.Provider value={value}>{children}</Context.Provider>
+}
+
+export function useFamily(): FamilyState {
+  const value = useContext(Context)
+  if (!value) throw new Error('useFamily needs FamilyProvider')
+  return value
+}

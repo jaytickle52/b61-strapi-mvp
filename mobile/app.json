@@ -18,6 +18,7 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
+      ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": false }],
       ["expo-notifications", { "defaultChannel": "alerts", "icon": "./assets/notification.png" }],
       ["expo-splash-screen", { "image": "./assets/splash.png", "backgroundColor": "#ffffff", "imageWidth": 160 }],
       ["expo-calendar", { "writeOnlyAccess": true, "writeOnlyCalendarPermission": "Used only when you add a school event to your own calendar.", "remindersPermission": false }]
