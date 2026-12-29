@@ -1,7 +1,8 @@
 // School app connection test: what /api/app/v1 gives the app, and above all
 // what it never gives (anything without the school's code, drafts, other
 // schools, staff-only fields). Also the shared school ID, and phone alerts
-// through a pretend Expo: start the site with APP_PUSH_URL=http://localhost:8799.
+// through a pretend Expo: start the site with APP_PUSH_URL=http://localhost:8799
+// (and This Week through a pretend Banner Connect: BANNER_CONNECT_URL=http://localhost:8798).
 //
 //   BASE_URL=http://localhost:3000 SMOKE_EMAIL=... SMOKE_PASSWORD=... node scripts/app-api.mjs
 //
@@ -358,6 +359,57 @@ async function main() {
   } finally {
     for (const [n] of phones) await device('nobody', { token: tok(n) }, 'DELETE')
     expo.close()
+  }
+
+  console.log('\nThis Week')
+  {
+    let answer = { status: 200, body: { thisWeek: null } }
+    const asked = []
+    const connect = createServer((req, res) => {
+      asked.push([req.url, req.headers.authorization])
+      res.writeHead(answer.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer.body))
+    })
+    await new Promise((r) => connect.listen(8798, r))
+    try {
+      const get = (query = '') => app(`/cedar-ridge/this-week${query}`)
+      check((await get()).json?.thisWeek === null, 'nothing sent yet: nothing to show')
+      check(asked[0]?.[0] === `/api/app/this-week/${cedar.sharedId}` && asked[0][1] === `School ${codes['cedar-ridge']}`, "asks for this school by its shared ID, with the parent's code")
+      const say = (text, href) => [{ runs: [{ t: 'Hi <b>all</b> ' }, { t: text, ...(href ? { href } : {}) }] }, { li: true, runs: [{ t: 'one' }] }, { li: true, runs: [{ t: 'two' }] }]
+      const event = (title, grades) => ({ title, time: '8:30 AM', place: null, grades })
+      answer.body.thisWeek = {
+        label: 'January 4 to 8',
+        week: '2027-01-04',
+        sentAt: '2027-01-01T20:00:00Z',
+        secret: 'not for phones',
+        parts: [
+          { name: 'Dr. Hayes', about: 'Head of School', grades: [], lines: say('here', 'https://example.org/?a=1&b="2"') },
+          { name: 'Mrs. Carter', about: '', grades: ['2'], lines: say('there', 'javascript:alert(1)') },
+          { name: 'Miss Joy', about: '', grades: ['PK'], lines: say('x') },
+        ],
+        todos: [{ title: 'Form', url: 'javascript:alert(1)', dueOn: '2027-01-06', grades: ['K', '2'] }],
+        days: [
+          { day: '2027-01-04', events: [event('Chapel', []), event('Trip', ['12'])], lunch: '' },
+          { day: '2027-01-05', events: [event('Senior day', ['12'])], lunch: '' },
+        ],
+      }
+      const all = await get()
+      const w = all.json?.thisWeek
+      check(w?.parts.length === 3 && w.days.length === 2 && w.label === 'January 4 to 8', 'no grades picked: all of it')
+      check(w?.parts[0].html.startsWith('<p>Hi &lt;b&gt;all&lt;/b&gt; <a href="https://example.org/?a=1&amp;b=') && w.parts[0].html.endsWith('<ul><li>one</li><li>two</li></ul>'), "a teacher's words can't carry code, and dashes are a list")
+      check(!/javascript:|secret|not for phones/.test(all.text), 'unsafe links and fields we don\u2019t know are left out')
+      check(w?.parts[2].grades.join() === 'Pre-K' && w.todos[0].grades.join() === 'Kindergarten,2nd Grade', "grades in the website's words")
+      const second = (await get('?grades=g2')).json?.thisWeek
+      check(second?.parts.map((p) => p.name).join() === 'Dr. Hayes,Mrs. Carter' && second.days.length === 1 && second.days[0].events.length === 1, 'picked grades: theirs and the whole school')
+      check((await get('?grades=ps')).json?.thisWeek?.parts.map((p) => p.name).join() === 'Dr. Hayes,Miss Joy', 'Preschool sees Pre-K')
+      const count = asked.length
+      check((await app('/K7QMZZZZ/this-week')).status === 401 && asked.length === count, 'a wrong code never reaches Banner Connect')
+      answer = { status: 401, body: {} }
+      check((await get()).json?.thisWeek === null, 'a school not set up there just has none')
+      answer = { status: 500, body: {} }
+      check((await get()).status === 502 && (await app('/cedar-ridge')).status === 200, "when Banner Connect is down the phone is told, and the rest works")
+    } finally {
+      connect.close()
+    }
   }
 
   console.log('\nRead-only')

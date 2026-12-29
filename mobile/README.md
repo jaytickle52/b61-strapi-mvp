@@ -8,6 +8,7 @@ One app for every school (iPhone and Android). A parent enters the code their sc
 - No sign-in. The only thing kept about a phone is what it needs for urgent alerts, if the parent turns them on: its push address, school and picked grades.
 - It is for families already at the school, so the website's Inquire, Visit and Apply buttons and footer links aren't in it. Staff tick **Leave out of the school app** on an open house or an application deadline.
 - Grades: a school ticks the ones it has in School settings > Parents, and tags news, events and announcements. Parents pick theirs in the app. Untagged items go to everyone.
+- This Week, the school's weekly message, is written in Banner Connect. Payload asks for it with the parent's code (`payload/src/app-api/this-week.ts`) and passes on the parts for their grades. It shows until that Saturday is over. The school needs the same Shared school ID in both places, and its app code entered in Banner Connect under This Week > Setup.
 - The last load is kept on the phone, so the app opens with no signal. It is cleared when the code stops working.
 
 ## Run it on a phone
