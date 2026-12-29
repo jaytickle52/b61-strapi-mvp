@@ -5,7 +5,8 @@ import { AppState } from 'react-native'
 /** Where the app reads from. EXPO_PUBLIC_API_URL points a test copy somewhere else. */
 export const API = `${(process.env.EXPO_PUBLIC_API_URL || 'https://websites.banner61.com').replace(/\/$/, '')}/api/app/v1`
 
-const SAVED = 'saved:'
+const SAVED = 'copy:'
+type Copy<T> = { at: number; data: T }
 const TIMEOUT = 12_000
 
 export type Problem = 'offline' | 'missing'
@@ -28,6 +29,8 @@ export type Loaded<T> = {
   data: T | null
   /** Set when the last try failed. `data` may still hold the copy from last time. */
   problem: Problem | null
+  /** When `data` was loaded. */
+  at: number
   loading: boolean
   refresh: () => Promise<void>
 }
@@ -38,9 +41,10 @@ export type Loaded<T> = {
  * app comes back to the front.
  */
 export function useApi<T>(path: string | null): Loaded<T> {
-  const [state, setState] = useState<{ path: string | null; data: T | null; problem: Problem | null; loading: boolean }>({
+  const [state, setState] = useState<{ path: string | null; data: T | null; at: number; problem: Problem | null; loading: boolean }>({
     path,
     data: null,
+    at: 0,
     problem: null,
     loading: path !== null,
   })
@@ -53,27 +57,28 @@ export function useApi<T>(path: string | null): Loaded<T> {
     try {
       const data = await load<T>(path)
       if (mine()) {
-        setState({ path, data, problem: null, loading: false })
-        AsyncStorage.setItem(SAVED + path, JSON.stringify(data)).catch(() => {})
+        const at = Date.now()
+        setState({ path, data, at, problem: null, loading: false })
+        AsyncStorage.setItem(SAVED + path, JSON.stringify({ at, data } satisfies Copy<T>)).catch(() => {})
       }
     } catch (e) {
       if (!mine()) return
       const missing = e instanceof Missing
       // Taken down on the website: drop the saved copy too.
       if (missing) AsyncStorage.removeItem(SAVED + path).catch(() => {})
-      setState((s) => ({ path, data: missing || s.path !== path ? null : s.data, problem: missing ? 'missing' : 'offline', loading: false }))
+      setState((s) => ({ path, data: missing || s.path !== path ? null : s.data, at: s.at, problem: missing ? 'missing' : 'offline', loading: false }))
     }
   }, [path])
 
   useEffect(() => {
-    setState({ path, data: null, problem: null, loading: path !== null })
+    setState({ path, data: null, at: 0, problem: null, loading: path !== null })
     if (path === null) return
     let live = true
     AsyncStorage.getItem(SAVED + path)
       .then((saved) => {
         if (live && saved) {
-          const data = JSON.parse(saved) as T
-          setState((s) => (s.path === path && s.data === null ? { ...s, data } : s))
+          const { at, data } = JSON.parse(saved) as Copy<T>
+          setState((s) => (s.path === path && s.data === null ? { ...s, at, data } : s))
         }
       })
       .catch(() => {})
@@ -86,8 +91,8 @@ export function useApi<T>(path: string | null): Loaded<T> {
   }, [path, refresh])
 
   // The first render after `path` changes still holds the old address's data.
-  const current = state.path === path ? state : { data: null, problem: null, loading: path !== null }
-  return { data: current.data, problem: current.problem, loading: current.loading, refresh }
+  const current = state.path === path ? state : { data: null, at: 0, problem: null, loading: path !== null }
+  return { data: current.data, at: current.at, problem: current.problem, loading: current.loading, refresh }
 }
 
 /** Clears every saved copy, when someone changes school. */

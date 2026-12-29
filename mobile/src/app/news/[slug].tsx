@@ -1,35 +1,31 @@
 import { useLocalSearchParams } from 'expo-router'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { plainDate } from '@/lib/days'
 import { useSchoolApi } from '@/lib/school'
+import { space } from '@/lib/tokens'
 import type { NewsPost } from '@/lib/types'
 import { Html } from '@/ui/Html'
-import { OfflineNote, Photo, ShareButton, styles, Type, waiting } from '@/ui/kit'
+import { OfflineNote, Photo, Type, Waiting } from '@/ui/kit'
+import { Detail } from '@/ui/Screen'
 
 export default function Post() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
   const post = useSchoolApi<NewsPost>(`/news/${encodeURIComponent(slug)}`)
   const n = post.data
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-      <OfflineNote from={post} />
-      {!n ? (
-        waiting(post, 'This post has been taken down.')
-      ) : (
-        <>
-          <Photo uri={n.photo?.large} alt={n.photo?.alt} style={s.photo} />
-          <View style={styles.pad}>
-            <View style={{ gap: 6 }}>
-              <Type size="title">{n.title}</Type>
-              <Type size="small" muted>{[n.date && plainDate(n.date), ...n.categories.map((c) => c.name)].filter(Boolean).join(' · ')}</Type>
-            </View>
-            {n.html ? <Html html={n.html} /> : n.summary ? <Type>{n.summary}</Type> : null}
-            {n.url ? <ShareButton title={n.title} url={n.url} /> : null}
+    <Detail back="News" home="/home" share={n?.url ? { title: n.title, url: n.url } : null}>
+      <Waiting on={post} missing="This Story Was Taken Down" />
+      {n ? (
+        <View style={{ gap: space.s20, paddingTop: space.s8 }}>
+          <OfflineNote from={post} />
+          <View style={{ gap: space.s8 }}>
+            <Type as="title">{n.title}</Type>
+            {n.date ? <Type as="caption">{plainDate(n.date)}</Type> : null}
           </View>
-        </>
-      )}
-    </ScrollView>
+          <Photo uri={n.photo?.large} alt={n.photo?.alt} />
+          {n.html ? <Html main html={n.html} /> : n.summary ? <Type>{n.summary}</Type> : null}
+        </View>
+      ) : null}
+    </Detail>
   )
 }
-
-const s = StyleSheet.create({ photo: { width: '100%', aspectRatio: 16 / 9 } })

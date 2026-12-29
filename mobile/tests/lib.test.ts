@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { contrast, paletteFor, readableOn } from '../src/lib/color'
-import { addMonths, byMonth, monthWeeks, notOver, onDay, today } from '../src/lib/days'
+import { contrast, schoolColors } from '../src/lib/color'
+import { addMonths, byMonth, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
+import { dayLabel, factLines, rowDetail, savedWhen, timeRange } from '../src/lib/when'
 import { htmlBlocks } from '../src/lib/html'
 import { calendarTimes, dial, googleUrl, subscribeUrl } from '../src/lib/links'
 
@@ -24,16 +25,47 @@ test('days: multi-day events show on every day, and ones under way sit in this m
   assert.deepEqual(byMonth([trip, game], '2027-01-01').map((g) => g.month), ['2027-01', '2027-02'])
 })
 
-test('colors: text can always be read, whatever a school picks', () => {
-  const base = { headingFont: '', bodyFont: '', uiFont: '', paper: '#f7f3ec', secondary: '#ffe08a', accent: '#ffd0d0' }
-  for (const [tone, background, text] of [['light', '#ffffff', '#111111'], ['dark', '#101218', '#f2efe9']] as const) {
-    for (const primary of ['#1f3a5f', '#ffe600', '#808080', '#ffffff', '#000000', 'nonsense']) {
-      const p = paletteFor({ ...base, tone, background, text, primary })
-      assert.ok(contrast(p.onPrimary, p.primary) >= 4.5, `${primary} band`)
-      for (const c of [p.text, p.muted, p.link]) for (const on of [p.background, p.card]) assert.ok(contrast(c, on) >= 4.5, `${c} on ${on} (${tone}, ${primary})`)
-    }
+test('colors: any school color comes out readable, and only as dark as it must be', () => {
+  for (const picked of ['#1e2d4a', '#2e5e4e', '#c9a227', '#5aa9e6', '#7a1f2b', '#ffe600', '#ffffff', '#000000', '#fc0', 'nonsense']) {
+    const c = schoolColors(picked)
+    for (const on of ['#ffffff', '#f2f3f0', c.schoolTint]) assert.ok(contrast(c.school, on) >= 4.5, `${picked} on ${on}`)
+    for (const fill of [c.school, c.schoolDeep]) assert.ok(contrast(c.onSchool, fill) >= 4.5, `${picked} button`)
   }
-  assert.equal(readableOn('#ffe600'), '#111111')
+  // The two schools written out in the design system.
+  assert.equal(schoolColors('#1e2d4a').school, '#1e2d4a')
+  assert.equal(schoolColors('#1e2d4a').schoolDeep, '#162035')
+  assert.equal(schoolColors('#2e5e4e').schoolDeep, '#214438')
+})
+
+const base = { allDay: false, startsAt: '2027-01-21T14:00:00.000Z', endsAt: '2027-01-21T16:00:00.000Z', firstDay: '2027-01-21', lastDay: '2027-01-21', location: 'Elementary building' }
+const NY = 'America/New_York'
+test('when: a date is never said twice', () => {
+  assert.equal(rowDetail(base, NY, '2027-01'), '9:00 to 11:00 AM, Elementary building')
+  assert.equal(dayLabel(base, '2027-01'), 'Thu')
+  assert.equal(rowDetail(base, NY), 'Thursday, 9:00 to 11:00 AM, Elementary building')
+  assert.equal(dayLabel(base), 'Jan')
+  assert.deepEqual(factLines(base, NY), ['Thursday, January 21', '9:00 to 11:00 AM'])
+  assert.equal(timeRange({ ...base, endsAt: '2027-01-21T17:00:00.000Z' }, NY), '9:00 AM to 12:00 PM')
+  assert.equal(timeRange({ ...base, endsAt: null }, NY), '9:00 AM')
+  const trip = { ...base, allDay: true, firstDay: '2026-12-23', lastDay: '2027-01-03', location: null }
+  assert.equal(rowDetail(trip, NY, '2026-12'), 'Through Sunday, January 3')
+  // Still going in January: the left side has to say December.
+  assert.equal(dayLabel(trip, '2027-01'), 'Dec')
+  assert.deepEqual(factLines(trip, NY), ['Wednesday, December 23', 'Through Sunday, January 3'])
+  assert.equal(rowDetail({ ...trip, lastDay: '2026-12-23' }, NY, '2026-12'), 'All day')
+})
+
+test('when: how old the saved copy is', () => {
+  const now = new Date(2026, 11, 28, 9, 0)
+  assert.equal(savedWhen(new Date(2026, 11, 28, 7, 42).getTime(), now), 'today at 7:42 AM')
+  assert.equal(savedWhen(new Date(2026, 11, 27, 23, 5).getTime(), now), 'yesterday at 11:05 PM')
+  assert.equal(savedWhen(new Date(2026, 11, 24, 7, 0).getTime(), now), 'Thursday, December 24 at 7:00 AM')
+})
+
+test('month: a break is a band, a one-day event a dot', () => {
+  const marks = monthMarks([{ firstDay: '2026-12-23', lastDay: '2027-01-03' }, { firstDay: '2026-12-10', lastDay: '2026-12-10' }], '2026-12')
+  assert.deepEqual([...marks.dot], ['2026-12-10'])
+  assert.equal(marks.band.size, 9)
 })
 
 test('html: each kind of content the website can send', () => {

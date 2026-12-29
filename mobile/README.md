@@ -1,6 +1,6 @@
 # Banner 61 school app
 
-One app for every school (iPhone and Android). A parent picks their school, and the app shows its news, events, staff and announcements in its own colors. Staff edit nothing here: everything comes from Payload.
+One app for every school (iPhone and Android). A parent picks their school, and the app shows its news, events, staff and announcements, with its color on everything you can tap. Staff edit nothing here: everything comes from Payload.
 
 - Built with Expo (React Native), SDK 58.
 - Reads the public connection at `https://websites.banner61.com/api/app/v1` (`payload/src/app-api`). Read-only, no sign-in, nothing about the parent is collected.
@@ -26,10 +26,14 @@ One app for every school (iPhone and Android). A parent picks their school, and 
 | Folder | What |
 | --- | --- |
 | `src/app/` | Screens. The file names are the routes. |
-| `src/ui/` | Shared pieces: text, buttons, rows, the news body (`Html.tsx`) |
-| `src/lib/` | Loading and saving (`api.ts`), the chosen school (`school.tsx`), colors, days, links |
+| `src/ui/` | The design system's components: buttons, rows, panels, filters (`kit.tsx`), screen bars (`Screen.tsx`), the news body (`Html.tsx`) |
+| `src/lib/` | Loading and saving (`api.ts`), the chosen school (`school.tsx`), design values (`tokens.ts`), school colors, days, event wording (`when.ts`), links |
 
 `banner61://school/<slug>` opens the app with that school picked, in store and test builds (not Expo Go).
+
+## Design
+
+The look comes from the [School App Design System](https://claude.ai/artifact/1stkAcuzY2AR972ZiL5wxX). Its colors, type and spacing are in `src/lib/tokens.ts` under the same names, so a change there is a change here. Each component follows that component's notes. The type is Figtree for every school. A school's color is darkened only if it's too light to read (`src/lib/color.ts`).
 
 ## Checks
 

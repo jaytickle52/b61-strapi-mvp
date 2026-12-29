@@ -1,90 +1,71 @@
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApi } from '@/lib/api'
-import { readableOn } from '@/lib/color'
 import { useSchool } from '@/lib/school'
+import { color, radius, space } from '@/lib/tokens'
 import type { SchoolCard } from '@/lib/types'
-import { Empty, GAP, Icon, OfflineNote, Photo, styles, Type, waiting } from '@/ui/kit'
+import { squareMark } from '@/lib/links'
+import { Empty, IconButton, OfflineNote, Photo, Row, Search, styles, Type, Waiting } from '@/ui/kit'
 
 /** First launch: which school do you follow? */
 export default function Pick() {
-  const { choose, colors, slug } = useSchool()
+  const { choose, slug } = useSchool()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const schools = useApi<{ schools: SchoolCard[] }>('')
   const [search, setSearch] = useState('')
   const all = schools.data?.schools
   const shown = useMemo(() => (all ?? []).filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase())), [all, search])
+  const back = Boolean(slug) && router.canGoBack()
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top + 24 }]}>
+    <View style={{ flex: 1, backgroundColor: color.white, paddingTop: insets.top + (back ? 2 : space.s16) }}>
+      {back ? (
+        <View style={{ paddingHorizontal: space.s8 }}>
+          <IconButton icon="close" label="Keep my school" onPress={() => router.back()} />
+        </View>
+      ) : null}
       <View style={s.head}>
-        {slug && router.canGoBack() ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Keep my school and go back" onPress={() => router.back()} style={s.back}>
-            <Icon name="arrow-back" size={24} color={colors.text} />
-          </Pressable>
-        ) : null}
-        <Type size="title">Find your school</Type>
-        <Type muted>News, events and alerts from the school you choose.</Type>
-        {(all?.length ?? 0) > 1 && (
-          <View style={[s.search, { borderColor: colors.line }]}>
-            <Icon name="search" size={19} color={colors.muted} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="School name"
-              placeholderTextColor={colors.muted}
-              accessibilityLabel="School name"
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-              style={[s.input, { color: colors.text }]}
-            />
-          </View>
-        )}
+        <View style={{ gap: space.s4 }}>
+          <Type as="title">Find Your School</Type>
+          <Type>News, events and closings from the school you choose.</Type>
+        </View>
+        {(all?.length ?? 0) > 1 ? <Search value={search} onChange={setSearch} placeholder="School name" label="Search for your school" /> : null}
+        <OfflineNote from={schools} />
       </View>
-      <OfflineNote from={schools} />
-      {waiting(schools) ?? (
+      <Waiting on={schools} />
+      {schools.data ? (
         <FlatList
           data={shown}
           keyExtractor={(x) => x.slug}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: GAP, paddingBottom: insets.bottom + 24 }}
-          ListEmptyComponent={<Empty title="No school by that name" text="Check the spelling. Your school may not be in the app yet." />}
-          renderItem={({ item }) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: item.slug === slug }}
-              onPress={async () => {
-                await choose(item.slug)
-                router.dismissTo('/home')
-              }}
-              style={({ pressed }) => [s.school, { borderColor: colors.line }, pressed && styles.pressed]}
-            >
-              {item.icon ? (
-                <Photo uri={item.icon} contain style={s.icon} />
-              ) : (
-                <View style={[s.icon, s.letter, { backgroundColor: item.primaryColor }]}>
-                  <Type size="item" color={readableOn(item.primaryColor)}>{item.name[0]}</Type>
-                </View>
-              )}
-              <Type size="item" style={styles.fill}>{item.name}</Type>
-              <Icon name="chevron-forward" size={18} color={colors.muted} />
-            </Pressable>
-          )}
+          contentContainerStyle={[styles.gutter, { paddingBottom: insets.bottom + space.s32 }]}
+          ListEmptyComponent={<Empty title="No School by That Name" text="Check the spelling. Your school may not be in the app yet." />}
+          renderItem={({ item, index }) => {
+            const mark = squareMark(item)
+            return (
+              <Row
+                person
+                first={index === 0}
+                label={item.name}
+                start={mark ? <Photo uri={mark} contain style={s.mark} /> : undefined}
+                onPress={async () => {
+                  await choose(item.slug)
+                  // Back to the tabs already open, when changing school; otherwise opens them.
+                  router.dismissTo('/home')
+                }}
+              />
+            )
+          }}
         />
-      )}
+      ) : null}
     </View>
   )
 }
 
 const s = StyleSheet.create({
-  head: { paddingHorizontal: GAP, paddingBottom: 12, gap: 8 },
-  back: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, marginTop: 10 },
-  input: { flex: 1, minHeight: 48, fontSize: 16 },
-  school: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-  icon: { width: 44, height: 44, borderRadius: 8 },
-  letter: { alignItems: 'center', justifyContent: 'center' },
+  head: { paddingHorizontal: space.s20, paddingBottom: space.s12, gap: space.s16 },
+  mark: { width: 44, height: 44, borderRadius: radius.control },
 })

@@ -1,15 +1,24 @@
 import { Image } from 'expo-image'
-import { useMemo, useState } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { htmlBlocks, type Block, type Span } from '@/lib/html'
 import { open } from '@/lib/open'
 import { useSchool } from '@/lib/school'
-import { Button, Icon, Type } from './kit'
+import { color, font, radius, space } from '@/lib/tokens'
+import { Button, Icon, Panel, Type } from './kit'
 
-/** A news body, event description or bio, drawn with the app's own text. */
-export function Html({ html }: { html: string | null | undefined }) {
+/** The first button in the body may be the screen's one main button; the rest are white. */
+const MainButton = createContext<Block | null>(null)
+
+/** A story, event description or bio. `main`: this screen has no main button of its own. */
+export function Html({ html, main }: { html: string | null | undefined; main?: boolean }) {
   const blocks = useMemo(() => (html ? htmlBlocks(html) : []), [html])
-  return blocks.length ? <Blocks blocks={blocks} /> : null
+  if (!blocks.length) return null
+  return (
+    <MainButton.Provider value={main ? (blocks.find((b) => b.type === 'button') ?? null) : null}>
+      <Blocks blocks={blocks} />
+    </MainButton.Provider>
+  )
 }
 
 function Spans({ spans }: { spans: Span[] }) {
@@ -19,10 +28,10 @@ function Spans({ spans }: { spans: Span[] }) {
       key={i}
       {...(s.href ? { onPress: () => open(s.href!), accessibilityRole: 'link' as const } : {})}
       style={[
-        s.bold && { fontWeight: '700' },
-        s.italic && { fontStyle: 'italic' },
+        s.bold && { fontFamily: s.italic ? font.semiboldItalic : font.semibold, color: color.ink },
+        s.italic && !s.bold && { fontFamily: font.italic },
         (s.underline || s.href || s.strike) && { textDecorationLine: s.strike ? 'line-through' : 'underline' },
-        s.href && { color: colors.link },
+        s.href && { color: colors.school },
       ]}
     >
       {s.text}
@@ -31,7 +40,7 @@ function Spans({ spans }: { spans: Span[] }) {
 }
 
 function BodyImage({ src, alt }: { src: string; alt: string }) {
-  const [ratio, setRatio] = useState(1.5)
+  const [ratio, setRatio] = useState(16 / 9)
   return (
     <Image
       source={{ uri: src }}
@@ -39,68 +48,97 @@ function BodyImage({ src, alt }: { src: string; alt: string }) {
       accessibilityLabel={alt || undefined}
       contentFit="cover"
       onLoad={(e) => e.source.width && e.source.height && setRatio(e.source.width / e.source.height)}
-      style={{ width: '100%', aspectRatio: ratio, borderRadius: 10 }}
+      style={{ width: '100%', aspectRatio: ratio, borderRadius: radius.panel }}
     />
   )
 }
 
-function Blocks({ blocks }: { blocks: Block[] }) {
+function Blocks({ blocks, gap = space.s16 }: { blocks: Block[]; gap?: number }) {
   return (
-    <View style={s.stack}>
+    <View style={{ gap }}>
       {blocks.map((b, i) => (
-        <One key={i} block={b} />
+        <One key={i} block={b} first={i === 0} />
       ))}
     </View>
   )
 }
 
-function One({ block: b }: { block: Block }) {
+/** Quote marks around a quote, unless the school typed its own. */
+function quoted(blocks: Block[]): Block[] {
+  const words = blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text' && b.style !== 'cite')
+  const all = words.flatMap((b) => b.spans.map((s) => s.text)).join('').trim()
+  if (!words.length || /^["\u201c\u2018']/.test(all)) return blocks
+  return blocks.map((b) => {
+    if (b !== words[0] && b !== words[words.length - 1]) return b
+    const spans = [...(b as (typeof words)[number]).spans]
+    if (b === words[0]) spans[0] = { ...spans[0], text: `\u201c${spans[0].text.trimStart()}` }
+    if (b === words[words.length - 1]) spans[spans.length - 1] = { ...spans[spans.length - 1], text: `${spans[spans.length - 1].text.trimEnd()}\u201d` }
+    return { ...b, spans } as Block
+  })
+}
+
+function One({ block: b, first }: { block: Block; first: boolean }) {
   const { colors } = useSchool()
+  const main = useContext(MainButton)
   switch (b.type) {
     case 'text':
-      if (b.style === 'h2') return <Type size="heading" style={s.before}><Spans spans={b.spans} /></Type>
-      if (b.style === 'h3') return <Type size="item" accessibilityRole="header" style={s.before}><Spans spans={b.spans} /></Type>
-      if (b.style === 'emphasis') return <Type style={s.emphasis}><Spans spans={b.spans} /></Type>
-      if (b.style === 'cite') return <Type size="small" muted><Spans spans={b.spans} /></Type>
+      if (b.style === 'h2') return <Type as="section" style={!first && s.heading}><Spans spans={b.spans} /></Type>
+      if (b.style === 'h3') return <Type as="item" accessibilityRole="header"><Spans spans={b.spans} /></Type>
+      if (b.style === 'emphasis') return <Type as="section" accessibilityRole="none"><Spans spans={b.spans} /></Type>
+      if (b.style === 'cite') return <Type as="detail"><Spans spans={b.spans} /></Type>
       return <Type selectable><Spans spans={b.spans} /></Type>
     case 'list':
       return (
-        <View style={s.list}>
+        <View style={{ gap: b.kind === 'check' ? space.s12 : space.s8 }}>
           {b.items.map((item, i) => (
-            <View key={i} style={s.item}>
-              <View style={s.bullet}>
-                {b.kind === 'check' ? (
-                  <Icon name={item.done ? 'checkbox' : 'square-outline'} size={20} color={colors.link} accessibilityLabel={item.done ? 'Done' : 'To do'} />
-                ) : (
-                  <Type>{b.kind === 'number' ? `${i + 1}.` : '•'}</Type>
-                )}
-              </View>
-              <View style={s.fill}><Blocks blocks={item.blocks} /></View>
+            <View key={i} style={[s.item, b.kind === 'check' && { gap: space.s12 }]}>
+              {b.kind === 'check' ? (
+                <Icon name={item.done ? 'checkbox' : 'square-outline'} size={24} color={colors.school} accessibilityLabel={item.done ? 'Done' : 'To do'} />
+              ) : (
+                <Type style={s.bullet}>{b.kind === 'number' ? `${i + 1}.` : '\u2022'}</Type>
+              )}
+              <View style={s.fill}><Blocks blocks={item.blocks} gap={space.s8} /></View>
             </View>
           ))}
         </View>
       )
     case 'quote':
-      return <View style={[s.quote, { borderColor: colors.mark }]}><Blocks blocks={b.blocks} /></View>
+      return (
+        <View style={s.quote}>
+          {quoted(b.blocks).map((q, i) =>
+            q.type === 'text' && q.style !== 'cite' ? (
+              <Type key={i} as="section" accessibilityRole="none"><Spans spans={q.spans} /></Type>
+            ) : (
+              <One key={i} block={q} first={i === 0} />
+            ),
+          )}
+        </View>
+      )
     case 'callout':
       return (
-        <View style={[s.callout, { backgroundColor: colors.card }]}>
-          <Icon name={b.tone === 'important' ? 'alert-circle' : b.tone === 'celebrate' ? 'star' : 'information-circle'} size={22} color={colors.link} />
-          <View style={s.fill}><Blocks blocks={b.blocks} /></View>
-        </View>
+        <Panel icon={b.tone === 'celebrate' ? 'star' : 'information-circle'}>
+          {b.blocks.map((q, i) =>
+            // The panel's title: a first line that is all bold.
+            i === 0 && q.type === 'text' && b.blocks.length > 1 && q.spans.every((x) => x.bold) ? (
+              <Type key={i} as="item">{q.spans.map((x) => x.text).join('')}</Type>
+            ) : (
+              <One key={i} block={q} first={i === 0} />
+            ),
+          )}
+        </Panel>
       )
     case 'image':
       return <BodyImage src={b.src} alt={b.alt} />
     case 'button':
-      return <Button label={b.label} onPress={() => open(b.href)} style={s.left} />
+      return <Button main={b === main} label={b.label} onPress={() => open(b.href)} />
     case 'table':
       return (
         <ScrollView horizontal>
-          <View style={{ borderTopWidth: 1, borderColor: colors.line }}>
+          <View style={s.table}>
             {b.rows.map((row, i) => (
-              <View key={i} style={[s.tr, { borderColor: colors.line }]}>
+              <View key={i} style={s.tr}>
                 {row.map((cell, j) => (
-                  <View key={j} style={s.td}><Type size="small" bold={cell.header}><Spans spans={cell.spans} /></Type></View>
+                  <View key={j} style={s.td}><Type as={cell.header ? 'label' : 'body'}><Spans spans={cell.spans} /></Type></View>
                 ))}
               </View>
             ))}
@@ -108,21 +146,17 @@ function One({ block: b }: { block: Block }) {
         </ScrollView>
       )
     case 'rule':
-      return <View style={{ height: 1, backgroundColor: colors.line }} />
+      return <View style={{ height: 1, backgroundColor: color.line }} />
   }
 }
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
-  stack: { gap: 14 },
-  before: { marginTop: 8 },
-  emphasis: { fontSize: 19, lineHeight: 28 },
-  list: { gap: 8 },
-  item: { flexDirection: 'row', gap: 8 },
-  bullet: { minWidth: 22, paddingTop: 1 },
-  quote: { borderLeftWidth: 3, paddingLeft: 16 },
-  callout: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 10 },
-  left: { alignSelf: 'flex-start' },
-  tr: { flexDirection: 'row', borderBottomWidth: 1 },
-  td: { width: 150, padding: 10 },
+  heading: { marginTop: 12 },
+  item: { flexDirection: 'row', gap: space.s8 },
+  bullet: { minWidth: 20 },
+  quote: { gap: space.s4, paddingVertical: space.s4 },
+  table: { borderTopWidth: 1, borderColor: color.line },
+  tr: { flexDirection: 'row', borderBottomWidth: 1, borderColor: color.line },
+  td: { width: 150, paddingVertical: 10, paddingRight: space.s16 },
 })

@@ -1,38 +1,40 @@
 import { useLocalSearchParams } from 'expo-router'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { dial } from '@/lib/links'
 import { open } from '@/lib/open'
 import { useSchoolApi } from '@/lib/school'
+import { space } from '@/lib/tokens'
 import type { Person } from '@/lib/types'
 import { Avatar } from '@/ui/Avatar'
 import { Html } from '@/ui/Html'
-import { Empty, OfflineNote, Row, styles, Type, waiting } from '@/ui/kit'
+import { Empty, OfflineNote, Row, Type, Waiting } from '@/ui/kit'
+import { Detail } from '@/ui/Screen'
 
 export default function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const staff = useSchoolApi<{ staff: Person[] }>('/staff')
   const p = staff.data?.staff.find((x) => String(x.id) === id)
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-      <OfflineNote from={staff} />
-      {!p ? (
-        (waiting(staff) ?? <Empty title="This person is no longer listed." />)
-      ) : (
-        <View style={styles.pad}>
-          <Avatar person={p} size={112} />
-          <View style={{ gap: 4 }}>
-            <Type size="title">{p.name}</Type>
-            <Type muted>{[p.role, p.department].filter(Boolean).join(' · ')}</Type>
+    <Detail back="Directory" home="/directory">
+      <Waiting on={staff} />
+      {staff.data && !p ? <Empty title="No Longer Listed" text="The school may have changed its directory." /> : null}
+      {p ? (
+        <View style={{ gap: space.s20, paddingTop: space.s8 }}>
+          <OfflineNote from={staff} />
+          <Avatar person={p} size={96} />
+          <View style={{ gap: space.s4 }}>
+            <Type as="title">{p.name}</Type>
+            <Type as="detail">{p.department && !p.role.toLowerCase().includes(p.department.toLowerCase()) ? `${p.role}, ${p.department}` : p.role}</Type>
           </View>
-          {(p.phone || p.email) && (
+          {p.phone || p.email ? (
             <View>
-              {p.phone ? <Row icon="call-outline" label="Call" detail={p.phone} onPress={() => open(dial(p.phone!))} last={!p.email} /> : null}
-              {p.email ? <Row icon="mail-outline" label="Email" detail={p.email} onPress={() => open(`mailto:${p.email}`)} last /> : null}
+              {p.phone ? <Row first icon="call-outline" label="Call" detail={p.phone} onPress={() => open(dial(p.phone!))} /> : null}
+              {p.email ? <Row first={!p.phone} icon="mail-outline" label="Email" detail={p.email} onPress={() => open(`mailto:${p.email}`)} /> : null}
             </View>
-          )}
+          ) : null}
           <Html html={p.html} />
         </View>
-      )}
-    </ScrollView>
+      ) : null}
+    </Detail>
   )
 }
