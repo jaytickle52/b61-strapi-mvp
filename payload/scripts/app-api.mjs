@@ -532,8 +532,8 @@ async function main() {
     await new Promise((r) => connect.listen(8798, r))
     try {
       const token = 'a'.repeat(64)
-      const go = async (method, path = '', { code = codes['cedar-ridge'], headers = {}, body } = {}) => {
-        const res = await fetch(`${BASE}/api/app/v1/family${path}`, { method, headers: { Authorization: `School ${code}`, ...headers }, body: body && JSON.stringify(body) })
+      const go = async (method, path = '', { code = codes['cedar-ridge'], headers = {}, body, part = 'family' } = {}) => {
+        const res = await fetch(`${BASE}/api/app/v1/${part}${path}`, { method, headers: { Authorization: `School ${code}`, ...headers }, body: body && JSON.stringify(body) })
         const text = await res.text()
         return { status: res.status, text, json: text ? JSON.parse(text) : null, cache: res.headers.get('cache-control') }
       }
@@ -573,6 +573,28 @@ async function main() {
       check((await go('GET')).status === 502, 'Banner Connect down: try later')
       const n = asked.length
       check((await go('GET', '', { code: 'K7QMZZZZ' })).status === 401 && (await go('POST', '')).status === 404 && (await go('POST', '/code/x')).status === 404 && (await go('GET', '/code')).status === 404 && asked.length === n, 'wrong school code and other addresses never reach Banner Connect')
+
+      const signed = { part: 'classes', headers: { 'X-Family-Token': token } }
+      const classesAt = `/api/app/classes/${cedar.sharedId}`
+      answer = { status: 200, body: { on: true, teach: 'https://connect.example.org/teach/x', secret: 1 } }
+      check((await go('GET', '', { part: 'classes' })).text === '{"on":true,"teach":"https://connect.example.org/teach/x"}', 'signed out: only that the school has classes, and where teachers post')
+      answer = { status: 401, body: {} }
+      check((await go('GET', '', { part: 'classes' })).json?.on === false && (await go('GET', '', signed)).status === 409, 'a school not set up there has no classes')
+      const file = { id: 'f', name: 'a.jpg', photo: true, url: 'https://connect.example.org/class-file/1', path: 'secret' }
+      const post = { id: 'p', classId: 'c', title: 'Zoo', lines: [{ runs: [{ t: '<i>Hi</i>' }] }], commentsOn: true, author: 'Mrs. Carter', at: '2027-01-04T15:00:00.000Z', files: [file, { ...file, url: 'javascript:alert(1)' }], faces: [{ id: 'love', emoji: '\u2764\ufe0f', label: 'Love', count: 1 }], mine: 'love', comments: [{ id: 'x', name: 'Mom', body: 'Fun', at: '2027-01-04T15:00:00.000Z', mine: true, personId: 'secret' }] }
+      answer = { status: 200, body: { timezone: 'America/New_York', children: [{ id: 'k', firstName: 'Ella', grade: '2', classes: ['c'] }], classes: [{ id: 'c', name: '2nd Grade', teachers: ['Mrs. Carter'] }], more: false, posts: [post] } }
+      const feed = await go('GET', '?before=2027-01-05T00:00:00.000Z', signed)
+      check(feed.json?.posts[0].html === '<p>&lt;i&gt;Hi&lt;/i&gt;</p>' && feed.json.posts[0].files.length === 1 && feed.json.children[0].grade === '2nd Grade' && !/secret|javascript/.test(feed.text), "their children's class posts, with nothing unsafe or extra in them")
+      check(asked.at(-1).to === `GET ${classesAt}?before=2027-01-05T00%3A00%3A00.000Z` && asked.at(-1).token === token && /no-store/.test(feed.cache ?? ''), 'older posts are asked for, and never kept by a cache')
+      answer = { status: 200, body: { ok: true } }
+      const faced = await go('POST', '/react', { ...signed, body: { post: 'p', face: 'love' } })
+      check(faced.text === '{"ok":true}' && asked.at(-1).to === `POST ${classesAt}/react` && JSON.parse(asked.at(-1).body).face === 'love', 'an emoji is passed on')
+      const undone = await go('DELETE', '/comment', { ...signed, body: { comment: 'x' } })
+      check(undone.status === 200 && asked.at(-1).to === `DELETE ${classesAt}/comment` && JSON.parse(asked.at(-1).body).comment === 'x', 'taking back a comment says which one')
+      answer = { status: 429, body: { error: 'too_many' } }
+      check((await go('POST', '/comment', { ...signed, body: { post: 'p', body: 'Hi' } })).status === 429, "a comment that couldn't be saved says why")
+      const seen = asked.length
+      check((await go('GET', '', { part: 'classes', code: 'K7QMZZZZ' })).status === 401 && (await go('POST', '', signed)).status === 404 && (await go('GET', '/react', signed)).status === 404 && asked.length === seen, 'class posts need the school code too')
     } finally {
       connect.close()
     }

@@ -27,6 +27,9 @@ export const ours = (grades: string[]) => grades.flatMap((g) => (g === 'PK' ? ['
 const names = (grades: string[]) => gradeOptions(ours(grades.filter((g) => g !== 'PK'))).map((g) => g.label)
 const labels = (grades: string[]) => [...(grades.includes('PK') ? ['Pre-K'] : []), ...names(grades)]
 
+/** One child's grade in our words. Banner Connect has one grade before Kindergarten; we have two. */
+export const gradeName = (grade: string): string | null => labels([grade])[0] ?? null
+
 /** A teacher's lines as the simple tags the app styles. */
 export function linesHtml(lines: Line[]) {
   const words = (l: Line) =>

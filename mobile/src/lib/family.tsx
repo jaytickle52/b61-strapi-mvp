@@ -21,12 +21,12 @@ const box = Platform.OS === 'web'
 
 export type Trouble = 'offline' | 'off' | 'too_many' | 'email' | 'wrong_code'
 
-type Answer = { status: number; body: any }
+export type Answer = { status: number; body: any }
 async function ask(code: string, method: string, path: string, more: { token?: string; body?: object } = {}): Promise<Answer | null> {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), 12_000)
   try {
-    const res = await fetch(`${API}/family${path}`, {
+    const res = await fetch(`${API}${path}`, {
       method,
       signal: stop.signal,
       headers: { Authorization: `School ${code}`, ...(more.token ? { 'X-Family-Token': more.token } : {}), ...(more.body ? { 'Content-Type': 'application/json' } : {}) },
@@ -55,6 +55,8 @@ type FamilyState = {
   signOut: () => Promise<void>
   /** Saves an answer and reads the list again. Null when it worked, or a sentence to show. */
   answer: (t: ToDo, said: Said) => Promise<string | null>
+  /** Asks for something else only this parent can see. Null with no connection, or once they're signed out. */
+  call: (method: string, path: string, body?: object) => Promise<Answer | null>
 }
 const Context = createContext<FamilyState | null>(null)
 
@@ -81,14 +83,25 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
     await box.clear().catch(() => {})
   }, [])
 
+  const call = useCallback(
+    async (method: string, path: string, body?: object) => {
+      if (!code || !token) return null
+      const a = await ask(code, method, path, { token, body })
+      if (wanted.current !== token) return null
+      if (a?.status !== 403) return a
+      await forget()
+      return null
+    },
+    [code, token, forget],
+  )
+
   const refresh = useCallback(async () => {
-    if (!code || !token) return
-    const a = await ask(code, 'GET', '', { token })
+    if (!token) return
+    const a = await call('GET', '/family')
     if (wanted.current !== token) return
-    if (a?.status === 403) return forget()
     setTrouble(troubleOf(a))
     if (a?.status === 200) setData(a.body as FamilyToDo)
-  }, [code, token, forget])
+  }, [call, token])
 
   useEffect(() => {
     setData(null)
@@ -107,11 +120,11 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       trouble,
       refresh,
       sendCode: async (email) => {
-        const a = await ask(code!, 'POST', '/code', { body: { email } })
+        const a = await ask(code!, 'POST', '/family/code', { body: { email } })
         return { trouble: troubleOf(a), emailOff: a?.body?.emailOff === true }
       },
       signIn: async (email, typed) => {
-        const a = await ask(code!, 'POST', '/sign-in', { body: { email, code: typed } })
+        const a = await ask(code!, 'POST', '/family/sign-in', { body: { email, code: typed } })
         const wrong = troubleOf(a)
         if (wrong) return wrong
         const session = { slug: follow!.slug, token: String(a!.body.token) }
@@ -120,18 +133,19 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
         return null
       },
       answer: async (t, said) => {
-        const a = await ask(code!, 'POST', '/answer', { token: token!, body: { family: t.answer!.family, id: t.id, said } })
+        const a = await ask(code!, 'POST', '/family/answer', { token: token!, body: { family: t.answer!.family, id: t.id, said } })
         // Also when it failed: a spot that was just taken should show as taken.
         if (a) await refresh()
         if (a?.status === 200) return null
         return a?.status === 422 && a.body?.message ? String(a.body.message) : 'That didn’t go through. Check your signal or Wi-Fi, then try again.'
       },
+      call,
       signOut: async () => {
-        if (code && token) ask(code, 'DELETE', '', { token })
+        if (code && token) ask(code, 'DELETE', '/family', { token })
         await forget()
       },
     }),
-    [ready, known, token, data, trouble, refresh, code, follow, forget],
+    [ready, known, token, data, trouble, refresh, call, code, follow, forget],
   )
   return <Context.Provider value={value}>{children}</Context.Provider>
 }

@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 import type { School } from '@/payload-types'
-import { gradeOptions } from '@/school/grades'
-import { bannerConnect, linesHtml, ours, type Line } from './this-week'
+import { askConnect, TOKEN } from './ask-connect'
+import { gradeName, linesHtml, ours, type Line } from './this-week'
 import { outside } from './urls'
 
 /*
@@ -32,34 +32,14 @@ type ToDo = {
 }
 
 const PATHS: Record<string, string> = { 'GET ': '', 'DELETE ': '', 'POST code': '/code', 'POST sign-in': '/sign-in', 'POST answer': '/answer' }
-const TOKEN = /^[0-9a-f]{64}$/
 
 /** What to answer: the status and body. Null for an address we don't have. */
 export async function family(req: NextRequest, school: School, item: string): Promise<{ status: number; body: unknown } | null> {
   const path = PATHS[`${req.method} ${item}`]
   if (path === undefined) return null
-  if (!school.sharedId) return { status: 409, body: { error: 'off' } }
-  const token = req.headers.get('x-family-token') ?? ''
-  const typed = req.method === 'POST' ? (await req.text().catch(() => '')).slice(0, 2000) : undefined
-  let res: Response
-  let body: any
-  try {
-    res = await fetch(`${bannerConnect()}/api/app/family/${school.sharedId}${path}`, {
-      method: req.method,
-      headers: { Authorization: `School ${school.appCode}`, 'Content-Type': 'application/json', ...(TOKEN.test(token) ? { 'X-Family-Token': token } : {}) },
-      body: typed,
-      signal: AbortSignal.timeout(8000),
-      cache: 'no-store',
-    })
-    body = await res.json()
-  } catch (err) {
-    console.error('family:', err instanceof Error ? err.name : 'no answer')
-    return { status: 502, body: { error: 'later' } }
-  }
-  // Not set up there, or set up with an older code. Not our own 401, which tells the app its school code is wrong.
-  if (res.status === 401) return { status: 409, body: { error: 'off' } }
-  if (res.status >= 500) return { status: 502, body: { error: 'later' } }
-  if (!res.ok) return { status: res.status, body: { error: String(body?.error ?? 'later'), ...(typeof body?.message === 'string' ? { message: body.message } : {}) } }
+  const got = await askConnect(req, school, `family/${school.sharedId}${path}`)
+  if (!got.ok) return got.answer
+  const { body } = got
   if (req.method === 'DELETE' || item === 'answer') return { status: 200, body: { ok: true } }
   if (item === 'code') return { status: 200, body: { ok: true, emailOff: body.emailOff === true } }
   if (item === 'sign-in') return TOKEN.test(body.token) ? { status: 200, body: { token: body.token } } : { status: 502, body: { error: 'later' } }
@@ -69,11 +49,7 @@ export async function family(req: NextRequest, school: School, item: string): Pr
       ? [{ id: t.id, kind: t.kind, title: t.title, dueOn: t.dueOn, done: t.done, html: linesHtml(t.lines), children: t.children.map((c) => c.firstName), mine: t.mine, left: t.left, page, url: t.url ? outside(t.url) : null, answer: answerOf(t) }]
       : []
   })
-  const children = ((body.children ?? []) as { firstName: string; grade: string }[]).map((c) => {
-    const grades = ours([c.grade])
-    // Banner Connect has one grade before Kindergarten; we have two.
-    return { firstName: c.firstName, grades, grade: c.grade === 'PK' ? 'Pre-K' : (gradeOptions(grades)[0]?.label ?? null) }
-  })
+  const children = ((body.children ?? []) as { firstName: string; grade: string }[]).map((c) => ({ firstName: c.firstName, grades: ours([c.grade]), grade: gradeName(c.grade) }))
   return { status: 200, body: { email: body.email, today: body.today, toDo, children } }
 }
 
