@@ -147,6 +147,9 @@ export const staffCard = (p: Staff, u: Urls) => ({
   department: p.department || null,
   email: p.email || null,
   phone: p.phone || null,
+  /** The grades they teach, as values (g2). Empty for anyone who isn't a teacher. */
+  teaches: cleanGrades(p.grades),
   photo: photo(p.photo, u),
+  /** Not shown since December 2026. Phones with an older copy of the app still show it. */
   html: bodyHtml(p.bio, u),
 })

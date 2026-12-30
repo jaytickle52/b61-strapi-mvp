@@ -2,16 +2,16 @@ import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 import { dial } from '@/lib/links'
 import { open } from '@/lib/open'
-import { useSchoolApi } from '@/lib/school'
+import { useSchool, useSchoolApi } from '@/lib/school'
 import { space } from '@/lib/tokens'
 import type { Person } from '@/lib/types'
 import { Avatar } from '@/ui/Avatar'
-import { Html } from '@/ui/Html'
 import { Empty, OfflineNote, Row, Type, Waiting } from '@/ui/kit'
 import { Detail } from '@/ui/Screen'
 
 export default function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const office = useSchool().config.data?.contact.phone
   const staff = useSchoolApi<{ staff: Person[] }>('/staff')
   const p = staff.data?.staff.find((x) => String(x.id) === id)
   return (
@@ -31,8 +31,12 @@ export default function PersonScreen() {
               {p.phone ? <Row first icon="call-outline" label="Call" detail={p.phone} onPress={() => open(dial(p.phone!))} /> : null}
               {p.email ? <Row first={!p.phone} icon="mail-outline" label="Email" detail={p.email} onPress={() => open(`mailto:${p.email}`)} /> : null}
             </View>
-          ) : null}
-          <Html html={p.html} />
+          ) : (
+            <View style={{ gap: space.s12 }}>
+              <Type>No contact info is listed for {p.name}.{office ? ' The school office can help you reach them.' : ''}</Type>
+              {office ? <Row first icon="call-outline" label="Call the School Office" detail={office} onPress={() => open(dial(office))} /> : null}
+            </View>
+          )}
         </View>
       ) : null}
     </Detail>

@@ -5516,6 +5516,11 @@ export interface Staff {
     [k: string]: unknown;
   } | null;
   photo?: (number | null) | Media;
+  /**
+   * For teachers: puts them under My Teachers in the school app for parents with a child in these grades. Leave empty for everyone else.
+   */
+  grades?:
+    ('ps' | 'pk' | 'k' | 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6' | 'g7' | 'g8' | 'g9' | 'g10' | 'g11' | 'g12')[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -9340,6 +9345,7 @@ export interface StaffSelect<T extends boolean = true> {
   phone?: T;
   bio?: T;
   photo?: T;
+  grades?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

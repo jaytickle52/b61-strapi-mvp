@@ -259,5 +259,6 @@ export const Staff: CollectionConfig = {
     { name: 'phone', type: 'text', maxLength: 40, admin: { description: 'A school number families may call, e.g. (864) 555-0100 ext. 12. For the school app; not on the website yet. Published staff details are public, so no personal numbers.' } },
     describedField('bio', { admin: { description: 'Shown on the person\'s own page; staff cards show the first sentence or two. Use + or / for a Quote, Emphasis line or Callout; headings for parts of a longer bio.' } }),
     { name: 'photo', type: 'upload', relationTo: 'media' },
+    { ...gradesField('For teachers: puts them under My Teachers in the school app for parents with a child in these grades. Leave empty for everyone else.'), label: 'Grades they teach' },
   ],
 }

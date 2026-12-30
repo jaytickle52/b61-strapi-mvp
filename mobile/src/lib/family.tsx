@@ -5,7 +5,7 @@ import { AppState, Platform } from 'react-native'
 import { API } from './api'
 import { readSession, type Session } from './session'
 import { useSchool } from './school'
-import type { FamilyToDo } from './types'
+import type { FamilyToDo, Said, ToDo } from './types'
 
 /*
  * The parent signed in on this phone, and their To Do. Only the sign-in is
@@ -53,6 +53,8 @@ type FamilyState = {
   sendCode: (email: string) => Promise<{ trouble: Trouble | null; emailOff: boolean }>
   signIn: (email: string, code: string) => Promise<Trouble | null>
   signOut: () => Promise<void>
+  /** Saves an answer and reads the list again. Null when it worked, or a sentence to show. */
+  answer: (t: ToDo, said: Said) => Promise<string | null>
 }
 const Context = createContext<FamilyState | null>(null)
 
@@ -116,6 +118,13 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
         await box.set(JSON.stringify(session)).catch(() => {})
         setSaved(session)
         return null
+      },
+      answer: async (t, said) => {
+        const a = await ask(code!, 'POST', '/answer', { token: token!, body: { family: t.answer!.family, id: t.id, said } })
+        // Also when it failed: a spot that was just taken should show as taken.
+        if (a) await refresh()
+        if (a?.status === 200) return null
+        return a?.status === 422 && a.body?.message ? String(a.body.message) : 'That didn’t go through. Check your signal or Wi-Fi, then try again.'
       },
       signOut: async () => {
         if (code && token) ask(code, 'DELETE', '', { token })
