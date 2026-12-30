@@ -1,14 +1,14 @@
-import { Redirect } from 'expo-router'
+import { Redirect, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
 import { longDay } from '@/lib/days'
 import { useFamily, type Trouble } from '@/lib/family'
 import { open } from '@/lib/open'
 import { useSchool } from '@/lib/school'
 import { toDoLine } from '@/lib/session'
-import { color, font, radius, space } from '@/lib/tokens'
+import { color, space } from '@/lib/tokens'
 import type { ToDo } from '@/lib/types'
-import { Button, Empty, Icon, Panel, Row, TextLink, Type, type IconName } from '@/ui/kit'
+import { Button, Empty, Field, Panel, Problem, Row, TextLink, Type, type IconName } from '@/ui/kit'
 import { Detail } from '@/ui/Screen'
 
 /** What's needed from this family. A parent signs in once with a code sent to their email. */
@@ -32,12 +32,14 @@ const ICON: Record<ToDo['kind'], IconName> = { sign: 'create-outline', signup: '
 
 function List() {
   const { data, trouble, refresh, signOut } = useFamily()
-  // Answers are given on the family's own page. Coming back from it reads the list again.
+  const router = useRouter()
   const go = async (t: ToDo) => {
+    if (t.answer) return router.push({ pathname: '/needed/[id]', params: { id: t.id, family: t.answer.family } })
+    // The school's side is older than this app: answer on the web, and read the list again after.
     await open(t.page)
     refresh()
   }
-  const rows = (list: ToDo[]) => list.map((t, i) => <Row key={t.id} first={i === 0} icon={t.done ? 'checkmark-circle' : ICON[t.kind]} label={t.title} detail={toDoLine(t, longDay)} onPress={() => go(t)} />)
+  const rows = (list: ToDo[]) => list.map((t, i) => <Row key={`${t.answer?.family}${t.id}`} first={i === 0} icon={t.done ? 'checkmark-circle' : ICON[t.kind]} label={t.title} detail={toDoLine(t, longDay)} onPress={() => go(t)} />)
   const left = data?.toDo.filter((t) => !t.done) ?? []
   const done = data?.toDo.filter((t) => t.done) ?? []
   return (
@@ -107,12 +109,7 @@ function SignIn() {
       setTrouble(wrong)
     }
   }
-  const problem = trouble ? (
-    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.problem}>
-      <Icon name="alert-circle" size={20} color={color.alert} />
-      <Type style={{ flex: 1, color: color.alert }}>{SAY[trouble]}</Type>
-    </View>
-  ) : null
+  const problem = trouble ? <Problem>{SAY[trouble]}</Problem> : null
 
   if (sent)
     return (
@@ -125,7 +122,7 @@ function SignIn() {
           </Panel>
         ) : null}
         <View style={{ gap: space.s8 }}>
-          <Field label="6-digit code" value={code} onChange={(t) => { setCode(t); setTrouble(null) }} onSubmit={enter} code bad={Boolean(trouble)} />
+          <Field label="6-digit code" value={code} onChange={(t) => { setCode(t); setTrouble(null) }} onSubmit={enter} kind="code" bad={Boolean(trouble)} />
           {problem}
         </View>
         <Button main disabled={busy || digits.length !== 6} label={busy ? 'One Moment…' : 'Sign In'} onPress={enter} />
@@ -136,7 +133,7 @@ function SignIn() {
     <>
       <Type>Sign permission slips, take a volunteer spot and see what’s due. Enter the email your school has for you, and we’ll send you a code.</Type>
       <View style={{ gap: space.s8 }}>
-        <Field label="Your email" value={email} onChange={(t) => { setEmail(t); setTrouble(null) }} onSubmit={send} bad={Boolean(trouble)} />
+        <Field label="Your email" value={email} onChange={(t) => { setEmail(t); setTrouble(null) }} onSubmit={send} kind="email" bad={Boolean(trouble)} />
         {problem}
       </View>
       <Button main disabled={busy || !address} label={busy ? 'One Moment…' : 'Email Me a Code'} onPress={send} />
@@ -144,33 +141,7 @@ function SignIn() {
   )
 }
 
-function Field({ label, value, onChange, onSubmit, code, bad }: { label: string; value: string; onChange: (t: string) => void; onSubmit: () => void; code?: boolean; bad?: boolean }) {
-  const { colors } = useSchool()
-  const [focused, setFocused] = useState(false)
-  return (
-    <View style={{ gap: space.s8 }}>
-      <Type as="label">{label}</Type>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        onSubmitEditing={onSubmit}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        accessibilityLabel={label}
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        returnKeyType="go"
-        {...(code ? { keyboardType: 'number-pad' as const, autoComplete: 'one-time-code' as const, textContentType: 'oneTimeCode' as const, maxLength: 7 } : { keyboardType: 'email-address' as const, autoComplete: 'email' as const, textContentType: 'emailAddress' as const })}
-        style={[s.field, code && { fontSize: 24, letterSpacing: 4, fontFamily: font.semibold }, bad ? { borderColor: color.alert } : focused && { borderColor: colors.school }, (focused || bad) && { borderWidth: 2, paddingHorizontal: 15 }]}
-      />
-    </View>
-  )
-}
-
 const s = StyleSheet.create({
   page: { paddingTop: space.s8, gap: space.s20 },
-  field: { minHeight: 52, paddingHorizontal: 16, borderWidth: 1, borderColor: color.fieldEdge, borderRadius: radius.control, fontSize: 17, fontFamily: font.regular, color: color.ink, outlineWidth: 0 },
-  problem: { flexDirection: 'row', gap: space.s8 },
   account: { gap: space.s4, paddingTop: space.s12 },
 })

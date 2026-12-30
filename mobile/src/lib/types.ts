@@ -79,7 +79,8 @@ export type Person = {
   email: string | null
   phone: string | null
   photo: Photo | null
-  html: string | null
+  /** Grade values they teach. Empty for anyone who isn't a teacher; missing in a copy saved by an older app. */
+  teaches?: string[]
 }
 /** The weekly message, already picked for this family's grades. Grades are labels; empty for the whole school. */
 export type ThisWeek = {
@@ -104,7 +105,20 @@ export type ToDo = {
   mine: string[]
   /** Spots still open. */
   left: number
-  /** The family's own page, where they answer. */
+  /** The family's own page on the web, for when `answer` is missing. */
   page: string
+  /** Something to open before marking it done, like a form or a payment. */
+  url?: string | null
+  /** What it takes to answer in the app. */
+  answer?: {
+    family: string
+    /** Which words were on the screen, so nobody signs ones that changed. */
+    words: string
+    children: { id: string; firstName: string; yes: boolean | null; signedBy: string | null }[]
+    spots: { id: string; label: string; left: number; mine: boolean }[]
+  } | null
 }
-export type FamilyToDo = { email: string; today: string; toDo: ToDo[] }
+/** What a parent says: yes or no for each child, one spot on or off, or done. */
+export type Said = { slip: Record<string, boolean>; name: string; words: string } | { spot: string; on: boolean } | { done: boolean }
+export type FamilyChild = { firstName: string; grade: string | null; grades: string[] }
+export type FamilyToDo = { email: string; today: string; toDo: ToDo[]; children?: FamilyChild[] }

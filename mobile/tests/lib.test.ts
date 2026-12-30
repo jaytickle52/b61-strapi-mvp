@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { contrast, schoolColors } from '../src/lib/color'
+import { teacherGroups } from '../src/lib/teachers'
 import { readSession, toDoCount, toDoLine } from '../src/lib/session'
 import { addMonths, byMonth, currentWeek, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
 import { dayLabel, factLines, rowDetail, savedWhen, timeRange } from '../src/lib/when'
@@ -144,4 +145,14 @@ test('saved choice: anything unreadable asks for the code again', () => {
   const f = { code: 'K7QM3XVP', slug: 'x', grades: ['k'], alerts: true }
   assert.deepEqual(readFollow(JSON.stringify(f)), f)
   for (const bad of [null, '', 'cedar-ridge', '{}', '[]', '{"code":1}']) assert.equal(readFollow(bad), null)
+})
+
+test('My Teachers: each child by grade, homeroom first, picked grades when signed out', () => {
+  const who = (id: number, name: string, teaches?: string[]) => ({ id, name, role: '', department: null, email: null, phone: null, photo: null, teaches })
+  const staff = [who(1, 'Music', ['k', 'g1', 'g2']), who(2, 'Head'), who(3, 'Second', ['g2']), who(4, 'Office', [])]
+  const names = (g: ReturnType<typeof teacherGroups>) => g.map((x) => `${x.title}: ${x.teachers.map((p) => p.name)}`)
+  const kids = [{ firstName: 'Ella', grade: '2nd Grade', grades: ['g2'] }, { firstName: 'Ty', grade: '8th Grade', grades: ['g8'] }]
+  assert.deepEqual(names(teacherGroups(staff, kids, [])), ['Ella, 2nd Grade: Second,Music', 'Ty, 8th Grade: '])
+  assert.deepEqual(names(teacherGroups(staff, undefined, [{ value: 'k', label: 'Kindergarten' }])), ['Kindergarten: Music'])
+  assert.deepEqual(teacherGroups(staff, [], []), [])
 })

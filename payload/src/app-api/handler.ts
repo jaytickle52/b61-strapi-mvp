@@ -30,7 +30,8 @@ import { requestOrigin, urlsFor } from './urls'
  *     news, events, announcements and this-week take ?grades=k,g2: those plus whole-school items.
  *   POST   /api/app/v1/family/code     { email }: email this parent a code
  *   POST   /api/app/v1/family/sign-in  { email, code }: { token } for this phone
- *   GET    /api/app/v1/family          the parent's To Do, with the token in X-Family-Token; 403 when signed out
+ *   POST   /api/app/v1/family/answer   { family, id, said }: sign a slip, take a spot, mark done; 422 with a message to show when it can't be
+ *   GET    /api/app/v1/family          the parent's children and To Do, with the token in X-Family-Token; 403 when signed out
  *   DELETE /api/app/v1/family          sign out
  *   POST   /api/app/v1/alert           { id }: Banner Connect sent or changed an urgent alert; we go and read it (connect-alert.ts)
  *   GET    /api/app/v1/forms           published pages that hold a form, for Banner Connect's list; also when the app is off (forms.ts)

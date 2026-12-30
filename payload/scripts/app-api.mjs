@@ -219,10 +219,11 @@ async function main() {
   check(!/Pop-up|Tomorrow bar|Over bar|Draft bar/.test(bars.text), 'no pop-ups, drafts, or bars that are over or not started')
 
   console.log('\nStaff')
-  await make('staff', { school: cedar.id, name: `App Teacher ${RUN}`, role: 'Teacher', phone: '(864) 555-0100', email: 'teacher@example.com' })
+  await make('staff', { school: cedar.id, name: `App Teacher ${RUN}`, role: 'Teacher', phone: '(864) 555-0100', email: 'teacher@example.com', grades: ['g2', 'k'] })
   await make('staff', { school: cedar.id, name: `App Draft Teacher ${RUN}`, role: 'Teacher', _status: 'draft' })
   const staff = await app('/cedar-ridge/staff')
   check(staff.json?.staff?.find((p) => p.name === `App Teacher ${RUN}`)?.phone === '(864) 555-0100', 'staff with phone and email')
+  check(staff.json?.staff?.find((p) => p.name === `App Teacher ${RUN}`)?.teaches.join() === 'k,g2', 'and the grades they teach')
   check(!staff.text.includes('App Draft Teacher'), 'no draft staff')
   const withPhoto = staff.json?.staff?.find((p) => p.photo)
   if (withPhoto) check((await fetch(withPhoto.photo.medium)).status === 200, 'staff photos open from their full address')
@@ -550,6 +551,18 @@ async function main() {
       const list = await go('GET', '', { headers: { 'X-Family-Token': token } })
       check(list.json?.toDo.length === 1 && list.json.toDo[0].children.join() === 'Ella' && list.json.toDo[0].html === '<p>&lt;i&gt;Hi&lt;/i&gt;</p>' && asked.at(-1).token === token, 'their list, with nothing unsafe in it')
       check(/no-store/.test(list.cache ?? ''), 'never kept by a cache')
+      check(list.json.toDo[0].answer === null && list.json.children.length === 0, 'a Banner Connect without answers in the app still works')
+      const full = { ...item, url: 'https://example.org/form', family: 'f', words: 'w', spots: [], children: [{ id: 'c', firstName: 'Ella', yes: null, signedBy: null }] }
+      answer = { status: 200, body: { email: 'mom@example.org', today: '2027-01-04', toDo: [full], children: [{ firstName: 'Ella', grade: '2' }, { firstName: 'Ty', grade: 'PK' }] } }
+      const now = (await go('GET', '', { headers: { 'X-Family-Token': token } })).json
+      check(now.children[0].grades.join() === 'g2' && now.children[0].grade === '2nd Grade' && now.children[1].grades.join() === 'ps,pk' && now.children[1].grade === 'Pre-K', "their children's grades, in our words")
+      check(now.toDo[0].answer.words === 'w' && now.toDo[0].answer.children[0].id === 'c' && now.toDo[0].url === 'https://example.org/form', 'what the app needs to answer')
+      answer = { status: 200, body: { ok: true, secret: 1 } }
+      const said = await go('POST', '/answer', { headers: { 'X-Family-Token': token }, body: { family: 'f', id: '1', said: { done: true } } })
+      check(said.text === '{"ok":true}' && asked.at(-1).to === `POST ${at}/answer` && asked.at(-1).token === token && JSON.parse(asked.at(-1).body).said.done === true, 'an answer is passed on')
+      answer = { status: 422, body: { error: 'answer', message: 'Full.' } }
+      const no = await go('POST', '/answer', { headers: { 'X-Family-Token': token }, body: {} })
+      check(no.status === 422 && no.json.message === 'Full.', "and why it couldn't be saved")
       await go('GET', '', { headers: { 'X-Family-Token': 'x y' } })
       check(asked.at(-1).token === undefined, 'only a real token is passed on')
       answer = { status: 403, body: { error: 'signed_out' } }

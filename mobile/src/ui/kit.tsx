@@ -22,12 +22,13 @@ export function Type({ as = 'body', style, ...rest }: TextProps & { as?: keyof t
 }
 
 /** Starts an action. `main` is the screen's one button in the school color; the rest are white. */
-export function Button({ label, onPress, icon, main, disabled, style }: { label: string; onPress: () => void; icon?: IconName; main?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Button({ label, spoken, onPress, icon, main, disabled, style }: { label: string; /** When the label alone doesn't say what it's for. */ spoken?: string; onPress: () => void; icon?: IconName; main?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   const { colors } = useSchool()
   const ink = disabled ? color.muted : main ? colors.onSchool : color.ink
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={spoken}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -118,6 +119,46 @@ export function Search({ value, onChange, placeholder, label }: { value: string;
         clearButtonMode="while-editing"
         style={styles.searchInput}
       />
+    </View>
+  )
+}
+
+const TYPING = {
+  code: { keyboardType: 'number-pad', autoComplete: 'one-time-code', textContentType: 'oneTimeCode', maxLength: 7, autoCapitalize: 'none' },
+  email: { keyboardType: 'email-address', autoComplete: 'email', textContentType: 'emailAddress', autoCapitalize: 'none' },
+  name: { autoComplete: 'name', textContentType: 'name', maxLength: 100, autoCapitalize: 'words' },
+} as const
+
+/** One line to type, with its name above it. */
+export function Field({ label, value, onChange, onSubmit, kind, bad }: { label: string; value: string; onChange: (t: string) => void; onSubmit: () => void; kind: keyof typeof TYPING; bad?: boolean }) {
+  const { colors } = useSchool()
+  const [focused, setFocused] = useState(false)
+  return (
+    <View style={{ gap: space.s8 }}>
+      <Type as="label">{label}</Type>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        onSubmitEditing={onSubmit}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        accessibilityLabel={label}
+        autoCorrect={false}
+        spellCheck={false}
+        returnKeyType="go"
+        {...TYPING[kind]}
+        style={[styles.field, kind === 'code' && { fontSize: 24, letterSpacing: 4, fontFamily: font.semibold }, bad ? { borderColor: color.alert } : focused && { borderColor: colors.school }, (focused || bad) && { borderWidth: 2, paddingHorizontal: 15 }]}
+      />
+    </View>
+  )
+}
+
+/** What went wrong, read out as soon as it shows. */
+export function Problem({ children }: { children: string }) {
+  return (
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.problem}>
+      <Icon name="alert-circle" size={20} color={color.alert} />
+      <Type style={{ flex: 1, color: color.alert }}>{children}</Type>
     </View>
   )
 }
@@ -255,6 +296,8 @@ export const styles = StyleSheet.create({
   switchOn: { backgroundColor: color.white, borderColor: color.edge },
   search: { minHeight: space.tap, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderWidth: 1, borderColor: color.fieldEdge, borderRadius: radius.control, backgroundColor: color.white },
   searchInput: { flex: 1, minHeight: 44, fontSize: 16, fontFamily: font.regular, color: color.ink, outlineWidth: 0 },
+  field: { minHeight: 52, paddingHorizontal: 16, borderWidth: 1, borderColor: color.fieldEdge, borderRadius: radius.control, fontSize: 17, fontFamily: font.regular, color: color.ink, outlineWidth: 0 },
+  problem: { flexDirection: 'row', gap: space.s8 },
   tap: { marginHorizontal: -space.s20, paddingHorizontal: space.s20 },
   hairline: { borderTopWidth: 1, borderTopColor: color.line },
   row: { minHeight: 60, paddingVertical: space.s12, flexDirection: 'row', alignItems: 'center', gap: space.s16 },
