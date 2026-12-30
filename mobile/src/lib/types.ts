@@ -131,6 +131,8 @@ export type ClassPost = {
   title: string
   html: string
   commentsOn: boolean
+  /** The day it's due, when it's homework. */
+  due?: string | null
   author: string
   at: string
   files: ClassFile[]
@@ -139,5 +141,12 @@ export type ClassPost = {
   mine: string | null
   comments: { id: string; name: string; body: string; at: string; mine: boolean }[]
 }
+/** Homework that isn't past its day yet. */
+export type Homework = { id: string; classId: string; title: string; html: string; due: string; author: string; files: ClassFile[] }
 export type ClassChild = { id: string; firstName: string; grade: string | null; classes: string[] }
-export type ClassFeed = { timezone: string; children: ClassChild[]; classes: { id: string; name: string; teachers: string[] }[]; more: boolean; posts: ClassPost[] }
+export type ClassFeed = { timezone: string; children: ClassChild[]; classes: { id: string; name: string; teachers: string[] }[]; more: boolean; posts: ClassPost[]; homework?: Homework[]; messages?: { on: boolean; unread: number } }
+/** One of this parent's children's teachers, and the newest thing said. */
+export type TeacherTalk = { id: string; name: string; classes: string[]; canWrite: boolean; unread: number; last: { body: string; at: string; mine: boolean } | null }
+export type TeacherList = { timezone: string; teachers: TeacherTalk[] }
+export type Message = { id: string; name: string; body: string; at: string; mine: boolean }
+export type Conversation = { timezone: string; teacher: { id: string; name: string; classes: string[] }; canWrite: boolean; messages: Message[] }

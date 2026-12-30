@@ -15,7 +15,7 @@ export async function askConnect(req: NextRequest, school: School, path: string)
   const no = (status: number, body: unknown) => ({ ok: false as const, answer: { status, body } })
   if (!school.sharedId) return no(409, { error: 'off' })
   const token = req.headers.get('x-family-token') ?? ''
-  const typed = req.method === 'GET' ? undefined : (await req.text().catch(() => '')).slice(0, 2000) || undefined
+  const typed = req.method === 'GET' ? undefined : (await req.text().catch(() => '')).slice(0, 8000) || undefined
   let res: Response
   let body: any
   try {
