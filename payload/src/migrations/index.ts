@@ -52,6 +52,7 @@ import * as migration_20261223_201739_slab_fonts from './20261223_201739_slab_fo
 import * as migration_20261229_013716_app_connection from './20261229_013716_app_connection';
 import * as migration_20261229_054828_school_app_code_alerts from './20261229_054828_school_app_code_alerts';
 import * as migration_20261229_120913_alerts_from_banner_connect from './20261229_120913_alerts_from_banner_connect';
+import * as migration_20261230_170949_banner_connect_forms from './20261230_170949_banner_connect_forms';
 
 export const migrations = [
   {
@@ -322,6 +323,11 @@ export const migrations = [
   {
     up: migration_20261229_120913_alerts_from_banner_connect.up,
     down: migration_20261229_120913_alerts_from_banner_connect.down,
-    name: '20261229_120913_alerts_from_banner_connect'
+    name: '20261229_120913_alerts_from_banner_connect',
+  },
+  {
+    up: migration_20261230_170949_banner_connect_forms.up,
+    down: migration_20261230_170949_banner_connect_forms.down,
+    name: '20261230_170949_banner_connect_forms'
   },
 ];

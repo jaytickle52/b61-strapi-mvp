@@ -2841,10 +2841,15 @@ export interface Page {
                       blockType: 'b61Cta';
                     }
                   | {
+                      source?: ('website' | 'connect') | null;
                       /**
                        * Questions, emails and the thank-you message are edited in Forms.
                        */
-                      form: number | Form;
+                      form?: (number | null) | Form;
+                      /**
+                       * In Banner Connect, open Settings > Website Forms and copy the form’s link. Families who send it land in your pipeline.
+                       */
+                      connectForm?: string | null;
                       eyebrow?: string | null;
                       /**
                        * Select words and press Emphasize to set them apart. Shift+Enter starts a new line on wider screens.
@@ -3980,10 +3985,15 @@ export interface Page {
                       blockType: 'b61Cta';
                     }
                   | {
+                      source?: ('website' | 'connect') | null;
                       /**
                        * Questions, emails and the thank-you message are edited in Forms.
                        */
-                      form: number | Form;
+                      form?: (number | null) | Form;
+                      /**
+                       * In Banner Connect, open Settings > Website Forms and copy the form’s link. Families who send it land in your pipeline.
+                       */
+                      connectForm?: string | null;
                       eyebrow?: string | null;
                       /**
                        * Select words and press Emphasize to set them apart. Shift+Enter starts a new line on wider screens.
@@ -4310,10 +4320,15 @@ export interface Page {
             blockType: 'b61Cta';
           }
         | {
+            source?: ('website' | 'connect') | null;
             /**
              * Questions, emails and the thank-you message are edited in Forms.
              */
-            form: number | Form;
+            form?: (number | null) | Form;
+            /**
+             * In Banner Connect, open Settings > Website Forms and copy the form’s link. Families who send it land in your pipeline.
+             */
+            connectForm?: string | null;
             eyebrow?: string | null;
             /**
              * Select words and press Emphasize to set them apart. Shift+Enter starts a new line on wider screens.
@@ -8219,7 +8234,9 @@ export interface PagesSelect<T extends boolean = true> {
                     b61Form?:
                       | T
                       | {
+                          source?: T;
                           form?: T;
+                          connectForm?: T;
                           eyebrow?: T;
                           heading?: T;
                           subheads?:
@@ -8842,7 +8859,9 @@ export interface PagesSelect<T extends boolean = true> {
                     b61Form?:
                       | T
                       | {
+                          source?: T;
                           form?: T;
+                          connectForm?: T;
                           eyebrow?: T;
                           heading?: T;
                           subheads?:
@@ -9034,7 +9053,9 @@ export interface PagesSelect<T extends boolean = true> {
         b61Form?:
           | T
           | {
+              source?: T;
               form?: T;
+              connectForm?: T;
               eyebrow?: T;
               heading?: T;
               subheads?:

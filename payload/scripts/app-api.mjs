@@ -565,6 +565,36 @@ async function main() {
     }
   }
 
+  console.log('\nPages with forms, for Banner Connect')
+  {
+    const key = `${RUN}`.padEnd(32, 'a')
+    const [mine] = (await api('GET', `/forms?where[school][equals]=${cedar.id}&limit=1&depth=0`)).json.docs
+    const connect = (connectForm) => ({ blockType: 'b61Form', source: 'connect', connectForm })
+    const page = (name, sections, more = {}) => make('pages', { title: `${name} ${RUN}`, slug: `${name}-${RUN}`, generateSlug: false, school: cedar.id, sections, ...more })
+    await page('own', [{ blockType: 'b61Form', form: mine.id }])
+    await page('theirs', [{ blockType: 'b61Section', content: [connect(`https://app.banner61.com/f/${key}?x=1`)] }])
+    await page('unfinished', [connect(`https://app.banner61.com/f/${key}`)], { _status: 'draft' })
+    const bad = await api('POST', '/pages', { title: 'x', slug: `bad-${RUN}`, generateSlug: false, school: cedar.id, _status: 'published', sections: [connect('https://example.org/')] })
+    check(bad.status === 400, "a link that isn't a Banner Connect form is refused")
+    const shown = await (await fetch(`${BASE}/next/school/cedar-ridge?to=/theirs-${RUN}`, { redirect: 'manual' }).then((r) => fetch(`${BASE}/theirs-${RUN}`, { headers: { cookie: (r.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ') } }))).text()
+    check(shown.includes(`data-banner-connect-form="${key}"`), "the form's key is in the page, where the nightly check looks")
+
+    const was = { domains: cedar.domains ?? [], inApp: cedar.inApp }
+    try {
+      await api('PATCH', `/schools/${cedar.id}`, { domains: [] })
+      check((await app('/cedar-ridge/forms')).json?.pages.length === 0, 'none for a school with no address of its own')
+      await api('PATCH', `/schools/${cedar.id}`, { domains: [{ domain: `forms-${RUN}.example.org` }], inApp: false })
+      const got = await app('/cedar-ridge/forms')
+      const at = (name) => got.json?.pages.find((p) => p.url === `https://forms-${RUN}.example.org/${name}-${RUN}`)
+      check(got.status === 200 && at('own')?.forms[0].connect === null && at('own').forms[0].name === mine.title, "the website's own forms, by name, also when the app is off")
+      check(at('theirs')?.forms[0].connect === key, 'a Banner Connect form by its key, inside a section too')
+      check(!at('unfinished') && !/emailTo|submissionData/.test(got.text), 'no drafts, and nothing about answers or emails')
+      check((await app('/K7QMZZZZ/forms')).status === 401 && (await app('/cedar-ridge/forms/x')).status !== 200, "not without the school's code")
+    } finally {
+      await api('PATCH', `/schools/${cedar.id}`, was)
+    }
+  }
+
   console.log('\nRead-only')
   for (const method of ['POST', 'PATCH', 'DELETE']) {
     const r = await fetch(`${BASE}/api/app/v1/cedar-ridge/news`, { method, headers: { Authorization: `JWT ${token}` } })
