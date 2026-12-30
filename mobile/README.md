@@ -26,6 +26,12 @@ One app for every school (iPhone and Android). A parent enters the code their sc
 
 `EXPO_PUBLIC_API_URL=http://<computer's address>:3000 npx expo start` reads from another copy of the site.
 
+## Install it on an Android phone
+
+GitHub > Actions > **School app for Android** > Run workflow makes an installable file (`school-app-android`, kept 30 days). It also runs on every pull request that changes the app, and tries the file on an emulated phone against the live site (`scripts/try-android.sh`).
+
+Open the file on the phone and allow installs from that app when Android asks. It's a test copy, signed with Expo's shared test key: urgent alerts are off, and it has to be removed before installing a store version.
+
 ## Where things are
 
 | Folder | What |
