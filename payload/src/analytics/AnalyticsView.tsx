@@ -67,6 +67,7 @@ async function Body({ req, school, days }: { req: any; school: any; days: Period
 
   let report: SchoolReport | null = null
   let problem: React.ReactNode = null
+  let failed = false // something broke, rather than isn't set up yet
   const demo = !propertyId && !school.domains?.length && DEMO_SLUGS.includes(school.slug)
   if (demo) {
     report = sampleReport(days)
@@ -89,6 +90,7 @@ async function Body({ req, school, days }: { req: any; school: any; days: Period
     try {
       report = await schoolReport(propertyId, days)
     } catch (e) {
+      failed = true
       const kind = e instanceof GAError ? e.kind : 'other'
       console.error('[analytics]', school.slug, (e as Error)?.message)
       problem =
@@ -107,7 +109,7 @@ async function Body({ req, school, days }: { req: any; school: any; days: Period
 
   return (
     <>
-      {problem && <p className="b61-an__problem">{problem}</p>}
+      {problem && <p className={`b61-an__problem${failed ? ' is-error' : ''}`}>{problem}</p>}
       {report && <Report report={report} site={schoolSiteUrl(school)} />}
       {forms && <Forms forms={forms} days={days} />}
       <Popups events={report?.popups} byPopup={forms?.byPopup} days={days} />
