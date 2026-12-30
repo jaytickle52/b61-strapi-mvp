@@ -593,6 +593,21 @@ async function main() {
       check(undone.status === 200 && asked.at(-1).to === `DELETE ${classesAt}/comment` && JSON.parse(asked.at(-1).body).comment === 'x', 'taking back a comment says which one')
       answer = { status: 429, body: { error: 'too_many' } }
       check((await go('POST', '/comment', { ...signed, body: { post: 'p', body: 'Hi' } })).status === 429, "a comment that couldn't be saved says why")
+      const work = { id: 'h', classId: 'c', title: 'Read', lines: [], due: '2027-01-08', author: 'Mrs. Carter', files: [file, { ...file, url: 'javascript:alert(1)' }], secret: 1 }
+      answer = { status: 200, body: { timezone: 'America/New_York', children: [], classes: [], more: false, posts: [{ ...post, due: '2027-01-08' }], homework: [work], messages: { on: true, unread: 2, secret: 1 } } }
+      const busy = await go('GET', '', signed)
+      check(busy.json?.homework[0].due === '2027-01-08' && busy.json.homework[0].files.length === 1 && busy.json.posts[0].due === '2027-01-08' && busy.json.messages.unread === 2 && !/secret|javascript/.test(busy.text), "homework, and how many messages wait")
+      check(feed.json.homework.length === 0 && feed.json.messages.on === false && feed.json.posts[0].due === null, 'an older Banner Connect has neither')
+      const line = { body: 'Hello', at: '2027-01-04T15:00:00.000Z', mine: false, personId: 'secret' }
+      answer = { status: 200, body: { timezone: 'America/New_York', teachers: [{ id: 't', name: 'Mrs. Carter', email: 'secret', classes: ['2nd Grade'], canWrite: true, unread: 1, last: line }] } }
+      const teachersSeen = await go('GET', '/messages', signed)
+      check(teachersSeen.json?.teachers[0].last.body === 'Hello' && !/secret/.test(teachersSeen.text) && asked.at(-1).to === `GET ${classesAt}/messages` && /no-store/.test(teachersSeen.cache ?? ''), 'their teachers, with nothing extra')
+      answer = { status: 200, body: { timezone: 'America/New_York', teacher: { id: 't', name: 'Mrs. Carter', email: 'secret', classes: [] }, canWrite: true, messages: [{ ...line, id: 'm', name: 'Mrs. Carter' }] } }
+      const talk = await go('GET', '/messages?with=t%26x&before=1', signed)
+      check(talk.json?.messages[0].name === 'Mrs. Carter' && !/secret/.test(talk.text) && asked.at(-1).to === `GET ${classesAt}/messages?with=t%26x`, 'one conversation is asked for by teacher')
+      answer = { status: 200, body: { ok: true } }
+      const long = '"\n'.repeat(750)
+      check((await go('POST', '/messages', { ...signed, body: { to: 't', body: long } })).text === '{"ok":true}' && JSON.parse(asked.at(-1).body).body === long, 'the longest message arrives whole')
       const seen = asked.length
       check((await go('GET', '', { part: 'classes', code: 'K7QMZZZZ' })).status === 401 && (await go('POST', '', signed)).status === 404 && (await go('GET', '/react', signed)).status === 404 && asked.length === seen, 'class posts need the school code too')
     } finally {

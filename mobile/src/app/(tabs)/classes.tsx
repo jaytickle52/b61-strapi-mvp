@@ -1,7 +1,9 @@
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useClasses } from '@/lib/classes'
+import { today } from '@/lib/days'
 import { useFamily } from '@/lib/family'
 import { open } from '@/lib/open'
 import { byLine } from '@/lib/posts'
@@ -9,11 +11,12 @@ import { useSchoolApi } from '@/lib/school'
 import { space } from '@/lib/tokens'
 import type { ClassesOn } from '@/lib/types'
 import { ClassPostView } from '@/ui/ClassPost'
+import { Homework } from '@/ui/Homework'
 import { Button, Empty, Filters, Panel, Row, styles, Switcher, TextLink, Type, usePull } from '@/ui/kit'
 import { ScreenTitle } from '@/ui/Screen'
 import { SignIn } from '@/ui/SignIn'
 
-/** Photos and news from this parent's children's teachers. Teachers post on the web, from their own page. */
+/** Photos, news and homework from this parent's children's teachers. Teachers post on the web, from their own page. */
 export default function ClassesScreen() {
   const insets = useSafeAreaInsets()
   const { ready, signedIn } = useFamily()
@@ -28,7 +31,7 @@ export default function ClassesScreen() {
           <Feed classes={classes} />
         ) : (
           <View style={[styles.gutter, { gap: space.s20 }]}>
-            <SignIn intro="See photos and news from your children’s teachers." />
+            <SignIn intro="See photos, news and homework from your children’s teachers, and write to them." />
             {school?.teach ? (
               <View style={s.teachers}>
                 <Row first icon="school-outline" label="For Teachers" detail="Post to your class" onPress={() => open(school.teach!)} />
@@ -49,6 +52,10 @@ function Feed({ classes }: { classes: ReturnType<typeof useClasses> }) {
   const children = feed?.children ?? []
   const child = children.find((c) => c.id === picked) ?? children[0]
   const posts = feed?.posts.filter((p) => child?.classes.includes(p.classId)) ?? []
+  const router = useRouter()
+  const homework = feed?.homework?.filter((h) => child?.classes.includes(h.classId)) ?? []
+  const unread = feed?.messages?.unread ?? 0
+  const className = (id: string) => ((child?.classes.length ?? 0) > 1 ? (feed?.classes.find((c) => c.id === id)?.name ?? null) : null)
   const choosing = { label: 'Which child', value: child?.id ?? '', onChange: setPicked }
 
   const more = async () => {
@@ -60,6 +67,11 @@ function Feed({ classes }: { classes: ReturnType<typeof useClasses> }) {
 
   return (
     <View style={{ gap: space.s20 }}>
+      {feed?.messages?.on ? (
+        <View style={styles.gutter}>
+          <Row first icon={unread ? 'chatbubbles' : 'chatbubbles-outline'} label="Messages" detail={unread ? `${unread} new` : 'Write to a teacher'} onPress={() => router.push('/messages')} />
+        </View>
+      ) : null}
       {children.length === 2 ? (
         <View style={styles.gutter}>
           <Switcher {...choosing} choices={children.map((c) => ({ value: c.id, label: c.firstName }))} />
@@ -77,6 +89,7 @@ function Feed({ classes }: { classes: ReturnType<typeof useClasses> }) {
         ) : !feed ? (
           <Type as="detail">Loading…</Type>
         ) : null}
+        {feed && homework.length ? <Homework key={child?.id} items={homework} className={className} today={today(feed.timezone)} /> : null}
         {feed && !posts.length && !feed.more ? (
           child?.classes.length ? (
             <Empty icon="images-outline" title="No Posts Yet" text={`Photos and news from ${child.firstName}’s teachers show up here.`} />

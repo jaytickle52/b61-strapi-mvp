@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native'
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Classes } from '@/lib/classes'
+import { longDay } from '@/lib/days'
 import { open } from '@/lib/open'
 import { commentCount, postedWhen } from '@/lib/posts'
 import { useSchool } from '@/lib/school'
-import { color, font, radius, space } from '@/lib/tokens'
+import { color, radius, space } from '@/lib/tokens'
 import type { ClassFile, ClassPost } from '@/lib/types'
 import { Html } from './Html'
 import { Icon, IconButton, Problem, Row, styles, Type } from './kit'
+import { WriteBox } from './WriteBox'
 
 type Props = { post: ClassPost; by: string; timezone: string; classes: Classes }
 
@@ -24,6 +26,7 @@ export function ClassPostView({ post, by, timezone, classes }: Props) {
       <View style={{ gap: 2 }}>
         <Type as="item" accessibilityRole="header">{post.title}</Type>
         <Type as="detail">{by}</Type>
+        {post.due ? <Type as="label">Homework, due {longDay(post.due)}</Type> : null}
       </View>
       <Html html={post.html} />
       {papers.length ? <View>{papers.map((f, i) => <Row key={f.id} first={i === 0} icon="document-text-outline" label={f.name} onPress={() => open(f.url)} />)}</View> : null}
@@ -109,10 +112,7 @@ function Faces({ post, onPick }: { post: ClassPost; onPick: (face: string | null
 function Comments({ post, timezone, classes, setProblem }: Omit<Props, 'by'> & { setProblem: (p: string | null) => void }) {
   const { colors } = useSchool()
   const [shown, setShown] = useState(false)
-  const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const [focused, setFocused] = useState(false)
-  const body = text.trim()
 
   const run = async (what: () => Promise<string | null>) => {
     if (busy) return false
@@ -121,9 +121,6 @@ function Comments({ post, timezone, classes, setProblem }: Omit<Props, 'by'> & {
     setBusy(false)
     setProblem(wrong)
     return !wrong
-  }
-  const send = async () => {
-    if (body && (await run(() => classes.comment(post, body)))) setText('')
   }
 
   return (
@@ -147,23 +144,7 @@ function Comments({ post, timezone, classes, setProblem }: Omit<Props, 'by'> & {
           ))}
           {post.commentsOn ? (
             <View style={{ gap: space.s4 }}>
-              <View style={[s.box, focused && { borderColor: colors.school }]}>
-                <TextInput
-                  value={text}
-                  onChangeText={setText}
-                  onFocus={() => setFocused(true)}
-                  onBlur={() => setFocused(false)}
-                  multiline
-                  maxLength={500}
-                  placeholder="Add a comment"
-                  placeholderTextColor={color.muted}
-                  accessibilityLabel="Add a comment"
-                  style={s.input}
-                />
-                <Pressable accessibilityRole="button" accessibilityLabel="Post comment" accessibilityState={{ disabled: !body || busy }} disabled={!body || busy} onPress={send} style={s.send}>
-                  <Icon name="arrow-up-circle" size={32} color={!body || busy ? color.edge : colors.school} />
-                </Pressable>
-              </View>
+              <WriteBox label="Add a comment" send="Post comment" maxLength={500} onSend={(body) => run(() => classes.comment(post, body))} />
               <Type as="caption">Every family in the class sees your name and comment.</Type>
             </View>
           ) : null}
@@ -184,7 +165,4 @@ const s = StyleSheet.create({
   emoji: { fontSize: 20, lineHeight: 26 },
   toggle: { minHeight: space.tap, flexDirection: 'row', alignItems: 'center', gap: space.s8, alignSelf: 'flex-start' },
   comment: { flexDirection: 'row', gap: space.s8 },
-  box: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', borderWidth: 1, borderColor: color.fieldEdge, borderRadius: radius.control, backgroundColor: color.white },
-  input: { flex: 1, minHeight: 50, maxHeight: 140, paddingHorizontal: 16, paddingVertical: 13, fontSize: 16, lineHeight: 22, fontFamily: font.regular, color: color.ink, outlineWidth: 0 },
-  send: { width: space.tap, height: 50, alignItems: 'center', justifyContent: 'center' },
 })

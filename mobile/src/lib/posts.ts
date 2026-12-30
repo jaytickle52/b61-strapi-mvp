@@ -12,6 +12,19 @@ export function postedWhen(iso: string, timeZone: string, now = new Date()): str
   return day > addDays(to, -7) ? weekday(day) : listDate(day, to)
 }
 
+/** "today", "tomorrow", "Friday", then "January 12". */
+export function dueWhen(day: string, now: string): string {
+  if (day <= now) return 'today'
+  if (day === addDays(now, 1)) return 'tomorrow'
+  return day < addDays(now, 7) ? weekday(day) : listDate(day, now)
+}
+
+/** "Today, 3:05 PM" */
+export function sentWhen(iso: string, timeZone: string, now?: Date): string {
+  const time = new Date(iso).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ')
+  return `${postedWhen(iso, timeZone, now).replace(/^[ty]/, (x) => x.toUpperCase())}, ${time}`
+}
+
 /** Who posted it and when. Names the class when the child has more than one. */
 export function byLine(p: ClassPost, feed: ClassFeed, child: ClassChild | undefined, now?: Date): string {
   const name = (child?.classes.length ?? 0) > 1 ? feed.classes.find((c) => c.id === p.classId)?.name : null
