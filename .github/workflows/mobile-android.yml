@@ -66,9 +66,17 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           image='system-images;android-35;google_apis;x86_64'
           yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          # The two tools look in different places on GitHub's machines unless told.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n phone -k "$image" -d pixel_7
-          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto -memory 3072 > emulator.log 2>&1 &
+          phone=$!
+          for _ in $(seq 1 100); do
+            [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && { echo 'The phone is on'; exit 0; }
+            kill -0 "$phone" 2> /dev/null || { echo 'The emulator stopped:'; cat emulator.log; exit 1; }
+            sleep 3
+          done
+          echo 'The phone never finished starting:'; tail -50 emulator.log; exit 1
       - name: Try the app
         run: bash mobile/scripts/try-android.sh banner61-schools.apk shots
         env:
