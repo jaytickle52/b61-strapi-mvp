@@ -190,6 +190,8 @@ values in the header ("Padding · Normal / Tight"), so nothing is hidden.
 
 ## 11. Forms
 
+- The **Form** element starts with **Form from**: This website, or Banner Connect. A Banner Connect form is
+  edited there, shows in a frame, and its families land in the school's pipeline. Editors paste its link.
 - A form's questions, emails and thank-you live in **Forms > Forms**; the **Form** element only
   places a form on a page (heading, width, surface, card), like every other element.
 - Questions are named by their label; the technical name fills itself in.

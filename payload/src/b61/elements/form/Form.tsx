@@ -6,6 +6,9 @@ import { formStamp } from '@/forms/submit'
 import { countryOptions, US_STATES } from '@/forms/places'
 import { resolveHeadingLevel } from '../../kit/groups'
 import { HeadingLines, revealAttr } from '../../kit/render/parts'
+import { bannerConnect } from '@/app-api/this-week'
+import { connectKey } from './connect'
+import ConnectForm from './ConnectForm'
 import FormClient, { type ClientQuestion } from './FormClient'
 import { headingText } from '../../kit/heading'
 import { anchorAttr } from '../../kit/render/anchor'
@@ -19,16 +22,9 @@ export type FormBlock = Extract<NonNullable<Page['sections']>[number], { blockTy
  */
 /** `fromAnnouncement`: the pop-up this form sits in, recorded with each answer (Analytics counts them). */
 export default async function B61Form({ block, index = 0, fromAnnouncement }: { block: FormBlock; index?: number; fromAnnouncement?: number | string }) {
-  const ref = block.form as any
-  const id = ref && typeof ref === 'object' ? ref.id : ref
-  if (!id) return null
-  const payload = await payloadClient()
-  const school = await currentSchool()
-  const form: any = await payload
-    .findByID({ collection: 'forms', id, depth: 1, overrideAccess: true })
-    .catch(() => null)
-  const formSchool = form?.school && typeof form.school === 'object' ? form.school.id : form?.school
-  if (!form || (school && formSchool !== school.id)) return null
+  const theirs = block.source === 'connect' ? connectKey(block.connectForm) : null
+  const form = theirs ? null : await ownForm(block)
+  if (!theirs && !form) return null
 
   const ri = revealAttr(block.entrance)
   const rv = block.entrance === 'off' ? 'off' : 'on'
@@ -44,45 +40,6 @@ export default async function B61Form({ block, index = 0, fromAnnouncement }: { 
   const headingId = `${anchor}-heading`
   const Wrap = hasHeading ? 'section' : 'div'
   const wStep = block.widthStep ? Math.min(Math.max(Math.round(block.widthStep), 1), 7) : null
-
-  // Only what the browser needs: never the form's email settings.
-  const questions: ClientQuestion[] = (form.fields ?? []).map((q: any) => ({
-    id: q.id,
-    blockType: q.blockType,
-    name: q.name,
-    label: q.label,
-    help: q.help,
-    required: Boolean(q.required),
-    width: String(q.width ?? '100'),
-    placeholder: q.placeholder,
-    defaultValue: q.defaultValue,
-    options:
-      q.blockType === 'state'
-        ? US_STATES.map(([, n]) => ({ label: n, value: n }))
-        : q.blockType === 'country'
-          ? countryOptions().map(([, n]) => ({ label: n, value: n }))
-          : q.options,
-    multiple: q.multiple,
-    accept:
-      (q.mimeTypes ?? [])
-        .map((m: any) => m?.mimeType)
-        .filter(Boolean)
-        .join(',') || (q.blockType === 'upload' ? '.pdf,.doc,.docx,image/*' : undefined),
-    statement: q.statement,
-    showIf: q.showIf,
-    showIs: q.showIs,
-    showValue: q.showValue,
-    message: q.blockType === 'message' ? <RichText content={q.message} /> : undefined,
-  }))
-
-  let redirect: string | undefined
-  if (form.confirmationType === 'redirect') {
-    const r = form.redirect ?? {}
-    if (r.type === 'reference' && r.reference?.value && typeof r.reference.value === 'object') {
-      const slug = r.reference.value.slug
-      redirect = slug === 'home' ? '/' : `/${slug}`
-    } else if (r.url) redirect = r.url
-  }
 
   return (
     <div {...anchorAttr(block)}
@@ -143,20 +100,80 @@ export default async function B61Form({ block, index = 0, fromAnnouncement }: { 
               .join(' ')}
             {...ri}
           >
-            <FormClient
-              formId={form.id}
-              anchor={anchor}
-              stamp={formStamp(form.id)}
-              fromAnnouncement={fromAnnouncement}
-              questions={questions}
-              submitLabel={form.submitButtonLabel || 'Send'}
-              redirect={redirect}
-              turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined}
-              confirmation={<RichText content={form.confirmationMessage} />}
-            />
+            {theirs ? <ConnectForm origin={bannerConnect()} formKey={theirs} /> : <OwnForm form={form} anchor={anchor} fromAnnouncement={fromAnnouncement} />}
           </div>
         </div>
       </Wrap>
     </div>
+  )
+}
+
+/** The school's own form, unless the element names none, or another school's. */
+async function ownForm(block: FormBlock): Promise<any> {
+  if (block.source === 'connect') return null
+  const ref = block.form as any
+  const id = ref && typeof ref === 'object' ? ref.id : ref
+  if (!id) return null
+  const payload = await payloadClient()
+  const school = await currentSchool()
+  const form: any = await payload
+    .findByID({ collection: 'forms', id, depth: 1, overrideAccess: true })
+    .catch(() => null)
+  const formSchool = form?.school && typeof form.school === 'object' ? form.school.id : form?.school
+  return form && (!school || formSchool === school.id) ? form : null
+}
+
+function OwnForm({ form, anchor, fromAnnouncement }: { form: any; anchor: string; fromAnnouncement?: number | string }) {
+  // Only what the browser needs: never the form's email settings.
+  const questions: ClientQuestion[] = (form.fields ?? []).map((q: any) => ({
+    id: q.id,
+    blockType: q.blockType,
+    name: q.name,
+    label: q.label,
+    help: q.help,
+    required: Boolean(q.required),
+    width: String(q.width ?? '100'),
+    placeholder: q.placeholder,
+    defaultValue: q.defaultValue,
+    options:
+      q.blockType === 'state'
+        ? US_STATES.map(([, n]) => ({ label: n, value: n }))
+        : q.blockType === 'country'
+          ? countryOptions().map(([, n]) => ({ label: n, value: n }))
+          : q.options,
+    multiple: q.multiple,
+    accept:
+      (q.mimeTypes ?? [])
+        .map((m: any) => m?.mimeType)
+        .filter(Boolean)
+        .join(',') || (q.blockType === 'upload' ? '.pdf,.doc,.docx,image/*' : undefined),
+    statement: q.statement,
+    showIf: q.showIf,
+    showIs: q.showIs,
+    showValue: q.showValue,
+    message: q.blockType === 'message' ? <RichText content={q.message} /> : undefined,
+  }))
+
+  let redirect: string | undefined
+  if (form.confirmationType === 'redirect') {
+    const r = form.redirect ?? {}
+    if (r.type === 'reference' && r.reference?.value && typeof r.reference.value === 'object') {
+      const slug = r.reference.value.slug
+      redirect = slug === 'home' ? '/' : `/${slug}`
+    } else if (r.url) redirect = r.url
+  }
+
+  return (
+    <FormClient
+      formId={form.id}
+      anchor={anchor}
+      stamp={formStamp(form.id)}
+      fromAnnouncement={fromAnnouncement}
+      questions={questions}
+      submitLabel={form.submitButtonLabel || 'Send'}
+      redirect={redirect}
+      turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined}
+      confirmation={<RichText content={form.confirmationMessage} />}
+    />
   )
 }
