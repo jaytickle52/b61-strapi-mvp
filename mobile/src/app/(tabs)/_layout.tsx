@@ -1,8 +1,9 @@
 import { Redirect, Tabs, useRouter } from 'expo-router'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useSchool } from '@/lib/school'
+import { useSchool, useSchoolApi } from '@/lib/school'
 import { color, space } from '@/lib/tokens'
+import type { ClassesOn } from '@/lib/types'
 import { Button, Empty, Icon, Type, Waiting, type IconName } from '@/ui/kit'
 
 /** The current tab changes three ways: filled icon, school color, heavier label. */
@@ -16,6 +17,7 @@ const tab = (title: string, on: IconName, off: IconName) => ({
 
 export default function TabLayout() {
   const { follow, config, colors } = useSchool()
+  const classes = useSchoolApi<ClassesOn>('/classes')
   const router = useRouter()
   const insets = useSafeAreaInsets()
 
@@ -49,6 +51,8 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen name="home" options={tab('Home', 'home', 'home-outline')} />
+      {/* Only at a school whose teachers post to classes. */}
+      <Tabs.Screen name="classes" options={{ ...tab('Classes', 'images', 'images-outline'), ...(classes.data?.on ? {} : { href: null }) }} />
       <Tabs.Screen name="events" options={tab('Events', 'calendar', 'calendar-outline')} />
       <Tabs.Screen name="directory" options={tab('Directory', 'people', 'people-outline')} />
       <Tabs.Screen name="more" options={tab('More', 'menu', 'menu-outline')} />

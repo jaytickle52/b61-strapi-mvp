@@ -3,6 +3,7 @@ import { monthGrid, isMonth, zoned } from '@/events/time'
 import { appReads, getAppSchool, payloadClient } from '@/lib/data'
 import type { School } from '@/payload-types'
 import { cleanGrades, forGrades } from '@/school/grades'
+import { classes } from './classes'
 import { tidyCode } from './code'
 import { connectAlert } from './connect-alert'
 import { family } from './family'
@@ -33,6 +34,9 @@ import { requestOrigin, urlsFor } from './urls'
  *   POST   /api/app/v1/family/answer   { family, id, said }: sign a slip, take a spot, mark done; 422 with a message to show when it can't be
  *   GET    /api/app/v1/family          the parent's children and To Do, with the token in X-Family-Token; 403 when signed out
  *   DELETE /api/app/v1/family          sign out
+ *   GET    /api/app/v1/classes          signed out: whether the school has classes, and where teachers post; signed in: their children's class posts, ?before=<time>
+ *   POST   /api/app/v1/classes/react    { post, face }: one emoji a parent; null takes it back
+ *   POST   /api/app/v1/classes/comment  { post, body }; DELETE { comment } takes back their own
  *   POST   /api/app/v1/alert           { id }: Banner Connect sent or changed an urgent alert; we go and read it (connect-alert.ts)
  *   GET    /api/app/v1/forms           published pages that hold a form, for Banner Connect's list; also when the app is off (forms.ts)
  *   POST   /api/app/v1/device       { token, platform, grades }: send this phone urgent alerts
@@ -117,11 +121,14 @@ export async function appApi(req: NextRequest, path: string[]): Promise<Response
   return notFound()
 }
 
-/** A signed-in parent's own part, passed on to Banner Connect. */
-export async function familyApi(req: NextRequest, path: string[]): Promise<Response> {
+const PARENTS = { family, classes }
+/** The parts that belong to a signed-in parent, passed on to Banner Connect. */
+export const isParents = (kind: string | undefined): kind is keyof typeof PARENTS => kind !== undefined && Object.hasOwn(PARENTS, kind)
+
+export async function parentApi(req: NextRequest, kind: keyof typeof PARENTS, path: string[]): Promise<Response> {
   const school = await schoolFor(req)
   if (!school) return json({ error: 'code' }, 401)
-  const found = path.length < 2 ? await family(req, school, path[0] ?? '') : null
+  const found = path.length < 2 ? await PARENTS[kind](req, school, path[0] ?? '') : null
   return found ? json(found.body, found.status) : notFound()
 }
 

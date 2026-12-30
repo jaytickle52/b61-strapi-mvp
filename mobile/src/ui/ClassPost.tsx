@@ -1,0 +1,190 @@
+import { useState } from 'react'
+import { Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native'
+import { Image } from 'expo-image'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { Classes } from '@/lib/classes'
+import { open } from '@/lib/open'
+import { commentCount, postedWhen } from '@/lib/posts'
+import { useSchool } from '@/lib/school'
+import { color, font, radius, space } from '@/lib/tokens'
+import type { ClassFile, ClassPost } from '@/lib/types'
+import { Html } from './Html'
+import { Icon, IconButton, Problem, Row, styles, Type } from './kit'
+
+type Props = { post: ClassPost; by: string; timezone: string; classes: Classes }
+
+/** One post: its photos, a few words, one tap to answer, and comments folded away. */
+export function ClassPostView({ post, by, timezone, classes }: Props) {
+  const [problem, setProblem] = useState<string | null>(null)
+  const photos = post.files.filter((f) => f.photo)
+  const papers = post.files.filter((f) => !f.photo)
+  return (
+    <View style={{ gap: space.s12 }}>
+      {photos.length ? <Photos photos={photos} title={post.title} /> : null}
+      <View style={{ gap: 2 }}>
+        <Type as="item" accessibilityRole="header">{post.title}</Type>
+        <Type as="detail">{by}</Type>
+      </View>
+      <Html html={post.html} />
+      {papers.length ? <View>{papers.map((f, i) => <Row key={f.id} first={i === 0} icon="document-text-outline" label={f.name} onPress={() => open(f.url)} />)}</View> : null}
+      <Faces post={post} onPick={async (face) => setProblem(await classes.react(post, face))} />
+      {post.commentsOn || post.comments.length ? <Comments {...{ post, timezone, classes, setProblem }} /> : null}
+      {problem ? <Problem>{problem}</Problem> : null}
+    </View>
+  )
+}
+
+/** The address changes each time it's read, so a photo is remembered by its id. In memory only: these are children. */
+const picture = (f: ClassFile) => ({ source: { uri: f.url, cacheKey: f.id }, cachePolicy: 'memory' as const })
+
+/** One photo, or a row that runs off the edge. A tap shows it whole. */
+function Photos({ photos, title }: { photos: ClassFile[]; title: string }) {
+  const { width } = useWindowDimensions()
+  const [shown, setShown] = useState<number | null>(null)
+  const several = photos.length > 1
+  const wide = width - space.s20 * 2
+  const each = several ? Math.round(wide * 0.86) : wide
+  const tile = (f: ClassFile, i: number) => (
+    <Pressable key={f.id} accessibilityRole="imagebutton" accessibilityLabel={several ? `Photo ${i + 1} of ${photos.length}, ${title}` : `Photo, ${title}`} onPress={() => setShown(i)}>
+      <Image {...picture(f)} contentFit="cover" transition={150} style={[s.photo, { width: each }]} />
+    </Pressable>
+  )
+  return (
+    <>
+      {several ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={each + space.s8} decelerationRate="fast" style={s.row} contentContainerStyle={s.tiles}>
+          {photos.map(tile)}
+        </ScrollView>
+      ) : (
+        tile(photos[0], 0)
+      )}
+      {shown !== null ? <Viewer photos={photos} start={shown} onClose={() => setShown(null)} /> : null}
+    </>
+  )
+}
+
+function Viewer({ photos, start, onClose }: { photos: ClassFile[]; start: number; onClose: () => void }) {
+  const { width, height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  return (
+    <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <View style={s.viewer}>
+        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * width, y: 0 }}>
+          {photos.map((f, i) => (
+            <Image key={f.id} {...picture(f)} accessible accessibilityLabel={`Photo ${i + 1} of ${photos.length}`} contentFit="contain" style={{ width, height }} />
+          ))}
+        </ScrollView>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={[s.close, { top: insets.top + space.s8 }]}>
+          <Icon name="close" size={26} color={color.white} />
+        </Pressable>
+      </View>
+    </Modal>
+  )
+}
+
+function Faces({ post, onPick }: { post: ClassPost; onPick: (face: string | null) => void }) {
+  const { colors } = useSchool()
+  return (
+    <View style={s.faces}>
+      {post.faces.map((f) => {
+        const on = post.mine === f.id
+        return (
+          <Pressable
+            key={f.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={f.count ? `${f.label}, ${f.count}` : f.label}
+            onPress={() => onPick(on ? null : f.id)}
+            style={({ pressed }) => [s.face, on ? { borderColor: colors.school, backgroundColor: colors.schoolTint } : pressed && { backgroundColor: color.soft }]}
+          >
+            <Type maxFontSizeMultiplier={1.3} style={s.emoji}>{f.emoji}</Type>
+            {f.count ? <Type as="caption" maxFontSizeMultiplier={1.3} style={on && { color: colors.school }}>{f.count}</Type> : null}
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+function Comments({ post, timezone, classes, setProblem }: Omit<Props, 'by'> & { setProblem: (p: string | null) => void }) {
+  const { colors } = useSchool()
+  const [shown, setShown] = useState(false)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const body = text.trim()
+
+  const run = async (what: () => Promise<string | null>) => {
+    if (busy) return false
+    setBusy(true)
+    const wrong = await what()
+    setBusy(false)
+    setProblem(wrong)
+    return !wrong
+  }
+  const send = async () => {
+    if (body && (await run(() => classes.comment(post, body)))) setText('')
+  }
+
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: shown }} onPress={() => setShown(!shown)} style={s.toggle}>
+        <Icon name="chatbubble-outline" size={18} color={colors.school} />
+        <Type as="action" style={{ color: colors.school }}>{commentCount(post.comments.length)}</Type>
+        <Icon name={shown ? 'chevron-up' : 'chevron-down'} size={16} color={colors.school} />
+      </Pressable>
+      {shown ? (
+        <View style={{ gap: space.s16 }}>
+          {post.comments.map((c) => (
+            <View key={c.id} style={s.comment}>
+              <View style={styles.fill}>
+                <Type as="label">{c.name}</Type>
+                <Type>{c.body}</Type>
+                <Type as="caption">{postedWhen(c.at, timezone).replace(/^[ty]/, (x) => x.toUpperCase())}</Type>
+              </View>
+              {c.mine ? <IconButton icon="trash-outline" label="Remove your comment" onPress={() => run(() => classes.takeBack(post, c.id))} /> : null}
+            </View>
+          ))}
+          {post.commentsOn ? (
+            <View style={{ gap: space.s4 }}>
+              <View style={[s.box, focused && { borderColor: colors.school }]}>
+                <TextInput
+                  value={text}
+                  onChangeText={setText}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  multiline
+                  maxLength={500}
+                  placeholder="Add a comment"
+                  placeholderTextColor={color.muted}
+                  accessibilityLabel="Add a comment"
+                  style={s.input}
+                />
+                <Pressable accessibilityRole="button" accessibilityLabel="Post comment" accessibilityState={{ disabled: !body || busy }} disabled={!body || busy} onPress={send} style={s.send}>
+                  <Icon name="arrow-up-circle" size={32} color={!body || busy ? color.edge : colors.school} />
+                </Pressable>
+              </View>
+              <Type as="caption">Every family in the class sees your name and comment.</Type>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+const s = StyleSheet.create({
+  photo: { aspectRatio: 16 / 9, borderRadius: radius.panel, backgroundColor: color.soft },
+  row: { flexGrow: 0, marginHorizontal: -space.s20 },
+  tiles: { paddingHorizontal: space.s20, gap: space.s8 },
+  viewer: { flex: 1, backgroundColor: '#000' },
+  close: { position: 'absolute', right: space.s12, width: space.tap, height: space.tap, borderRadius: radius.full, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  faces: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s8 },
+  face: { minWidth: space.tap, minHeight: space.tap, paddingHorizontal: 10, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: color.edge, borderRadius: radius.full },
+  emoji: { fontSize: 20, lineHeight: 26 },
+  toggle: { minHeight: space.tap, flexDirection: 'row', alignItems: 'center', gap: space.s8, alignSelf: 'flex-start' },
+  comment: { flexDirection: 'row', gap: space.s8 },
+  box: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', borderWidth: 1, borderColor: color.fieldEdge, borderRadius: radius.control, backgroundColor: color.white },
+  input: { flex: 1, minHeight: 50, maxHeight: 140, paddingHorizontal: 16, paddingVertical: 13, fontSize: 16, lineHeight: 22, fontFamily: font.regular, color: color.ink, outlineWidth: 0 },
+  send: { width: space.tap, height: 50, alignItems: 'center', justifyContent: 'center' },
+})

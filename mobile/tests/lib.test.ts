@@ -5,6 +5,8 @@ import { teacherGroups } from '../src/lib/teachers'
 import { readSession, toDoCount, toDoLine } from '../src/lib/session'
 import { addMonths, byMonth, currentWeek, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
 import { dayLabel, factLines, rowDetail, savedWhen, timeRange } from '../src/lib/when'
+import { byLine, commentCount, joined, postedWhen, withFace } from '../src/lib/posts'
+import type { ClassFeed } from '../src/lib/types'
 import { htmlBlocks } from '../src/lib/html'
 import { activeGrades, gradeList, readFollow, showCode, tidyCode, withGrades } from '../src/lib/follow'
 import { calendarTimes, dial, googleUrl, subscribeUrl } from '../src/lib/links'
@@ -155,4 +157,24 @@ test('My Teachers: each child by grade, homeroom first, picked grades when signe
   assert.deepEqual(names(teacherGroups(staff, kids, [])), ['Ella, 2nd Grade: Second,Music', 'Ty, 8th Grade: '])
   assert.deepEqual(names(teacherGroups(staff, undefined, [{ value: 'k', label: 'Kindergarten' }])), ['Kindergarten: Music'])
   assert.deepEqual(teacherGroups(staff, [], []), [])
+})
+
+test('Classes: when it was posted, by whom, and older posts kept', () => {
+  const now = new Date('2027-01-06T15:00:00Z')
+  const when = (iso: string) => postedWhen(iso, 'America/New_York', now)
+  // 03:00 UTC is still the evening before at the school.
+  assert.deepEqual(['2027-01-06T14:00:00Z', '2027-01-06T03:00:00Z', '2027-01-04T15:00:00Z', '2026-12-12T15:00:00Z'].map(when), ['today', 'yesterday', 'Monday', 'December 12, 2026'])
+  const post = (id: string, at: string, classId = 'c') => ({ id, classId, title: id, html: '', commentsOn: true, author: 'Mrs. Carter', at, files: [], faces: [{ id: 'love', emoji: '', label: 'Love', count: 2 }, { id: 'wow', emoji: '', label: 'Wow', count: 0 }], mine: 'love', comments: [] })
+  const feed = (posts: ReturnType<typeof post>[], more: boolean) => ({ timezone: 'America/New_York', children: [], classes: [{ id: 'c', name: 'Mrs. Carter’s 2nd Grade', teachers: [] }, { id: 'a', name: 'Art', teachers: [] }], more, posts })
+  const child = (...classes: string[]) => ({ id: 'k', firstName: 'Ella', grade: null, classes })
+  const [a, b, c] = [post('a', '2027-01-06T14:00:00.000Z', 'a'), post('b', '2027-01-05T14:00:00.000Z'), post('c', '2027-01-04T14:00:00.000Z')]
+  assert.equal(byLine(b, feed([], false), child('c'), now), 'Mrs. Carter, yesterday')
+  assert.equal(byLine(a, feed([], false), child('c', 'a'), now), 'Mrs. Carter, Art, today')
+  assert.equal(byLine(b, feed([], false), child('c', 'a'), now), 'Mrs. Carter’s 2nd Grade, yesterday')
+  const ids = (f: ClassFeed) => `${f.posts.map((p) => p.id)} ${f.more}`
+  assert.equal(ids(joined(feed([a, b], true), feed([b, c], false))), 'a,b,c false')
+  assert.equal(ids(joined(feed([a], false), feed([a, b], false))), 'a false')
+  assert.deepEqual(withFace(a, 'wow').faces.map((f) => f.count), [1, 1])
+  assert.deepEqual(withFace(a, null).faces.map((f) => f.count), [1, 0])
+  assert.deepEqual([0, 1, 2].map(commentCount), ['Comment', '1 comment', '2 comments'])
 })

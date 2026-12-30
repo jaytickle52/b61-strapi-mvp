@@ -122,3 +122,22 @@ export type ToDo = {
 export type Said = { slip: Record<string, boolean>; name: string; words: string } | { spot: string; on: boolean } | { done: boolean }
 export type FamilyChild = { firstName: string; grade: string | null; grades: string[] }
 export type FamilyToDo = { email: string; today: string; toDo: ToDo[]; children?: FamilyChild[] }
+/** Whether the school's teachers post to classes, and the page they post from. */
+export type ClassesOn = { on: boolean; teach: string | null }
+export type ClassFile = { id: string; name: string; photo: boolean; /** Works for an hour or two. */ url: string }
+export type ClassPost = {
+  id: string
+  classId: string
+  title: string
+  html: string
+  commentsOn: boolean
+  author: string
+  at: string
+  files: ClassFile[]
+  faces: { id: string; emoji: string; label: string; count: number }[]
+  /** The face this parent picked. */
+  mine: string | null
+  comments: { id: string; name: string; body: string; at: string; mine: boolean }[]
+}
+export type ClassChild = { id: string; firstName: string; grade: string | null; classes: string[] }
+export type ClassFeed = { timezone: string; children: ClassChild[]; classes: { id: string; name: string; teachers: string[] }[]; more: boolean; posts: ClassPost[] }
