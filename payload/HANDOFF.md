@@ -170,6 +170,10 @@ Ask AI was dropped from this thread at Jay's request (14 Nov 2026).
   (light letters, dark theme), `b61-icon.png` (round flag, menu), `b61-favicon-32.png` and
   `apple-touch-icon-b61.png` (browser tab). `B61_SUPPORT_EMAIL=projects@banner61.com` set in
   Vercel 17 Nov 2026.
+- **The look (30 Dec 2026):** `src/brand/look.scss` matches the admin to Banner Connect
+  (`banner-connect-app` `src/app/globals.css`): Figtree, blue buttons, corners, menu icons, light
+  and dark. It replaces the ink buttons and red accents. Styling only. Give a new collection a menu
+  icon there (`#nav-<slug>`), and look over the main screens after a Payload update.
 - `src/brand/Welcome.tsx` (dashboard, `beforeDashboard`): greeting, shortcuts (by role),
   "Last 7 days" (website visitors when GA is connected, form answers for Editors/School Admins),
   "Not published yet" (latest drafts across pages, news, events, programs, staff), help line.
