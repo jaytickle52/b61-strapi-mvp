@@ -1,13 +1,9 @@
-import { twoFactorPending } from '@/users/two-factor-rules'
 import type { Payload } from 'payload'
 import { STALE_DAYS, staleDays } from '../announcements/status'
-import { headers } from 'next/headers'
 import { canManagePeopleAt, canPublishAt, isB61Admin, roleAt, SCHOOL_ROLES } from '@/access'
-import { selectedSchool, schoolSiteUrl } from './school'
+import type { School } from '@/payload-types'
+import { schoolSiteUrl } from './school'
 import { support } from './support'
-import { serviceAccountEmail } from '@/analytics/ga'
-import { schoolReport } from '@/analytics/report'
-import { DEMO_SLUGS, sampleReport } from '@/analytics/sample'
 
 /*
  * The top of the admin dashboard: a greeting, shortcuts for the jobs school
@@ -21,9 +17,7 @@ const DRAFTABLE = [
   { slug: 'staff', label: 'Staff', title: 'name' },
 ] as const
 
-export async function Welcome({ payload, user }: { payload: Payload; user?: any }) {
-  if (!user || twoFactorPending(user)) return null
-  const school = await selectedSchool({ payload, user, headers: await headers() } as any)
+export async function Welcome({ payload, user, school }: { payload: Payload; user: any; school: School | null }) {
   const name = String(user.name || user.firstName || user.email || '').split(/[\s@]/)[0]
   const admin = isB61Admin(user)
   const role = admin ? 'Banner 61' : SCHOOL_ROLES.find((r) => r.value === roleAt(user, school?.id))?.label.split(' (')[0]
@@ -176,20 +170,6 @@ function ago(iso: string) {
 
 async function atAGlance(payload: Payload, schoolId: number | string, publisher: boolean) {
   const out: { label: string; value: number; href: string }[] = []
-  const settings = (
-    await payload.find({ collection: 'school-settings', where: { school: { equals: schoolId } }, limit: 1, depth: 0, overrideAccess: true })
-  ).docs[0] as any
-  const school = await payload.findByID({ collection: 'schools', id: schoolId, depth: 0, overrideAccess: true }).catch(() => null)
-  if (!settings?.gaPropertyId && school && !school.domains?.length && DEMO_SLUGS.includes(school.slug)) {
-    out.push({ label: 'Website visitors (sample)', value: sampleReport(7).current.visitors, href: '/admin/analytics?days=7' })
-  } else if (settings?.gaPropertyId && serviceAccountEmail()) {
-    try {
-      const r = await schoolReport(String(settings.gaPropertyId), 7)
-      out.push({ label: 'Website visitors', value: r.current.visitors, href: '/admin/analytics?days=7' })
-    } catch {
-      // The Analytics page explains what's wrong; the dashboard just skips it.
-    }
-  }
   if (publisher) {
     const since = new Date(Date.now() - 7 * 86_400_000).toISOString()
     const { totalDocs } = await payload.count({

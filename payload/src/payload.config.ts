@@ -61,13 +61,13 @@ export default buildConfig({
         { rel: 'apple-touch-icon', type: 'image/png', sizes: '180x180', url: '/apple-touch-icon-b61.png' },
       ],
     },
-    // Banner 61 branding, the dashboard welcome and the Analytics page (Thread G).
+    // Banner 61 branding, the dashboard and the Analytics page (Thread G).
     components: {
       graphics: { Logo: '@/brand/Logo#Logo', Icon: '@/brand/Logo#Icon' },
       beforeLogin: ['@/brand/BeforeLogin#BeforeLogin'],
-      beforeDashboard: ['@/brand/Welcome#Welcome'],
       afterNavLinks: ['@/analytics/NavLink#AnalyticsNavLink'],
       views: {
+        dashboard: { Component: '@/brand/Dashboard#Dashboard' },
         analytics: { Component: '@/analytics/AnalyticsView#AnalyticsView', path: '/analytics', meta: { title: 'Analytics' } },
       },
     },
