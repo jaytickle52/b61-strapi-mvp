@@ -174,8 +174,12 @@ Ask AI was dropped from this thread at Jay's request (14 Nov 2026).
   (`banner-connect-app` `src/app/globals.css`): Figtree, blue buttons, corners, menu icons, light
   and dark. It replaces the ink buttons and red accents. Styling only. Give a new collection a menu
   icon there (`#nav-<slug>`), and look over the main screens after a Payload update.
-- `src/brand/Welcome.tsx` (dashboard, `beforeDashboard`): greeting, shortcuts (by role),
-  "Last 7 days" (website visitors when GA is connected, form answers for Editors/School Admins),
+- `src/brand/Dashboard.tsx` (the `dashboard` view) replaces Payload's own dashboard and its collection
+  cards, which repeated the left menu. It shows the welcome, then `src/analytics/DashboardAnalytics.tsx`:
+  the last 28 days from Google Analytics, sent after the rest of the page (Suspense) so a slow
+  answer from Google never holds up the dashboard. Payload's `beforeDashboard`, `afterDashboard` and
+  widgets don't show here.
+- `src/brand/Welcome.tsx`: greeting, shortcuts (by role), "Last 7 days" (form answers, for Editors/School Admins),
   "Not published yet" (latest drafts across pages, news, events, programs, staff), help line.
   `src/brand/school.ts`: `selectedSchool()` reads the admin's School menu (`payload-tenant`
   cookie), falling back to the account's first school.
@@ -186,7 +190,8 @@ Ask AI was dropped from this thread at Jay's request (14 Nov 2026).
   viewed pages, how people found the site, devices, plus form answers from our own database
   (Editors/School Admins). `ga.ts` talks to the GA4 Data API with the Banner 61 service account
   (`GA_SERVICE_ACCOUNT_JSON`: the key file JSON, or base64 of it) using Node's crypto, no extra
-  packages. `report.ts` caches each school's numbers for an hour. Demo schools without a property
+  packages. `load.tsx` picks the numbers or the reason there are none; `Report.tsx` draws them, for
+  this page and the dashboard. `report.ts` caches each school's numbers for an hour. Demo schools without a property
   show clearly-labelled sample numbers (`sample.ts`).
 - School settings > Analytics: **tag ID** (`gaMeasurementId`, G-…; adds gtag.js to the live site,
   `Tag.tsx`, never on demo/preview addresses, staff previews, or while hidden from search) and

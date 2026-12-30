@@ -33,6 +33,9 @@ export function serviceAccount(): ServiceAccount | null {
 /** The email schools add as a Viewer in Google Analytics, or null when no key is set. */
 export const serviceAccountEmail = () => serviceAccount()?.client_email ?? null
 
+/** Give up on a slow answer from Google, so a page isn't left waiting. */
+const TIMEOUT_MS = 15_000
+
 let token: { value: string; expires: number } | null = null
 
 const b64url = (v: string | Buffer) => Buffer.from(v).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
@@ -55,6 +58,7 @@ async function accessToken(): Promise<string> {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   const data: any = await res.json().catch(() => ({}))
   if (!res.ok || !data.access_token) {
@@ -85,6 +89,7 @@ export async function batchRunReports(propertyId: string, requests: object[]): P
     headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' },
     body: JSON.stringify({ requests }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   const data: any = await res.json().catch(() => ({}))
   if (!res.ok) {
