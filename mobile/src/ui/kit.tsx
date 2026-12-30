@@ -22,12 +22,13 @@ export function Type({ as = 'body', style, ...rest }: TextProps & { as?: keyof t
 }
 
 /** Starts an action. `main` is the screen's one button in the school color; the rest are white. */
-export function Button({ label, onPress, icon, main, disabled, style }: { label: string; onPress: () => void; icon?: IconName; main?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Button({ label, spoken, onPress, icon, main, disabled, style }: { label: string; /** When the label alone doesn't say what it's for. */ spoken?: string; onPress: () => void; icon?: IconName; main?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   const { colors } = useSchool()
   const ink = disabled ? color.muted : main ? colors.onSchool : color.ink
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={spoken}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

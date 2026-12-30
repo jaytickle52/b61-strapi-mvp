@@ -112,7 +112,7 @@ function Spots({ t }: { t: ToDo }) {
             <Type as="label">{x.label}</Type>
             <Type as="detail">{x.mine ? 'You’re signed up' : x.left === 0 ? 'Full' : `${x.left} left`}</Type>
           </View>
-          {x.mine || x.left > 0 ? <Button disabled={busy} label={x.mine ? 'Cancel' : 'Sign Up'} onPress={() => send({ spot: x.id, on: !x.mine })} /> : null}
+          {x.mine || x.left > 0 ? <Button disabled={busy} label={x.mine ? 'Cancel' : 'Sign Up'} spoken={`${x.mine ? 'Cancel' : 'Sign Up'}: ${x.label}`} onPress={() => send({ spot: x.id, on: !x.mine })} /> : null}
         </View>
       ))}
     </View>
