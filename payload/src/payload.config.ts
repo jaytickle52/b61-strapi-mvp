@@ -65,7 +65,9 @@ export default buildConfig({
     components: {
       graphics: { Logo: '@/brand/Logo#Logo', Icon: '@/brand/Logo#Icon' },
       beforeLogin: ['@/brand/BeforeLogin#BeforeLogin'],
-      afterNavLinks: ['@/analytics/NavLink#AnalyticsNavLink'],
+      // The menu, shorter for a school in Review (src/review).
+      Nav: '@/review/Nav#Nav',
+      afterNavLinks: ['@/review/Nav#NavExtras'],
       views: {
         dashboard: { Component: '@/brand/Dashboard#Dashboard' },
         analytics: { Component: '@/analytics/AnalyticsView#AnalyticsView', path: '/analytics', meta: { title: 'Analytics' } },

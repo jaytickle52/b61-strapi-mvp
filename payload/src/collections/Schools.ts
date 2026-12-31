@@ -5,6 +5,7 @@ import { CODE, newCode, tidyCode } from '../app-api/code'
 import { appCodeEndpoint, newAppCodeEndpoint } from '../app-api/endpoints'
 import { schoolStarterHook } from '../school/starter'
 import { publishAllEndpoint, publishAllField, unpublishedEndpoint } from '../publish/all'
+import { reviewCheckEndpoint } from '../review/endpoint'
 import { setupEndpoints } from '../setup/endpoints'
 import { twoFactorPending } from '../users/two-factor-rules'
 
@@ -29,7 +30,7 @@ export const Schools: CollectionConfig = {
     description: 'Each school is one website. Only Banner 61 admins see this list.',
     hidden: ({ user }) => !isB61Admin(user),
   },
-  endpoints: [...setupEndpoints, unpublishedEndpoint, publishAllEndpoint, appCodeEndpoint, newAppCodeEndpoint],
+  endpoints: [...setupEndpoints, reviewCheckEndpoint, unpublishedEndpoint, publishAllEndpoint, appCodeEndpoint, newAppCodeEndpoint],
   hooks: {
     // A school with no app code (made while an older version was still running) gets one on its next save.
     beforeChange: [({ data, originalDoc }) => (data.appCode || originalDoc?.appCode ? data : { ...data, appCode: newCode() })],
@@ -138,6 +139,13 @@ export const Schools: CollectionConfig = {
         description: 'The words and photo picks Base Camp saves for each spot on the Schoolbox pages. Edited in Base Camp, not here.',
         readOnly: true,
       },
+    },
+    {
+      // The school's review: finish date, its Your site link and which pages it has ticked (src/review/state.ts).
+      name: 'review',
+      type: 'json',
+      access: { read: b61Only, create: () => false, update: () => false },
+      admin: { hidden: true },
     },
   ],
 }

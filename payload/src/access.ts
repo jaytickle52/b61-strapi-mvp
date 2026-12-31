@@ -1,5 +1,6 @@
 import type { Access, CollectionBeforeChangeHook, Where } from 'payload'
 import { Forbidden } from 'payload'
+import { schoolsInReview } from './review/state'
 
 /*
  * Who can do what.
@@ -153,27 +154,31 @@ export const publishersOnly: Access = ({ req, data }) => {
  * Pages, events, news, staff: everyone at the school writes; only
  * publishers may save with "Published". The admin asks this same question to
  * decide whether to show the Publish button, so Contributors never see it.
+ * Nor does anyone at a school still in Review: its site goes live all at once,
+ * when Banner 61 launches it.
  */
-export const draftWriters: Access = ({ req, data }) => {
+export const draftWriters: Access = async ({ req, data }) => {
   const user = req.user
   if (!user) return false
   if (isB61Admin(user)) return true
   if (data?._status !== 'published') return true
-  if (data && data.school != null) return canPublishAt(user, data.school)
+  if (data && data.school != null) return canPublishAt(user, data.school) && !(await schoolsInReview(req, [data.school])).size
   const ids = schoolsWith(user, PUBLISHERS)
-  return ids.length ? publisherWhere(user) : false
+  const held = await schoolsInReview(req, ids)
+  const open = ids.filter((id) => !held.has(String(id)))
+  return open.length ? { school: { in: open } } : false
 }
 
 /**
  * Backstop for draftWriters, run on every save: a Contributor can't publish
  * or unpublish, whatever route the request came in on (API, admin, scripts
- * run as them). Saves made by the system (no user) are not checked.
+ * run as them), and nobody at a school in Review can. Saves made by the system (no user) are not checked.
  */
 export const guardPublishing: CollectionBeforeChangeHook = async ({ collection, data, originalDoc, req, operation }) => {
   const user = req.user
   if (!user || isB61Admin(user)) return data
   const school = data?.school ?? originalDoc?.school
-  if (canPublishAt(user, school)) return data
+  if (canPublishAt(user, school) && !(await schoolsInReview(req, [school])).size) return data
   if (data?._status === 'published') {
     throw new Forbidden(req.t)
   }

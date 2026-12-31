@@ -1,4 +1,5 @@
 import { TenantField as TenantField_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
+import { PageBar as PageBar_672ed05dd4b3e6a1cf1a1bf3a08cba04 } from '@/review/PageBar'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { HeadingCheck as HeadingCheck_78f126e990ba6279bbc15d0061628924 } from '@/b61/kit/admin/HeadingCheck'
 import { Segmented as Segmented_4a8478d6bbe78531e44a79dc8f1686a4 } from '@/b61/kit/admin/Segmented'
@@ -73,10 +74,11 @@ import { WatchTenantCollection as WatchTenantCollection_1d0591e3cf4f332c83a86da1
 import { BackToNews as BackToNews_ae430fd4103f3d388c847198199894b5 } from '@/admin/CategoryLinks'
 import { AllSwitches as AllSwitches_fdbeab8c532a37581acb1d1cc8566677 } from '@/mcp/AllSwitches'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { Nav as Nav_d7e99ef124dcdc47dd82bd3ff6e7520a } from '@/review/Nav'
 import { Icon as Icon_bc915ec787340c93699e0fbd50bf9eef } from '@/brand/Logo'
 import { Logo as Logo_bc915ec787340c93699e0fbd50bf9eef } from '@/brand/Logo'
 import { GlobalViewRedirect as GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
-import { AnalyticsNavLink as AnalyticsNavLink_de3ee0bfb1cb67479b3c8b4bee96e318 } from '@/analytics/NavLink'
+import { NavExtras as NavExtras_d7e99ef124dcdc47dd82bd3ff6e7520a } from '@/review/Nav'
 import { BeforeLogin as BeforeLogin_13385b62538c205a089df88fcb53324b } from '@/brand/BeforeLogin'
 import { TenantSelector as TenantSelector_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { TOTPProvider as TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
@@ -92,6 +94,7 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 /** @type import('payload').ImportMap */
 export const importMap = {
   "@payloadcms/plugin-multi-tenant/client#TenantField": TenantField_1d0591e3cf4f332c83a86da13a0de59a,
+  "@/review/PageBar#PageBar": PageBar_672ed05dd4b3e6a1cf1a1bf3a08cba04,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@/b61/kit/admin/HeadingCheck#HeadingCheck": HeadingCheck_78f126e990ba6279bbc15d0061628924,
   "@/b61/kit/admin/Segmented#Segmented": Segmented_4a8478d6bbe78531e44a79dc8f1686a4,
@@ -166,10 +169,11 @@ export const importMap = {
   "@/admin/CategoryLinks#BackToNews": BackToNews_ae430fd4103f3d388c847198199894b5,
   "@/mcp/AllSwitches#AllSwitches": AllSwitches_fdbeab8c532a37581acb1d1cc8566677,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
+  "@/review/Nav#Nav": Nav_d7e99ef124dcdc47dd82bd3ff6e7520a,
   "@/brand/Logo#Icon": Icon_bc915ec787340c93699e0fbd50bf9eef,
   "@/brand/Logo#Logo": Logo_bc915ec787340c93699e0fbd50bf9eef,
   "@payloadcms/plugin-multi-tenant/rsc#GlobalViewRedirect": GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62,
-  "@/analytics/NavLink#AnalyticsNavLink": AnalyticsNavLink_de3ee0bfb1cb67479b3c8b4bee96e318,
+  "@/review/Nav#NavExtras": NavExtras_d7e99ef124dcdc47dd82bd3ff6e7520a,
   "@/brand/BeforeLogin#BeforeLogin": BeforeLogin_13385b62538c205a089df88fcb53324b,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelector": TenantSelector_d6d5f193a167989e2ee7d14202901e62,
   "payload-totp/rsc#TOTPProvider": TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512,
