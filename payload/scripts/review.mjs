@@ -67,6 +67,11 @@ try {
   const lead = await person('schoolAdmin')
   const helper = await person('contributor')
 
+  // Ticks left by an earlier run on this database would throw the counts off
+  await stage('review')
+  for (const p of pages) await tick(lead.token, p.id, false)
+  await stage(null)
+
   // Not in Review: nothing to tick
   check((await tick(lead.token, home.id)).status === 403, 'pages can’t be ticked before Review')
 
@@ -75,8 +80,9 @@ try {
   if (key.length >= 32) {
     await stage('setup')
     const share = (extra) => api('POST', '/base-camp/share-drafts', { headers: { 'x-base-camp-key': key }, body: { school: id, names: [school.name], email: lead.email, ...extra } })
+    const before = await review()
     const odd = await share({ editBy: 'soon', portalUrl: 'https://example.com/projects/portal/x' })
-    check(odd.status === 200 && !(await review())?.by && !(await review())?.site, 'an odd date or another website’s link is left out, and the share still works')
+    check(odd.status === 200 && (await review())?.by === before?.by && (await review())?.site === before?.site, 'an odd date or another website’s link is left out, and the share still works')
     await share({ editBy: Date.now() + 20 * 86_400_000, portalUrl: site })
     check((await review())?.site === site && Boolean((await review())?.by), 'Base Camp’s date and Your site link are kept')
   } else await stage('review')
@@ -107,7 +113,12 @@ try {
   const text = () => page.locator('.b61-review').innerText()
   check((await text()).includes('Review your website, Robin'), 'signing in opens the review, by name')
   check((await text()).includes(`0 of ${pages.length} pages checked`) && (await page.locator('.b61-review__pages li').count()) === pages.length, 'it lists the school’s pages, all of them')
-  check((await page.locator('.b61-review__pages li strong').first().innerText()) === home.title, 'Home comes first')
+  const listed = await page.locator('.b61-review__pages li strong').allInnerTexts()
+  check(listed[0] === home.title, 'Home comes first')
+  const settings = (await api('GET', `/school-settings?where[school][equals]=${id}&depth=1&draft=true`, { token })).json.docs[0]
+  const linkOf = (l) => (l?.type === 'url' ? pages.find((p) => l.url === `/${p.slug}`)?.title : pages.find((p) => p.id === (l?.page?.id ?? l?.page))?.title)
+  const inMenu = [...new Set((settings.menu ?? []).flatMap((m) => (m.kind === 'dropdown' ? m.links : m.kind === 'mega' ? m.columns.flatMap((c) => c.links) : [m])).map((x) => linkOf(x.link)).filter((t) => t && t !== home.title))]
+  check(inMenu.length > 1 && listed.slice(1, inMenu.length + 1).join('|') === inMenu.join('|'), `… then the order of the site's menu (${inMenu.join(', ')})`)
   if (key.length >= 32) check(/Please finish by [A-Z][a-z]+ \d+/.test(await text()), 'it says when to finish')
   const menu = await page.locator('nav.nav__wrap').innerText()
   check(/Your review\s+Photos\s+Staff/.test(menu) && !/School settings|Analytics|Users|Redirects/.test(menu), 'the menu is Your review, Photos and Staff')

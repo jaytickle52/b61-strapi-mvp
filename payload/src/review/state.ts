@@ -24,8 +24,35 @@ export function reviewing(user: any, school: any): boolean {
   return Boolean(user) && !isB61Admin(user) && !twoFactorPending(user) && school?.setupStage === 'review' && roleAt(user, school.id) != null
 }
 
-/** The school's pages, Home first, then in the order they were made. */
+/**
+ * The pages the site links to, in the order a visitor meets them: the main
+ * menu, the header button and small links, the side buttons, then the footer.
+ * Each is a page id or an address like "/about".
+ */
+export function menuOrder(settings: any): string[] {
+  const out: string[] = []
+  const walk = (v: any) => {
+    if (!v || typeof v !== 'object') return
+    if (Array.isArray(v)) return v.forEach(walk)
+    if (v.link && typeof v.link === 'object') {
+      const { type, page, url } = v.link
+      if (type === 'url') {
+        const path = typeof url === 'string' && /^\/(?!\/)/.test(url) ? url.replace(/[?#].*$/, '').replace(/(.)\/+$/, '$1') : ''
+        if (path) out.push(path === '/' ? '/home' : path)
+      } else if (type !== 'document' && idOf(page) != null) out.push(String(idOf(page)))
+    }
+    for (const k of ['links', 'columns', 'feature']) walk(v[k])
+  }
+  // A menu item keeps what it held before its kind was changed; only what shows counts.
+  const shown = (m: any) => (m?.kind === 'dropdown' ? { links: m.links } : m?.kind === 'mega' ? { columns: m.columns, feature: m.feature } : { link: m?.link })
+  walk((settings?.menu ?? []).map(shown))
+  walk([settings?.headerButton, settings?.utilityLinks, settings?.quickLinks, settings?.footerColumns])
+  return [...new Set(out)]
+}
+
+/** The school's pages: Home, then in the order of the site's own menu, then any others in the order they were made. */
 export async function reviewPages(payload: Payload, school: any): Promise<ReviewPage[]> {
+  const settings = payload.find({ collection: 'school-settings', where: { school: { equals: school.id } }, draft: true, depth: 0, limit: 1, overrideAccess: true })
   const { docs } = await payload.find({
     collection: 'pages',
     where: { school: { equals: school.id } },
@@ -37,10 +64,16 @@ export async function reviewPages(payload: Payload, school: any): Promise<Review
     select: { title: true, slug: true },
   })
   const checked = (school.review as ReviewData | null)?.checked ?? {}
+  const order = menuOrder((await settings).docs[0])
+  const place = (p: any) => {
+    if (p.slug === 'home') return -1
+    const at = order.findIndex((o) => o === String(p.id) || o === `/${p.slug}`)
+    return at < 0 ? order.length : at
+  }
   return docs
-    .map((p: any) => ({ id: p.id, title: p.title || 'Untitled page', home: p.slug === 'home', checked: Boolean(checked[String(p.id)]) }))
-    .sort((a, b) => Number(b.home) - Number(a.home))
-    .map(({ home: _home, ...p }) => p)
+    .map((p: any) => ({ id: p.id, title: p.title || 'Untitled page', at: place(p), checked: Boolean(checked[String(p.id)]) }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ at: _at, ...p }) => p)
 }
 
 /** "January 25", or null when there is no date or it has passed. */
