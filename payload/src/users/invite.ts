@@ -3,7 +3,8 @@ import crypto from 'crypto'
 import escapeHTML from 'escape-html'
 import { canManagePeopleAt, idOf, isB61Admin, MANAGERS, SCHOOL_ROLES, schoolsWith, type SchoolRole } from '../access'
 import { support } from '../brand/support'
-import { brandedEmail, schoolSender, siteOrigin } from '../email/school'
+import { adminEmail, emailAddress, emailButton, emailHeading, emailNote } from '../email/admin'
+import { schoolSender, siteOrigin } from '../email/school'
 
 /*
  * Inviting people.
@@ -45,9 +46,6 @@ const origin = (req: PayloadRequest) =>
     (req.headers?.get?.('host') ? `https://${req.headers.get('host')}` : '')
   ).replace(/\/$/, '')
 
-const button = (href: string, label: string, color: string) =>
-  `<p style="margin:28px 0"><a href="${escapeHTML(href)}" style="background:${color};color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:600;display:inline-block">${label}</a></p>`
-
 /** Makes a set-password link for an account, good for INVITE_DAYS. */
 async function inviteLink(req: PayloadRequest, email: string) {
   const token = await req.payload.forgotPassword({
@@ -70,25 +68,26 @@ async function sendInviteEmail(
   const who = escapeHTML(actor?.name || actor?.email || 'Banner 61')
   const school = escapeHTML(sender.schoolName)
   const role = ROLE_NAMES[opts.role]
+  const article = /^[AEIOU]/.test(role) ? 'an' : 'a'
   const subject = opts.existing
     ? `You now have access to the ${sender.schoolName} website`
     : `You're invited to edit the ${sender.schoolName} website`
   const body = opts.existing
-    ? `<h1 style="font:700 22px/1.3 Georgia,serif;margin:16px 0">You now have access to ${school}</h1>
-<p>${who} added you to the ${school} website as a <strong>${role}</strong>, so you can ${ROLE_WHAT[opts.role]}.</p>
-<p>Sign in with your usual email and password, then pick ${school} from the School menu.</p>
-${button(opts.link, 'Sign in', sender.color)}`
-    : `<h1 style="font:700 22px/1.3 Georgia,serif;margin:16px 0">You're invited</h1>
-<p>${who} invited you to help with the ${school} website as a <strong>${role}</strong>, so you can ${ROLE_WHAT[opts.role]}.</p>
-<p>Choose a password to finish setting up your account. You'll sign in with <strong>${escapeHTML(opts.to)}</strong>.</p>
-${button(opts.link, 'Choose your password', sender.color)}
-<p style="color:#555;font-size:14px">The link works for ${INVITE_DAYS} days. If it runs out, ask ${who} to send a new one. If you weren't expecting this, you can ignore it.</p>`
+    ? `${emailHeading(`You now have access to ${sender.schoolName}`)}
+<p style="margin:0 0 16px">${who} added you to the ${school} website as ${article} <strong>${role}</strong>, so you can ${ROLE_WHAT[opts.role]}.</p>
+<p style="margin:0 0 16px">Sign in with your usual email and password, then pick ${school} from the School menu.</p>
+${emailButton(opts.link, 'Sign in')}`
+    : `${emailHeading("You're invited")}
+<p style="margin:0 0 16px">${who} invited you to help with the ${school} website as ${article} <strong>${role}</strong>, so you can ${ROLE_WHAT[opts.role]}.</p>
+<p style="margin:0 0 16px">Choose a password to finish setting up your account. You'll sign in with ${emailAddress(opts.to)}.</p>
+${emailButton(opts.link, 'Choose your password')}
+${emailNote(`The link works for ${INVITE_DAYS} days. If it runs out, ask ${who} to send a new one. If you weren't expecting this, you can ignore it.`)}`
   await req.payload.sendEmail({
     to: opts.to,
     from: sender.from,
     replyTo: actor?.email || support().email || sender.replyTo,
     subject,
-    html: brandedEmail(sender, body),
+    html: adminEmail(sender.schoolName, body),
     b61: { school: sender.school, kind: 'invite' },
   } as any)
   return Boolean(process.env.RESEND_API_KEY)
