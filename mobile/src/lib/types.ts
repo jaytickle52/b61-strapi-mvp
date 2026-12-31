@@ -143,8 +143,8 @@ export type ClassPost = {
   mine: string | null
   comments: { id: string; name: string; body: string; at: string; mine: boolean }[]
 }
-/** Homework that isn't past its day yet. */
-export type Homework = { id: string; classId: string; title: string; html: string; due: string; author: string; files: ClassFile[] }
+/** Homework that isn't past its day yet. `sheet` is one day of a class's weekly sheet: a list of `items` things, whose title says nothing. */
+export type Homework = { id: string; classId: string; title: string; html: string; due: string; author: string; files: ClassFile[]; sheet?: boolean; items?: number }
 export type ClassChild = { id: string; firstName: string; grade: string | null; classes: string[] }
 export type ClassFeed = { timezone: string; children: ClassChild[]; classes: { id: string; name: string; teachers: string[] }[]; more: boolean; posts: ClassPost[]; homework?: Homework[]; messages?: { on: boolean; unread: number } }
 /** Something a teacher added to a class's calendar. */
