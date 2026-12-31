@@ -4,6 +4,7 @@ import { B61Prose } from './b61/elements/prose/fields'
 import { B61Cta } from './b61/elements/cta/fields'
 import { B61CardGrid } from './b61/elements/cards/fields'
 import { B61StatsBand } from './b61/elements/stats/fields'
+import { B61Tuition } from './b61/elements/tuition/fields'
 import { B61Testimonial } from './b61/elements/testimonial/fields'
 import { B61Gallery } from './b61/elements/gallery/fields'
 import { B61FramedImage } from './b61/elements/framed/fields'
@@ -24,6 +25,7 @@ export const sectionBlocks = [
   B61Prose,
   B61CardGrid,
   B61StatsBand,
+  B61Tuition,
   B61Gallery,
   B61Testimonial,
   B61Accordion,

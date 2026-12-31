@@ -7,6 +7,7 @@ import { fetchPhoto } from '../mcp/photos'
 import { plainToRich } from './kit/plain'
 import { FEATURE_IMAGES, START_FORM, featuresPage } from './schoolbox-features'
 import { SCHOOLBOX_FILES, SCHOOLBOX_PAGES, schoolboxMenus, schoolboxResources } from './schoolbox-pages'
+import { tuitionPacket } from '../templates/packets'
 import { schoolboxProgram, schoolboxPrograms, type ProgramCopy } from '../templates/schoolbox-programs'
 
 /*
@@ -239,6 +240,47 @@ async function ensurePages({ payload, school, mine }: Ctx, photo: (name: string)
   }
 }
 
+/**
+ * The sample tuition packet (src/packets), made once. Its prices are made up,
+ * like the school. A real packet's address ends in random letters; this one is
+ * plain because it is for showing.
+ */
+async function ensurePacket({ payload, school, mine }: Ctx, photo: (name: string) => number | undefined) {
+  const slug = 'tuition-and-aid-packet'
+  const there = await payload.find({ collection: 'pages', where: { and: [mine, { slug: { equals: slug } }] }, limit: 1, depth: 0, draft: true, overrideAccess: true, select: { slug: true } })
+  if (there.docs[0]) return
+  const staff = (await payload.find({ collection: 'staff', where: { and: [mine, { name: { equals: 'Dr. Laura Bennett' } }] }, limit: 1, depth: 0, overrideAccess: true })).docs[0]
+  const sections = tuitionPacket(school.name, {
+    year: '2027–28',
+    head: { name: 'Dr. Laura Bennett', role: 'Head of School', photo: (staff?.photo as number | null) ?? photo('teacher-at-board') },
+    admissions: { name: 'David Park', role: 'Director of Admissions' },
+    cover: photo('backpack-friends'),
+    grades: [
+      { name: 'Kindergarten', detail: 'Full day, five days a week', amount: 8400 },
+      { name: 'Grades 1–5', amount: 8900 },
+      { name: 'Grades 6–8', amount: 9600 },
+      { name: 'Grades 9–12', amount: 10400 },
+    ],
+    payments: 10,
+    secondChild: 10,
+    thirdChild: 20,
+    fees: [
+      { name: 'Application fee', detail: 'Once, for each new student', amount: 75 },
+      { name: 'Enrollment deposit', detail: 'Holds your place and counts toward tuition', amount: 250 },
+      { name: 'Books and classroom supplies', amount: 0 },
+    ],
+    aidShare: 'About a third',
+    aidDue: 'March 1',
+    aidDecision: 'April 15',
+    quote: { text: 'We almost didn’t call because we assumed we couldn’t afford it. I’m so glad we did.', who: 'Parent of a 2nd and a 5th grader' },
+  })
+  await payload.create({
+    collection: 'pages',
+    data: { school: school.id, title: 'Tuition and Aid Packet', slug, generateSlug: false, isPacket: true, meta: { description: 'What it costs, what it covers and how we can help.' }, sections, _status: 'published' } as any,
+    overrideAccess: true,
+  })
+}
+
 /** The header and footer menus (Jay, 23 Dec 2026), set once: later changes in School settings stay. */
 async function ensureMenus({ payload, mine }: Ctx) {
   const s = (await payload.find({ collection: 'school-settings', where: mine, limit: 1, depth: 0, draft: true, overrideAccess: true })).docs[0] as any
@@ -310,6 +352,7 @@ export async function ensureSchoolboxContent(payload: Payload, school: School, p
   await ensureEvents(ctx, photo)
   await ensurePrograms(ctx, photo)
   await ensurePages(ctx, photo)
+  await ensurePacket(ctx, photo)
   await ensureMenus(ctx)
   await ensureLogoAndResources(ctx)
   await ensureFeatures(ctx)

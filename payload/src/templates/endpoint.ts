@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import type { Endpoint } from 'payload'
 import { canUseSchool, idOf } from '../access'
 import { PAGE_TEMPLATES, templateByKey } from './pages'
@@ -50,7 +51,8 @@ export const fromTemplateEndpoint: Endpoint = {
         await payload.find({ collection: 'pages', where: mine, pagination: false, depth: 0, draft: true, overrideAccess: true, select: { slug: true } })
       ).docs.map((p: any) => p.slug),
     )
-    let slug = base
+    // A packet is private by its address, so it gets an ending nobody can guess.
+    let slug = template.packet ? `${base}-${randomBytes(4).toString('hex')}` : base
     for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`
 
     const sections = template.sections({
@@ -67,7 +69,7 @@ export const fromTemplateEndpoint: Endpoint = {
       const page = await payload.create({
         collection: 'pages',
         draft: true,
-        data: { title: slug === template.slug || title !== template.title ? title : `${title} (new)`, slug, generateSlug: false, school, sections, _status: 'draft' } as any,
+        data: { title: template.packet || slug === template.slug || title !== template.title ? title : `${title} (new)`, slug, generateSlug: false, school, sections, isPacket: Boolean(template.packet), _status: 'draft' } as any,
         user,
         overrideAccess: false,
         req,

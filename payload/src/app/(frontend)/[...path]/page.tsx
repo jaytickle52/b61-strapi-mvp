@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import Sections from "@/components/Sections";
+import Packet from "@/packets/Packet";
 import { getPage, isPreview } from "@/lib/data";
 import { seoMetadata } from "@/seo/metadata";
 import { firstImage } from "@/seo/text";
@@ -25,5 +26,6 @@ export default async function CmsPage({ params }: PageProps<"/[...path]">) {
   if (slug === "home") permanentRedirect("/");
   const page = slug ? await getPage(slug) : null;
   if (!page) return redirectOrNotFound(`/${path.join("/")}`);
+  if (page.isPacket) return <Packet page={page} editable={await isPreview()} />;
   return <Sections sections={page.sections ?? []} editable={await isPreview()} />;
 }

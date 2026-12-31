@@ -55,6 +55,7 @@ import * as migration_20261229_120913_alerts_from_banner_connect from './2026122
 import * as migration_20261230_170949_banner_connect_forms from './20261230_170949_banner_connect_forms';
 import * as migration_20261230_213230_staff_grades from './20261230_213230_staff_grades';
 import * as migration_20261231_005819_event_no_school from './20261231_005819_event_no_school';
+import * as migration_20261231_035900_tuition_packets from './20261231_035900_tuition_packets';
 
 export const migrations = [
   {
@@ -340,6 +341,11 @@ export const migrations = [
   {
     up: migration_20261231_005819_event_no_school.up,
     down: migration_20261231_005819_event_no_school.down,
-    name: '20261231_005819_event_no_school'
+    name: '20261231_005819_event_no_school',
+  },
+  {
+    up: migration_20261231_035900_tuition_packets.up,
+    down: migration_20261231_035900_tuition_packets.down,
+    name: '20261231_035900_tuition_packets'
   },
 ];
