@@ -126,6 +126,8 @@ export const eventCard = (e: Event, u: Urls) => ({
   slug: e.slug as string,
   title: e.title,
   allDay: Boolean(e.allDay),
+  /** School is out. */
+  noSchool: Boolean(e.noSchool),
   startsAt: e.startsAt,
   endsAt: e.endsAt || null,
   /** The days it covers at the school, and the wording the website uses. */

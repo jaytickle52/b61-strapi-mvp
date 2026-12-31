@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import type { School } from '@/payload-types'
 import { askConnect } from './ask-connect'
+import { classEvents } from './calendar'
 import { gradeName, linesHtml, type Line } from './this-week'
 import { outside } from './urls'
 
@@ -41,7 +42,7 @@ const safeFiles = (files: Post['files']) =>
     return url ? [{ id: f.id, name: f.name, photo: f.photo, url }] : []
   })
 
-const PATHS: Record<string, string> = { 'GET ': '', 'POST react': '/react', 'POST comment': '/comment', 'DELETE comment': '/comment', 'GET messages': '/messages', 'POST messages': '/messages' }
+const PATHS: Record<string, string> = { 'GET ': '', 'POST react': '/react', 'POST comment': '/comment', 'DELETE comment': '/comment', 'GET events': '/events', 'GET messages': '/messages', 'POST messages': '/messages' }
 /** The one question each address can carry. */
 const ASKS: Record<string, string> = { '': 'before', messages: 'with' }
 
@@ -59,6 +60,7 @@ export async function classes(req: NextRequest, school: School, item: string): P
   }
   const { body } = got
   if (item === 'messages' && req.method === 'GET') return { status: 200, body: messages(body) }
+  if (item === 'events') return { status: 200, body: classEvents(body) }
   if (item) return { status: 200, body: { ok: true } }
   if (!body.posts) return { status: 200, body: { on: body.on === true, teach: outside(String(body.teach ?? '')) } }
   return {

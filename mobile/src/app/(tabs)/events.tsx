@@ -1,24 +1,29 @@
+import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { addDays, addMonths, byMonth, dayNumber, longDay, monthMarks, monthOf, monthTitle, monthWeeks, notOver, onDay, today } from '@/lib/days'
+import { useCalendar, type useClassEvents } from '@/lib/class-events'
+import { useFamily } from '@/lib/family'
 import { subscribeUrl } from '@/lib/links'
 import { open } from '@/lib/open'
-import { useGradeApi, useSchool } from '@/lib/school'
+import { useSchool, useSchoolApi } from '@/lib/school'
+import { eventKey, isClassEvent } from '@/lib/together'
 import { color, radius, space } from '@/lib/tokens'
-import type { SchoolEvent } from '@/lib/types'
+import type { ClassesOn } from '@/lib/types'
 import { EventRow } from '@/ui/EventRow'
-import { Button, Empty, IconButton, OfflineNote, styles, Switcher, Type, usePull, Waiting } from '@/ui/kit'
+import { Button, Empty, IconButton, OfflineNote, Panel, Row, styles, Switcher, TextLink, Type, usePull, Waiting } from '@/ui/kit'
 import { ScreenTitle } from '@/ui/Screen'
 
-export default function Events() {
+/** The school's calendar (days off, events) and the children's class events, in one list. */
+export default function Calendar() {
   const { config } = useSchool()
   const insets = useSafeAreaInsets()
   const [view, setView] = useState('list')
   const now = today(config.data?.timezone ?? 'America/New_York')
   return (
     <View style={{ flex: 1, paddingTop: insets.top }}>
-      <ScreenTitle>Events</ScreenTitle>
+      <ScreenTitle>Calendar</ScreenTitle>
       <View style={[styles.gutter, { paddingBottom: space.s8 }]}>
         <Switcher label="View" value={view} onChange={setView} choices={[{ value: 'list', label: 'Upcoming' }, { value: 'month', label: 'Month' }]} />
       </View>
@@ -29,28 +34,52 @@ export default function Events() {
 
 function Upcoming({ now }: { now: string }) {
   const { config } = useSchool()
-  const events = useGradeApi<{ events: SchoolEvent[] }>('/events')
-  const pull = usePull(events.refresh)
-  const groups = useMemo(() => byMonth(notOver(events.data?.events ?? [], now), now), [events.data, now])
+  const { events, school, classes, refresh } = useCalendar()
+  const pull = usePull(refresh)
   const feed = config.data?.calendarFeed
+  const groups = useMemo(() => byMonth(notOver(events ?? [], now), now), [events, now])
   return (
     <ScrollView refreshControl={pull} contentContainerStyle={s.scroll}>
-      <OfflineNote from={events} style={{ marginTop: space.s8 }} />
-      <Waiting on={events} />
-      {events.data && groups.length === 0 ? <Empty icon="calendar-outline" title="No Upcoming Events" text="New dates show up here as the school adds them." /> : null}
+      <OfflineNote from={school} style={{ marginTop: space.s8 }} />
+      <ClassNote classes={classes} />
+      <Waiting on={school} />
+      {events && groups.length === 0 ? <Empty icon="calendar-outline" title="Nothing Coming Up" text="Days off and events show up here as the school adds them." /> : null}
       {groups.map((g, k) => (
         <View key={g.month} style={{ marginTop: k ? space.s20 : space.s16 }}>
           <Type as="section">{monthTitle(g.month)}</Type>
-          {g.events.map((e, i) => <EventRow key={e.slug} event={e} month={g.month} first={i === 0} from="Events" />)}
+          {g.events.map((e, i) => <EventRow key={eventKey(e)} event={e} month={g.month} first={i === 0} from="Calendar" />)}
         </View>
       ))}
-      {feed && events.data ? (
+      {feed && events ? (
         <View style={{ marginTop: space.s32, gap: space.s8 }}>
-          <Button icon="calendar-outline" label="Add All Events to My Calendar" onPress={() => open(subscribeUrl(feed, Platform.OS))} />
-          <Type as="detail" style={styles.center}>New and changed events show up there by themselves. Parents-only events stay in the app.</Type>
+          <Button icon="calendar-outline" label="Add School Events to My Calendar" onPress={() => open(subscribeUrl(feed, Platform.OS))} />
+          <Type as="detail" style={styles.center}>New and changed events show up there by themselves. To add a class event, open it here first.</Type>
         </View>
       ) : null}
     </ScrollView>
+  )
+}
+
+/** Class events are missing from the list, and why. */
+function ClassNote({ classes }: { classes: ReturnType<typeof useClassEvents> }) {
+  const { ready, signedIn } = useFamily()
+  const on = useSchoolApi<ClassesOn>('/classes').data?.on
+  const router = useRouter()
+  if (ready && !signedIn && on)
+    return (
+      <View style={{ marginTop: space.s8 }}>
+        <Row first icon="people-outline" label="Add Your Children’s Class Events" detail="Sign in to see parties, field trips and more" onPress={() => router.navigate('/classes')} />
+        <View style={styles.hairline} />
+      </View>
+    )
+  if (!classes.trouble) return null
+  return (
+    <View style={{ marginTop: space.s8 }}>
+      <Panel quiet icon="cloud-offline-outline">
+        <Type as="item">{classes.data ? 'Class Events May Be Out of Date' : 'Couldn’t Load Class Events'}</Type>
+        <TextLink label="Try Again" onPress={classes.refresh} />
+      </Panel>
+    </View>
   )
 }
 
@@ -60,9 +89,9 @@ function Month({ now }: { now: string }) {
   const [month, setMonth] = useState(monthOf(now))
   // Opens on today. In another month nothing is chosen yet, so the whole month is listed.
   const [picked, setPicked] = useState<string | null>(now)
-  const found = useGradeApi<{ events: SchoolEvent[] }>(`/events?month=${month}`)
-  const pull = usePull(found.refresh)
-  const events = found.data?.events ?? []
+  const { events: found, school, classes, refresh } = useCalendar(month)
+  const pull = usePull(refresh)
+  const events = found ?? []
   const marks = monthMarks(events, month)
   const shown = picked ? onDay(events, picked) : events
   const go = (n: number) => {
@@ -72,7 +101,8 @@ function Month({ now }: { now: string }) {
   }
   return (
     <ScrollView refreshControl={pull} contentContainerStyle={s.scroll}>
-      <OfflineNote from={found} style={{ marginTop: space.s8 }} />
+      <OfflineNote from={school} style={{ marginTop: space.s8 }} />
+      <ClassNote classes={classes} />
       <View style={s.monthBar}>
         <IconButton icon="chevron-back" label="Previous month" onPress={() => go(-1)} />
         <Type as="section" accessibilityLiveRegion="polite" style={[styles.fill, styles.center]}>{monthTitle(month)}</Type>
@@ -91,6 +121,7 @@ function Month({ now }: { now: string }) {
                 key={day}
                 day={day}
                 count={onDay(events, day).length}
+                off={onDay(events, day).some((e) => !isClassEvent(e) && e.noSchool)}
                 dot={marks.dot.has(day)}
                 band={marks.band.has(day)}
                 bandStart={i === 0 || (monthOf(addDays(day, -1)) === month && !marks.band.has(addDays(day, -1)))}
@@ -107,27 +138,27 @@ function Month({ now }: { now: string }) {
       ))}
       <View style={{ marginTop: 24 }}>
         {picked ? <Type as="section">{longDay(picked)}</Type> : null}
-        <Waiting on={found} />
-        {found.data && shown.length === 0 ? (
+        <Waiting on={school} />
+        {found && shown.length === 0 ? (
           picked ? (
             <Type style={{ marginTop: space.s8 }}>Nothing on this day.</Type>
           ) : (
-            <Empty icon="calendar-outline" title="No Events This Month" text="New dates show up here as the school adds them." />
+            <Empty icon="calendar-outline" title="Nothing This Month" text="Days off and events show up here as the school adds them." />
           )
         ) : null}
         {/* Under a chosen day the row shows the month; under the month's name, the weekday. */}
-        {shown.map((e, i) => <EventRow key={e.slug} event={e} month={picked ? undefined : month} first={i === 0} from="Events" />)}
+        {shown.map((e, i) => <EventRow key={eventKey(e)} event={e} month={picked ? undefined : month} first={i === 0} from="Calendar" />)}
       </View>
     </ScrollView>
   )
 }
 
-type DayProps = { day: string; count: number; dot: boolean; band: boolean; bandStart: boolean; bandEnd: boolean; today: boolean; picked: boolean; onPress: () => void }
+type DayProps = { day: string; count: number; /** School is out. */ off: boolean; dot: boolean; band: boolean; bandStart: boolean; bandEnd: boolean; today: boolean; picked: boolean; onPress: () => void }
 
-function Day({ day, count, dot, band, bandStart, bandEnd, today: isToday, picked, onPress }: DayProps) {
+function Day({ day, count, off, dot, band, bandStart, bandEnd, today: isToday, picked, onPress }: DayProps) {
   const { colors } = useSchool()
   const r = radius.control
-  const spoken = [longDay(day), isToday && 'today', count === 0 ? 'no events' : count === 1 ? '1 event' : `${count} events`].filter(Boolean).join(', ')
+  const spoken = [longDay(day), isToday && 'today', off && 'no school', count === 0 ? 'no events' : count === 1 ? '1 event' : `${count} events`].filter(Boolean).join(', ')
   return (
     <Pressable
       accessibilityRole="button"

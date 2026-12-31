@@ -5296,6 +5296,10 @@ export interface Event {
    * No start time: a holiday, a break, a whole-day trip. Spanning several days? Set the last day in "Ends".
    */
   allDay?: boolean | null;
+  /**
+   * Students are off: a holiday, a break, a teacher work day. The school app marks it No School.
+   */
+  noSchool?: boolean | null;
   startsAt: string;
   endsAt?: string | null;
   location?: string | null;
@@ -9263,6 +9267,7 @@ export interface EventsSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   allDay?: T;
+  noSchool?: T;
   startsAt?: T;
   endsAt?: T;
   location?: T;

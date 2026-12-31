@@ -54,6 +54,7 @@ import * as migration_20261229_054828_school_app_code_alerts from './20261229_05
 import * as migration_20261229_120913_alerts_from_banner_connect from './20261229_120913_alerts_from_banner_connect';
 import * as migration_20261230_170949_banner_connect_forms from './20261230_170949_banner_connect_forms';
 import * as migration_20261230_213230_staff_grades from './20261230_213230_staff_grades';
+import * as migration_20261231_005819_event_no_school from './20261231_005819_event_no_school';
 
 export const migrations = [
   {
@@ -334,6 +335,11 @@ export const migrations = [
   {
     up: migration_20261230_213230_staff_grades.up,
     down: migration_20261230_213230_staff_grades.down,
-    name: '20261230_213230_staff_grades'
+    name: '20261230_213230_staff_grades',
+  },
+  {
+    up: migration_20261231_005819_event_no_school.up,
+    down: migration_20261231_005819_event_no_school.down,
+    name: '20261231_005819_event_no_school'
   },
 ];

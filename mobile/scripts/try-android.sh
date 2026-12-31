@@ -50,7 +50,7 @@ if [ -n "${DEMO_APP_CODE:-}" ]; then
   tap 'School code|XXXX-XXXX'
   adb shell input text "$DEMO_APP_CODE"
   adb shell input keyevent KEYCODE_ENTER
-  see 'Home|Grades|Events' 60
+  see 'Home|Grades|Calendar' 60
   sleep 5
   shot 3-school; words
 fi

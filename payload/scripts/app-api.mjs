@@ -580,6 +580,14 @@ async function main() {
       check((await go('GET', '', { part: 'classes' })).text === '{"on":true,"teach":"https://connect.example.org/teach/x"}', 'signed out: only that the school has classes, and where teachers post')
       answer = { status: 401, body: {} }
       check((await go('GET', '', { part: 'classes' })).json?.on === false && (await go('GET', '', signed)).status === 409, 'a school not set up there has no classes')
+      const party = { id: 'e', classes: ['c', 'gone'], title: 'Class Party', lines: [{ runs: [{ t: '<i>Hi</i>' }] }], text: 'Bring a snack', place: 'Room 4', firstDay: '2027-01-08', lastDay: '2027-01-08', startsAt: '2027-01-08T18:00:00.000Z', endsAt: null }
+      const cal = { timezone: 'America/New_York', grades: ['2'], classes: [{ id: 'c', name: '2nd Grade' }], events: [party, { ...party, id: 'camp', title: 'Camp', startsAt: null, lastDay: '2027-01-10' }] }
+      answer = { status: 200, body: { ...cal, secret: 1 } }
+      const days = await go('GET', '/events', signed)
+      check(days.json?.events[0].classes.join() === '2nd Grade' && days.json.events[0].html === '<p>&lt;i&gt;Hi&lt;/i&gt;</p>' && !days.json.events[0].allDay && days.json.events[1].allDay && days.json.grades.join() === 'g2' && !/secret/.test(days.text) && asked.at(-1).to === `GET ${classesAt}/events` && asked.at(-1).token === token, "what's on their children's class calendars")
+      const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString()
+      await make('events', { school: cedar.id, title: `Out ${RUN}`, startsAt: inDays(3), allDay: true, noSchool: true, audience: 'parents' })
+      check((await app('/cedar-ridge/events')).json?.events.find((e) => e.title === `Out ${RUN}`)?.noSchool === true, 'the app is told when school is out')
       const file = { id: 'f', name: 'a.jpg', photo: true, url: 'https://connect.example.org/class-file/1', path: 'secret' }
       const post = { id: 'p', classId: 'c', title: 'Zoo', lines: [{ runs: [{ t: '<i>Hi</i>' }] }], commentsOn: true, author: 'Mrs. Carter', at: '2027-01-04T15:00:00.000Z', files: [file, { ...file, url: 'javascript:alert(1)' }], faces: [{ id: 'love', emoji: '\u2764\ufe0f', label: 'Love', count: 1 }], mine: 'love', comments: [{ id: 'x', name: 'Mom', body: 'Fun', at: '2027-01-04T15:00:00.000Z', mine: true, personId: 'secret' }] }
       answer = { status: 200, body: { timezone: 'America/New_York', children: [{ id: 'k', firstName: 'Ella', grade: '2', classes: ['c'] }], classes: [{ id: 'c', name: '2nd Grade', teachers: ['Mrs. Carter'] }], more: false, posts: [post] } }
