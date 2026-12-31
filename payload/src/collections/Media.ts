@@ -47,6 +47,10 @@ export const Media: CollectionConfig = {
   // Everyone at the school uploads; only Editors and School Admins delete.
   access: { read: () => true, delete: publishersOnly },
   folders: true,
+  // Lists load only the columns they show. A photo's Blob address needs its
+  // storage folder (_objectKey, set on uploads from the browser), so always
+  // load it; `url` is for photos that have no smaller sizes.
+  forceSelect: { _objectKey: true, url: true },
   admin: {
     group: 'Files',
     description:
@@ -113,7 +117,9 @@ export const Media: CollectionConfig = {
     // Cap and re-compress the original (it is still kept, for downloads and future sizes).
     resizeOptions: { width: 2560, height: 2560, fit: 'inside', withoutEnlargement: true },
     imageSizes: MEDIA_SIZES,
-    adminThumbnail: 'thumbnail',
+    // No adminThumbnail: naming a size makes Payload link to /api/media/file/…,
+    // which can't serve photos kept in Vercel Blob (every thumbnail was a 500).
+    // Without it the admin picks the smallest suitable size's own address.
     focalPoint: true,
     crop: true,
   },
