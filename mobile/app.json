@@ -10,6 +10,7 @@
     "ios": { "bundleIdentifier": "com.banner61.schools", "supportsTablet": true },
     "android": {
       "package": "com.banner61.schools",
+      "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"],
       "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#ffffff" }
     },
     "plugins": [
@@ -21,7 +22,8 @@
       ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": false }],
       ["expo-notifications", { "defaultChannel": "alerts", "icon": "./assets/notification.png" }],
       ["expo-splash-screen", { "image": "./assets/splash.png", "backgroundColor": "#ffffff", "imageWidth": 160 }],
-      ["expo-calendar", { "writeOnlyAccess": true, "writeOnlyCalendarPermission": "Used only when you add a school event to your own calendar.", "remindersPermission": false }]
+      ["expo-calendar", { "writeOnlyAccess": true, "writeOnlyCalendarPermission": "Used only when you add a school event to your own calendar.", "remindersPermission": false }],
+      ["expo-media-library", { "photosPermission": "Used only when you save a class photo to your own photos.", "savePhotosPermission": "Used only when you save a class photo to your own photos.", "granularPermissions": [] }]
     ]
   }
 }
