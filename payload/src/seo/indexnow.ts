@@ -33,6 +33,7 @@ async function ping(payload: Payload, collection: string, doc: any) {
   if (schoolId == null || !doc?.slug) return
   // Parents-only events and news never appear on the public site.
   if ((collection === 'news' || collection === 'events') && doc.audience && doc.audience !== 'public') return
+  if (doc.meta?.noindex) return
   const school: any = await payload.findByID({ collection: 'schools', id: schoolId, depth: 0, overrideAccess: true }).catch(() => null)
   const domain = host(school?.domains?.[0]?.domain)
   if (!domain) return

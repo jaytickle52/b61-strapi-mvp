@@ -92,6 +92,18 @@ export const publishedOrSignedIn: Access = ({ req }) => {
 }
 
 /**
+ * Packets (src/packets) are for families the school sent the link to. The
+ * website shows one to whoever has its address, but the public API never lists
+ * them. `context` is set by our own code only (lib/data.ts).
+ */
+export const SITE_READ = { b61SiteRead: true } as const
+export const pagesRead: Access = ({ req }) => {
+  if (req.user) return true
+  const live: Where = { _status: { equals: 'published' } }
+  return req.context?.b61SiteRead === true ? live : { and: [live, { isPacket: { not_equals: true } }] }
+}
+
+/**
  * A read for the school app, after the family's school code was checked
  * (lib/data.ts appReads). `context` is set by our own code only; nothing in a
  * web request can set it. Opens parents-only news and events and the Parent

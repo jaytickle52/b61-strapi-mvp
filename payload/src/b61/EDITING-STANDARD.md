@@ -535,3 +535,19 @@ Also from the Spotlight design, and general. All opt-in; existing sites and page
   band's own text colour. On Dark and Accent bands it pools at the upper right; on light bands it
   fades from the top. It is hidden on bands with a background photo or a Section Pattern. The footer now reads `--b61-footer-bg` when a theme sets it, so a swoop
   "Into: Footer" always matches.
+
+## 25. Packets and the Tuition Table (Dec 2026)
+
+A packet is a page made to replace a designed PDF. It uses the same sections as any page.
+
+- **Pages > sidebar > This page is a packet**: shows the page like a small book, with no site menu, footer, side
+  buttons or announcements. The first section is the cover when it is a Hero. A section with a small
+  heading (eyebrow) starts a chapter, which adds it to "What's inside" and to the chapter bar.
+- The bar's button is **School settings > Header > Button**, so there is nothing to set twice.
+- A packet is always hidden from search engines, the sitemap, site search and the public API.
+  Starting from the **Tuition & aid packet** template also gives it an address that can't be
+  guessed. Anyone who has the link can open it, so nothing confidential belongs in one.
+- It prints on letter paper: the cover on page one, every question open, and no buttons.
+- **Tuition Table** takes plain dollar amounts and works out the rest: monthly payments, brother and
+  sister savings and the family estimate. The highest tuition is paid in full and the savings come
+  off the others. **0** in Other costs shows as "Included". An empty price shows as **[Amount]**.

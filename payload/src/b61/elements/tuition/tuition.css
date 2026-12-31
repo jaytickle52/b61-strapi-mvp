@@ -1,0 +1,79 @@
+/* Tuition Table. Role tokens only, so every theme, band and dark site carries it. */
+.b61-tui { width: 100%; align-self: stretch; }
+.b61-tui__region {
+  --tui-ink: var(--b61-on-bg-ink, var(--b61-ink));
+  --tui-muted: var(--b61-on-bg-muted, var(--b61-muted));
+  --tui-accent: var(--b61-on-bg-accent, var(--b61-accent-text));
+  --tui-line: color-mix(in srgb, var(--tui-ink) 18%, transparent);
+  --band-pt: var(--b61-pad-block);
+  --band-pb: var(--b61-pad-block);
+  padding: var(--band-pt) var(--b61-pad-inline) var(--band-pb);
+  color: var(--tui-ink);
+  font-family: var(--b61-font-body);
+}
+.b61-tui__region--pt-tight { --band-pt: var(--b61-pad-block-tight); }
+.b61-tui__region--pt-none { --band-pt: 0; }
+.b61-tui__region--pb-tight { --band-pb: var(--b61-pad-block-tight); }
+.b61-tui__region--pb-none { --band-pb: 0; }
+.b61-tui__head, .b61-tui__cols, .b61-tui__actions { max-width: var(--b61-width); margin-inline: auto; }
+.b61-tui__head { margin-bottom: clamp(24px, 4vw, 40px); }
+.b61-tui__eyebrow {
+  display: inline-flex; align-items: center; gap: var(--b61-eyebrow-rule-gap, 12px);
+  margin: 0 0 var(--b61-space-sm); color: var(--tui-accent);
+  font-family: var(--b61-eyebrow-font); font-size: var(--b61-eyebrow-size); font-weight: var(--b61-eyebrow-weight);
+  letter-spacing: var(--b61-eyebrow-tracking); text-transform: var(--b61-eyebrow-case);
+}
+.b61-tui__eyebrow::before {
+  content: ""; width: var(--b61-eyebrow-rule-width, 32px); height: var(--b61-eyebrow-rule-thickness);
+  background: currentColor; display: var(--b61-eyebrow-rule);
+}
+.b61-tui__heading { margin: 0; font-family: var(--b61-font-display); font-weight: var(--b61-weight-display, 700); font-size: var(--b61-text-h2); line-height: 1.18; color: var(--tui-ink); }
+.b61-tui__heading-line { display: block; }
+.b61-tui__heading-line--em { color: var(--tui-accent); font-style: var(--b61-emph-style, italic); text-decoration: var(--b61-emph-decoration, none); text-underline-offset: var(--b61-emph-offset, auto); }
+.b61-tui__intro { margin-top: 1rem; max-width: 62ch; color: var(--tui-muted); font-size: var(--b61-text-body); line-height: var(--b61-leading-body); }
+.b61-tui__cols { display: grid; gap: clamp(28px, 5vw, 64px); }
+@media (min-width: 900px) { .b61-tui__cols:has(.b61-tui__est) { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; } }
+
+.b61-tui__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.b61-tui__table th, .b61-tui__table td { padding: 16px 0; border-bottom: 1px solid var(--tui-line); text-align: left; vertical-align: top; }
+.b61-tui__table :is(th, td):not(:first-child) { padding-left: 16px; text-align: right; white-space: nowrap; }
+.b61-tui__table thead th { padding-top: 0; padding-bottom: 10px; border-bottom: 2px solid var(--tui-ink); font-family: var(--b61-font-ui); font-size: 0.875rem; font-weight: 600; color: var(--tui-muted); }
+.b61-tui__times { font-weight: 400; }
+.b61-tui__table tbody th { font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.b61-tui__table tbody td { font-size: 1.0625rem; line-height: 1.4; }
+.b61-tui__table tbody td:nth-child(2) { font-weight: 700; }
+.b61-tui__detail { display: block; margin-top: 2px; font-size: 0.9375rem; font-weight: 400; color: var(--tui-muted); }
+.b61-tui__siblings { margin: 18px 0 0; line-height: 1.55; color: var(--tui-muted); }
+.b61-tui__siblings strong { color: var(--tui-ink); }
+.b61-tui__subhead { margin: 36px 0 4px; font-family: var(--b61-font-display); font-weight: var(--b61-weight-display, 700); font-size: var(--b61-text-h4, 1.25rem); line-height: 1.3; color: var(--tui-ink); }
+.b61-tui__fees { margin: 0; font-variant-numeric: tabular-nums; }
+.b61-tui__fees > div { display: flex; justify-content: space-between; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--tui-line); }
+.b61-tui__fees dt { line-height: 1.4; }
+.b61-tui__fees dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.b61-tui__actions { margin-top: 32px; }
+
+/* The estimator: always on the school colour, so it stands out from the table on any band. */
+.b61-tui__est {
+  padding: clamp(20px, 5vw, 32px); border-radius: var(--b61-radius-card, 8px);
+  background: var(--b61-primary); color: var(--b61-on-primary, #fff);
+}
+.b61-tui__est-title { margin: 0 0 18px; font-family: var(--b61-font-display); font-weight: var(--b61-weight-display, 700); font-size: var(--b61-text-h4, 1.375rem); line-height: 1.25; color: inherit; }
+.b61-tui__kids { display: grid; gap: 14px; }
+.b61-tui__kid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; }
+.b61-tui__kid label { grid-column: 1 / -1; font-family: var(--b61-font-ui); font-size: 0.9375rem; font-weight: 600; }
+/* 16px letters: iPhones zoom the page in on a smaller field. */
+.b61-tui__kid select {
+  width: 100%; min-height: 48px; padding: 0 40px 0 14px; border: 0; border-radius: var(--b61-radius-sm, 4px);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 20px;
+  color: #1b1f24; font: 500 1rem/1.2 var(--b61-font-body); appearance: none;
+}
+.b61-tui__drop, .b61-tui__add { min-height: 48px; border: 0; background: none; color: inherit; cursor: pointer; }
+.b61-tui__drop { display: grid; place-items: center; width: 48px; }
+.b61-tui__add { margin-top: 6px; padding: 0; font: 600 1rem/1.3 var(--b61-font-ui); text-decoration: underline; text-underline-offset: 4px; }
+.b61-tui__est :is(select, button):focus-visible { outline: 3px solid var(--b61-focus-on-dark, #fff); outline-offset: 2px; }
+.b61-tui__sum { margin-top: 12px; padding-top: 18px; border-top: 1px solid rgb(255 255 255 / 0.3); }
+.b61-tui__sum p { margin: 0; line-height: 1.5; }
+.b61-tui__total strong { display: block; font-family: var(--b61-font-display); font-size: clamp(2.25rem, 10vw, 3rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.b61-tui__sum .b61-tui__month { margin-top: 6px; font-size: 1.0625rem; }
+.b61-tui__sum .b61-tui__saved { margin-top: 6px; }
+.b61-tui__fine { margin: 14px 0 0; font-size: 0.875rem; line-height: 1.5; }

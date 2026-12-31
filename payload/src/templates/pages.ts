@@ -1,6 +1,7 @@
 import { toBody } from '../b61/kit/body'
 import { cardsFrom, statsFrom } from '../b61/demo'
 import type { ThemeName } from '../b61/lib/style'
+import { tuitionPacket } from './packets'
 import { schoolboxGuidance, schoolboxHome } from './schoolbox'
 
 /*
@@ -32,6 +33,8 @@ export type PageTemplate = {
   description: string
   title: string
   slug: string
+  /** Made as a packet (src/packets), at an address nobody can guess. */
+  packet?: boolean
   sections: (c: TemplateContext) => any[]
 }
 
@@ -253,6 +256,15 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       ]),
       cta('See a class in action', 'Visit during the school day and see how our students learn.', [['Schedule a visit', '/schedule-a-visit'], ['Request information', '/inquire']]),
     ],
+  },
+  {
+    key: 'tuition-packet',
+    label: 'Tuition and aid packet',
+    description: 'Takes the place of a tuition PDF: a cover, a welcome, the price table with a family estimate, financial aid, questions and next steps. Hidden from Google, and it prints well.',
+    title: 'Tuition and Aid Packet',
+    slug: 'tuition-and-aid',
+    packet: true,
+    sections: (c) => tuitionPacket(c.schoolName),
   },
   {
     key: 'athletics',

@@ -1,4 +1,4 @@
-import { FAMILY_READ } from '@/access'
+import { FAMILY_READ, SITE_READ } from '@/access'
 import { cache } from 'react'
 import { cookies, draftMode, headers } from 'next/headers'
 import { unstable_cache } from 'next/cache'
@@ -133,7 +133,7 @@ async function query<T>(collection: SiteCollection, schoolId: number | string, o
     user,
     // A setup preview link has no user; the school filter above still applies.
     overrideAccess: viaLink,
-    ...(family ? { context: FAMILY_READ } : {}),
+    context: { ...SITE_READ, ...(family ? FAMILY_READ : {}) },
   })
   const docs = viaLink ? res.docs.map((d) => withoutSignedInFields(collection, d)) : res.docs
   return { docs: docs as T[], page: res.page ?? 1, totalPages: res.totalPages ?? 1, totalDocs: res.totalDocs ?? res.docs.length }
@@ -176,10 +176,22 @@ export const getSettings = cache(async (): Promise<Partial<SchoolSetting> & { sc
   return { ...(s ?? {}), schoolName: s?.schoolName || school?.name || 'Our School' }
 })
 
-export async function getPage(slug: string) {
+export const getPage = cache(async (slug: string) => {
   const docs = await find<Page>('pages', { where: { slug: { equals: slug } }, limit: 1, depth: 2 })
   return docs[0] ?? null
-}
+})
+
+/** Whether the address being visited is a packet (src/packets), so the layout leaves out the site's menu and footer. */
+export const onPacket = cache(async (): Promise<boolean> => {
+  const path = ((await headers()).get('x-b61-path') ?? '').split('?')[0]
+  const slug = path.match(/^\/([^/]+)\/?$/)?.[1]
+  if (!slug) return false
+  try {
+    return Boolean((await getPage(decodeURIComponent(slug)))?.isPacket)
+  } catch {
+    return false
+  }
+})
 
 // Not over yet: starts later today or after, or is still going (multi-day).
 // "Now" is rounded to 15 minutes so the cached list is reused (an event may show up to 15 minutes after it ends).

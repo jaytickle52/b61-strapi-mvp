@@ -15,7 +15,7 @@ const describedField = (name: string, extra: Record<string, any> = {}) => ({
   // Older content may hold a Heading 1, block quote or relationship card, which this editor can't open.
   hooks: { afterRead: [({ value }: any) => tidyRemovedNodes(value)], beforeChange: [({ value }: any) => tidyRemovedNodes(value)] },
 })
-import { contentAccess, guardPublishing, publicAudienceOrSignedIn, publishedOrSignedIn } from '../access'
+import { contentAccess, guardPublishing, pagesRead, publicAudienceOrSignedIn, publishedOrSignedIn } from '../access'
 import { sectionBlocks } from '../blocks'
 import { refuseDeleteWhenUsed, usageEndpoint, usageField } from '../usage/fields'
 import { fromTemplateEndpoint, listTemplatesEndpoint } from '../templates/endpoint'
@@ -63,6 +63,12 @@ const audience = {
   admin: { position: 'sidebar' as const },
 }
 
+/** A packet stays out of Google, the site search, the sitemap and llms.txt: all of them follow this one setting. */
+const packetsHidden: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  if (data.isPacket ?? originalDoc?.isPacket) data.meta = { ...(originalDoc?.meta ?? {}), ...(data.meta ?? {}), noindex: true }
+  return data
+}
+
 export const Pages: CollectionConfig = {
   slug: 'pages',
   admin: {
@@ -73,7 +79,7 @@ export const Pages: CollectionConfig = {
     preview: (doc) => previewUrl(doc.slug === 'home' ? '/' : `/${doc.slug}`, doc.school),
     components: { beforeListTable: ['@/templates/NewFromTemplate#NewFromTemplate'] },
   },
-  access: { read: publishedOrSignedIn, ...writeAccess },
+  access: { read: pagesRead, ...writeAccess },
   versions: drafts,
   indexes: [{ fields: ['school', 'slug'], unique: true }],
   fields: [
@@ -109,10 +115,21 @@ export const Pages: CollectionConfig = {
         { name: 'order', label: 'Order in program lists', type: 'number', defaultValue: 10, admin: { description: 'Lower numbers come first (e.g. Preschool 10, Elementary 20).' } },
       ],
     },
+    // A page that replaces a designed PDF (src/packets).
+    {
+      name: 'isPacket',
+      label: 'This page is a packet',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        description: 'Reads like a booklet: a cover, chapters and no site menu. Hidden from Google and the site search; anyone with the link can open it. Each section with an eyebrow starts a chapter.',
+      },
+    },
     usageField('pages'),
   ],
   // Menus, buttons and text links point at pages; don't let one vanish under them.
-  hooks: { ...publishGuard(), beforeDelete: [refuseDeleteWhenUsed('pages')] },
+  hooks: { beforeChange: [guardPublishing, packetsHidden], beforeDelete: [refuseDeleteWhenUsed('pages')] },
   endpoints: [usageEndpoint('pages'), listTemplatesEndpoint, fromTemplateEndpoint],
 }
 

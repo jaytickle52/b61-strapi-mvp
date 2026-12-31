@@ -32,7 +32,7 @@ export async function pagesWithForms(payload: Payload, school: School): Promise<
   for (let page = 1, more = true; more; page++) {
     const found = await payload.find({
       collection: 'pages',
-      where: { and: [{ school: { equals: school.id } }, { _status: { equals: 'published' } }] },
+      where: { and: [{ school: { equals: school.id } }, { _status: { equals: 'published' } }, { isPacket: { not_equals: true } }] },
       sort: 'slug',
       limit: 100,
       page,

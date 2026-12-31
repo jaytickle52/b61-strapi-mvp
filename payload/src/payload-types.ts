@@ -902,6 +902,104 @@ export interface Page {
               [k: string]: unknown;
             } | null;
             headingLevel?: ('auto' | 'h2' | 'h3' | 'h4') | null;
+            grades?:
+              | {
+                  name: string;
+                  amount: number;
+                  detail?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            /**
+             * Empty: no monthly column.
+             */
+            payments?: number | null;
+            secondChild?: number | null;
+            thirdChild?: number | null;
+            estimator?: boolean | null;
+            fees?:
+              | {
+                  name: string;
+                  /**
+                   * 0 shows as "Included".
+                   */
+                  amount?: number | null;
+                  detail?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            buttons?:
+              | {
+                  label: string;
+                  variant: 'primary' | 'secondary' | 'light' | 'link';
+                  action?: ('link' | 'video') | null;
+                  link?: {
+                    type?: ('page' | 'document' | 'url') | null;
+                    page?: (number | null) | Page;
+                    document?: (number | null) | Document;
+                    url?: string | null;
+                  };
+                  /**
+                   * A YouTube or Vimeo link, or upload a video. The player loads only when someone presses play.
+                   */
+                  video?: string | null;
+                  fullWidth?: boolean | null;
+                  id?: string | null;
+                }[]
+              | null;
+            padTop?: ('normal' | 'tight' | 'none') | null;
+            padBottom?: ('normal' | 'tight' | 'none') | null;
+            surface?: ('none' | 'soft' | 'dark' | 'accent') | null;
+            eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
+            entrance?: ('on' | 'off') | null;
+            /**
+             * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
+             */
+            anchor?: string | null;
+            /**
+             * Banner 61 only. Style it in School settings > Look > Custom CSS.
+             */
+            cssClass?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'b61Tuition';
+          }
+        | {
+            eyebrow?: string | null;
+            /**
+             * Select words and press Emphasize to set them apart. Shift+Enter starts a new line on wider screens.
+             */
+            heading?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            intro?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            headingLevel?: ('auto' | 'h2' | 'h3' | 'h4') | null;
             media?: ('photo' | 'gallery' | 'video') | null;
             /**
              * To set the focal point, click the pencil on the photo, then Edit image.
@@ -4548,6 +4646,10 @@ export interface Page {
      */
     order?: number | null;
   };
+  /**
+   * Reads like a booklet: a cover, chapters and no site menu. Hidden from Google and the site search; anyone with the link can open it. Each section with an eyebrow starts a chapter.
+   */
+  isPacket?: boolean | null;
   meta?: {
     /**
      * What the page is, in the words a family would search, then the school's name: "Admissions and Tuition | Grace Christian School". Used exactly as written. About 50-60 characters.
@@ -7207,6 +7309,61 @@ export interface PagesSelect<T extends boolean = true> {
               id?: T;
               blockName?: T;
             };
+        b61Tuition?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              intro?: T;
+              headingLevel?: T;
+              grades?:
+                | T
+                | {
+                    name?: T;
+                    amount?: T;
+                    detail?: T;
+                    id?: T;
+                  };
+              payments?: T;
+              secondChild?: T;
+              thirdChild?: T;
+              estimator?: T;
+              fees?:
+                | T
+                | {
+                    name?: T;
+                    amount?: T;
+                    detail?: T;
+                    id?: T;
+                  };
+              buttons?:
+                | T
+                | {
+                    label?: T;
+                    variant?: T;
+                    action?: T;
+                    link?:
+                      | T
+                      | {
+                          type?: T;
+                          page?: T;
+                          document?: T;
+                          url?: T;
+                        };
+                    video?: T;
+                    fullWidth?: T;
+                    id?: T;
+                  };
+              padTop?: T;
+              padBottom?: T;
+              surface?: T;
+              eyebrowRule?: T;
+              entrance?: T;
+              anchor?: T;
+              cssClass?: T;
+              id?: T;
+              blockName?: T;
+            };
         b61Gallery?:
           | T
           | {
@@ -9203,6 +9360,7 @@ export interface PagesSelect<T extends boolean = true> {
         image?: T;
         order?: T;
       };
+  isPacket?: T;
   meta?:
     | T
     | {

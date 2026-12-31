@@ -913,6 +913,32 @@ async function main() {
     check(gone.status === 200, '… once nothing uses it, it can be deleted')
   }
 
+  // ----- Packets -------------------------------------------------------------
+  console.log('\nPackets')
+  {
+    const make = async () => (await api('POST', '/pages/from-template', { token: admin, body: { template: 'tuition-packet', school: harbor, title: `Packet ${RUN}` } })).json
+    const [a, b] = [await make(), await make()]
+    const doc = (await api('GET', `/pages/${a?.id}?draft=true&depth=0`, { token: admin })).json
+    const twin = (await api('GET', `/pages/${b?.id}?draft=true&depth=0`, { token: admin })).json
+    check(doc?.isPacket === true && doc._status === 'draft', 'the Tuition & aid packet template makes a draft packet')
+    check(/-[0-9a-f]{8}$/.test(doc?.slug ?? '') && doc.slug !== twin?.slug, "… at an address that can't be guessed")
+    check(doc?.meta?.noindex === true, '… hidden from search engines')
+    const early = await api('PATCH', `/pages/${doc?.id}`, { token: admin, body: { _status: 'published' } })
+    check(early.status === 400, "… which can't be published until the tuition is filled in")
+    const shown = await api('PATCH', `/pages/${doc?.id}?draft=true`, { token: admin, body: { meta: { noindex: false } } })
+    check(shown.json?.doc?.meta?.noindex === true, "… and that can't be switched off while it is a packet")
+
+    const demo = await page('/tuition-and-aid-packet', 'schoolbox')
+    const seen = visible(demo.text)
+    check(demo.status === 200 && seen.includes('$8,400') && seen.includes('$840'), 'the demo packet shows tuition by the year and the month')
+    check(!/class="b61-hdr"/.test(seen) && !/class="b61-ftr/.test(seen), '… with no site menu or footer')
+    check(/<meta name="robots" content="[^"]*noindex/.test(demo.text), '… and tells search engines to stay away')
+    check((seen.match(/href="#part-/g) ?? []).length >= 5 && /id="part-tuition"/.test(seen), '… and lists its chapters')
+    const open = await api('GET', '/pages?where[slug][equals]=tuition-and-aid-packet&depth=0')
+    check(open.status === 200 && open.json?.totalDocs === 0, "the public API doesn't list packets")
+    for (const id of [doc?.id, twin?.id]) if (id) await api('DELETE', `/pages/${id}`, { token: admin })
+  }
+
   // ----- Tidy up --------------------------------------------------------------
   const mine = await api('GET', `/announcements?where[title][like]=${RUN}&limit=50&depth=0&draft=true`, { token: admin })
   for (const a of mine.json?.docs ?? []) await api('DELETE', `/announcements/${a.id}`, { token: admin })
