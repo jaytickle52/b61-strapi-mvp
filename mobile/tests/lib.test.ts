@@ -5,7 +5,7 @@ import { teacherGroups } from '../src/lib/teachers'
 import { readSession, toDoCount, toDoLine } from '../src/lib/session'
 import { addMonths, byMonth, currentWeek, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
 import { dayLabel, factLines, rowDetail, savedWhen, timeRange } from '../src/lib/when'
-import { byLine, commentCount, joined, postedWhen, withFace, dueWhen, sentWhen } from '../src/lib/posts'
+import { byLine, commentCount, joined, postedWhen, withFace, dueByDay, dueNext, dueWhen, sentWhen } from '../src/lib/posts'
 import { eventKey, forTheirGrades, inMonth, together } from '../src/lib/together'
 import type { ClassEvent, ClassFeed, SchoolEvent } from '../src/lib/types'
 import { htmlBlocks } from '../src/lib/html'
@@ -163,6 +163,12 @@ test('My Teachers: each child by grade, homeroom first, picked grades when signe
 test('Homework and messages: when it is due, and when it was sent', () => {
   const due = (day: string) => dueWhen(day, '2027-01-06')
   assert.deepEqual(['2027-01-06', '2027-01-07', '2027-01-12', '2027-01-13'].map(due), ['today', 'tomorrow', 'Tuesday', 'January 13'])
+  const work = (due: string, items?: number) => ({ id: due, classId: 'c', title: '', html: '', due, author: '', files: [], items })
+  // Something from a website that doesn't count them yet is one thing.
+  const list = [work('2027-01-08', 2), work('2027-01-07', 3), work('2027-01-07')]
+  assert.equal(dueNext(list, '2027-01-06'), '4 due tomorrow')
+  assert.equal(dueNext([], '2027-01-06'), null)
+  assert.deepEqual(dueByDay(list).map((d) => [d.day, d.items.length]), [['2027-01-07', 2], ['2027-01-08', 1]])
   const now = new Date('2027-01-06T15:00:00Z')
   assert.equal(sentWhen('2027-01-06T03:05:00Z', 'America/New_York', now), 'Yesterday, 10:05 PM')
   assert.equal(sentWhen('2027-01-04T15:00:00Z', 'America/New_York', now), 'Monday, 10:00 AM')

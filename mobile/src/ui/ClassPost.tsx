@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Classes } from '@/lib/classes'
 import { longDay } from '@/lib/days'
 import { open } from '@/lib/open'
 import { commentCount, postedWhen } from '@/lib/posts'
+import { savePhoto, type Saved } from '@/lib/save-photo'
 import { useSchool } from '@/lib/school'
 import { color, radius, space } from '@/lib/tokens'
 import type { ClassFile, ClassPost } from '@/lib/types'
@@ -66,13 +67,40 @@ function Photos({ photos, title }: { photos: ClassFile[]; title: string }) {
   )
 }
 
+const SAVE = {
+  ready: { icon: 'download-outline', label: 'Save Photo' },
+  saving: { icon: 'download-outline', label: 'Saving…' },
+  saved: { icon: 'checkmark', label: 'Saved to Your Photos' },
+} as const
+
 function Viewer({ photos, start, onClose }: { photos: ClassFile[]; start: number; onClose: () => void }) {
   const { width, height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
+  const [at, setAt] = useState(start)
+  const [saves, setSaves] = useState<Record<string, 'saving' | Saved>>({})
+  const photo = photos[at]
+  const state = saves[photo.id]
+  const show = SAVE[state === 'saving' || state === 'saved' ? state : 'ready']
+
+  const save = async () => {
+    if (state === 'saving' || state === 'saved') return
+    setSaves((all) => ({ ...all, [photo.id]: 'saving' }))
+    const how = await savePhoto(photo)
+    setSaves((all) => ({ ...all, [photo.id]: how }))
+    if (how === 'saved') AccessibilityInfo.announceForAccessibility(SAVE.saved.label)
+  }
+
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={s.viewer}>
-        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * width, y: 0 }}>
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          contentOffset={{ x: start * width, y: 0 }}
+          scrollEventThrottle={32}
+          onScroll={(e) => setAt(Math.min(photos.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width))))}
+        >
           {photos.map((f, i) => (
             <Image key={f.id} {...picture(f)} accessible accessibilityLabel={`Photo ${i + 1} of ${photos.length}`} contentFit="contain" style={{ width, height }} />
           ))}
@@ -80,6 +108,21 @@ function Viewer({ photos, start, onClose }: { photos: ClassFile[]; start: number
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={[s.close, { top: insets.top + space.s8 }]}>
           <Icon name="close" size={26} color={color.white} />
         </Pressable>
+        <View pointerEvents="box-none" style={[s.foot, { bottom: insets.bottom + space.s16 }]}>
+          {state === 'failed' ? <Problem>That photo didn’t save. Close it, pull down to refresh Classes, and try again.</Problem> : null}
+          {state === 'not-allowed' ? (
+            <>
+              <Problem>To save photos, allow this app to add them in your phone’s settings.</Problem>
+              <Pressable accessibilityRole="button" onPress={() => Linking.openSettings()} style={s.save}>
+                <Type as="action" style={{ color: color.white }}>Open Settings</Type>
+              </Pressable>
+            </>
+          ) : null}
+          <Pressable accessibilityRole="button" accessibilityState={{ busy: state === 'saving', disabled: state === 'saved' }} onPress={save} style={({ pressed }) => [s.save, pressed && { opacity: 0.7 }]}>
+            <Icon name={show.icon} size={20} color={color.white} />
+            <Type as="action" style={{ color: color.white }}>{show.label}</Type>
+          </Pressable>
+        </View>
       </View>
     </Modal>
   )
@@ -160,6 +203,8 @@ const s = StyleSheet.create({
   tiles: { paddingHorizontal: space.s20, gap: space.s8 },
   viewer: { flex: 1, backgroundColor: '#000' },
   close: { position: 'absolute', right: space.s12, width: space.tap, height: space.tap, borderRadius: radius.full, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  foot: { position: 'absolute', left: space.s20, right: space.s20, alignItems: 'center', gap: space.s12 },
+  save: { minHeight: space.tap, paddingHorizontal: space.s20, flexDirection: 'row', gap: space.s8, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: 'rgba(0,0,0,0.65)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
   faces: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s8 },
   face: { minWidth: space.tap, minHeight: space.tap, paddingHorizontal: 10, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: color.edge, borderRadius: radius.full },
   emoji: { fontSize: 20, lineHeight: 26 },

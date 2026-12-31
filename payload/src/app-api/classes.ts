@@ -31,7 +31,8 @@ type Post = {
   comments: { id: string; name: string; body: string; at: string; mine: boolean }[]
 }
 
-type Homework = Pick<Post, 'id' | 'classId' | 'title' | 'lines' | 'due' | 'author' | 'files'>
+/** `sheet` is one day of a class's weekly sheet, where each line is one of its `items`. */
+type Homework = Pick<Post, 'id' | 'classId' | 'title' | 'lines' | 'due' | 'author' | 'files'> & { sheet?: boolean; items?: number }
 type Said = { body: string; at: string; mine: boolean }
 type Teacher = { id: string; name: string; classes: string[]; canWrite: boolean; unread: number; last: Said | null }
 type Message = Said & { id: string; name: string }
@@ -70,7 +71,7 @@ export async function classes(req: NextRequest, school: School, item: string): P
       children: (body.children as Child[]).map((c) => ({ id: c.id, firstName: c.firstName, grade: gradeName(c.grade), classes: c.classes })),
       classes: (body.classes as Class[]).map((c) => ({ id: c.id, name: c.name, teachers: c.teachers })),
       messages: { on: body.messages?.on === true, unread: Number(body.messages?.unread) || 0 },
-      homework: ((body.homework ?? []) as Homework[]).map((h) => ({ id: h.id, classId: h.classId, title: h.title, html: linesHtml(h.lines), due: h.due, author: h.author, files: safeFiles(h.files) })),
+      homework: ((body.homework ?? []) as Homework[]).map((h) => ({ id: h.id, classId: h.classId, title: h.title, html: linesHtml(h.lines), due: h.due, author: h.author, files: safeFiles(h.files), sheet: h.sheet === true, items: Number(h.items) || 1 })),
       more: body.more === true,
       posts: (body.posts as Post[]).map((p) => ({
         id: p.id,

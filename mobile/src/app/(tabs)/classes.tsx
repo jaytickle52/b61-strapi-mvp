@@ -6,12 +6,11 @@ import { useClasses } from '@/lib/classes'
 import { today } from '@/lib/days'
 import { useFamily } from '@/lib/family'
 import { open } from '@/lib/open'
-import { byLine } from '@/lib/posts'
+import { byLine, dueNext } from '@/lib/posts'
 import { useSchoolApi } from '@/lib/school'
 import { space } from '@/lib/tokens'
 import type { ClassesOn } from '@/lib/types'
 import { ClassPostView } from '@/ui/ClassPost'
-import { Homework } from '@/ui/Homework'
 import { Button, Empty, Filters, Panel, Row, styles, Switcher, TextLink, Type, usePull } from '@/ui/kit'
 import { ScreenTitle } from '@/ui/Screen'
 import { SignIn } from '@/ui/SignIn'
@@ -55,7 +54,7 @@ function Feed({ classes }: { classes: ReturnType<typeof useClasses> }) {
   const router = useRouter()
   const homework = feed?.homework?.filter((h) => child?.classes.includes(h.classId)) ?? []
   const unread = feed?.messages?.unread ?? 0
-  const className = (id: string) => ((child?.classes.length ?? 0) > 1 ? (feed?.classes.find((c) => c.id === id)?.name ?? null) : null)
+  const due = feed ? dueNext(homework, today(feed.timezone)) : null
   const choosing = { label: 'Which child', value: child?.id ?? '', onChange: setPicked }
 
   const more = async () => {
@@ -79,6 +78,11 @@ function Feed({ classes }: { classes: ReturnType<typeof useClasses> }) {
       ) : children.length > 2 ? (
         <Filters {...choosing} choices={children.map((c) => ({ value: c.id, label: c.firstName }))} />
       ) : null}
+      {child && due ? (
+        <View style={styles.gutter}>
+          <Row first icon="book-outline" label="Homework" detail={due} onPress={() => router.push({ pathname: '/homework', params: { child: child.id } })} />
+        </View>
+      ) : null}
       <View style={[styles.gutter, { gap: space.s32 }]}>
         {trouble ? (
           <Panel quiet icon="cloud-offline-outline">
@@ -89,7 +93,6 @@ function Feed({ classes }: { classes: ReturnType<typeof useClasses> }) {
         ) : !feed ? (
           <Type as="detail">Loading…</Type>
         ) : null}
-        {feed && homework.length ? <Homework key={child?.id} items={homework} className={className} today={today(feed.timezone)} /> : null}
         {feed && !posts.length && !feed.more ? (
           child?.classes.length ? (
             <Empty icon="images-outline" title="No Posts Yet" text={`Photos and news from ${child.firstName}’s teachers show up here.`} />

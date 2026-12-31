@@ -1,5 +1,5 @@
 import { addDays, listDate, today, weekday } from './days'
-import type { ClassChild, ClassFeed, ClassPost } from './types'
+import type { ClassChild, ClassFeed, ClassPost, Homework } from './types'
 
 /* Pieces of the Classes tab that need no phone, so tests can run them. */
 
@@ -18,6 +18,16 @@ export function dueWhen(day: string, now: string): string {
   if (day === addDays(now, 1)) return 'tomorrow'
   return day < addDays(now, 7) ? weekday(day) : listDate(day, now)
 }
+
+/** "4 due tomorrow": how much is due on the soonest day. Null when nothing is. */
+export function dueNext(homework: Homework[], now: string): string | null {
+  const [first] = dueByDay(homework)
+  return first ? `${first.items.reduce((n, h) => n + (h.items ?? 1), 0)} due ${dueWhen(first.day, now)}` : null
+}
+
+/** What's due, day by day, soonest first. */
+export const dueByDay = (homework: Homework[]) =>
+  [...new Set(homework.map((h) => h.due))].sort().map((day) => ({ day, items: homework.filter((h) => h.due === day) }))
 
 /** "Today, 3:05 PM" */
 export function sentWhen(iso: string, timeZone: string, now?: Date): string {
