@@ -936,14 +936,23 @@ async function main() {
     check((seen.match(/href="#part-/g) ?? []).length >= 5 && /id="part-tuition"/.test(seen), '… and lists its chapters')
     const open = await api('GET', '/pages?where[slug][equals]=tuition-and-aid-packet&depth=0')
     check(open.status === 200 && open.json?.totalDocs === 0, "the public API doesn't list packets")
+    for (const id of [doc?.id, twin?.id]) if (id) await api('DELETE', `/pages/${id}`, { token: admin })
+  }
 
-    const info = (await api('POST', '/pages/from-template', { token: admin, body: { template: 'info-packet', school: harbor, title: `Info ${RUN}` } })).json
-    const infoDoc = (await api('GET', `/pages/${info?.id}?draft=true&depth=0`, { token: admin })).json
-    check(infoDoc?.isPacket === true && infoDoc.meta?.noindex === true && (infoDoc.sections ?? []).filter((s) => s.blockType === 'b61Timeline').length === 2, 'the Info packet template makes a hidden draft with its two timelines')
-    const infoSeen = visible((await page('/info-packet', 'schoolbox')).text)
-    check(infoSeen.includes('7:45') && infoSeen.includes('Age 18') && (infoSeen.match(/class="b61-tml__moment[ "]/g) ?? []).length === 11, 'the demo info packet shows a school day and the years to graduation')
-    check(!/class="b61-hdr"/.test(infoSeen) && /id="part-a-good-fit"/.test(infoSeen), '… as a packet, with its chapters')
-    for (const id of [doc?.id, twin?.id, infoDoc?.id]) if (id) await api('DELETE', `/pages/${id}`, { token: admin })
+  // ----- Timeline ------------------------------------------------------------
+  console.log('\nTimeline')
+  {
+    const slug = `timeline-${RUN}`
+    const moments = [{ marker: '8:15', title: 'Chapel', text: 'Older students lead.' }, { marker: '10:15', title: 'Recess' }]
+    const made = await api('POST', '/pages', { token: admin, body: { school: harbor, title: `Timeline ${RUN}`, slug, _status: 'published', sections: [
+      { blockType: 'b61Timeline', heading: [{ text: 'A normal day' }], look: 'list', moments },
+      { blockType: 'b61Timeline', heading: [{ text: 'The years' }], look: 'photos', moments: [{ marker: 'Age 5', title: 'A hand to hold' }] },
+    ] } })
+    const seen = visible((await page(`/${slug}`, 'harbor-oaks')).text)
+    check(made.status === 201 && (seen.match(/class="b61-tml__moment[ "]/g) ?? []).length === 3 && seen.includes('8:15') && seen.includes('Older students lead.'), 'a Timeline shows each moment with its time, title and text')
+    check(/<ol class="b61-tml__list b61-tml__list--list"/.test(seen) && /<ol class="b61-tml__list b61-tml__list--photos"/.test(seen), '… in both looks, as an ordered list')
+    const id = made.json?.doc?.id
+    if (id) await api('DELETE', `/pages/${id}`, { token: admin })
   }
 
   // ----- Tidy up --------------------------------------------------------------

@@ -7,7 +7,7 @@ import { fetchPhoto } from '../mcp/photos'
 import { plainToRich } from './kit/plain'
 import { FEATURE_IMAGES, START_FORM, featuresPage } from './schoolbox-features'
 import { SCHOOLBOX_FILES, SCHOOLBOX_PAGES, schoolboxMenus, schoolboxResources } from './schoolbox-pages'
-import { infoPacket, tuitionPacket } from '../templates/packets'
+import { tuitionPacket } from '../templates/packets'
 import { schoolboxProgram, schoolboxPrograms, type ProgramCopy } from '../templates/schoolbox-programs'
 
 /*
@@ -281,71 +281,6 @@ async function ensurePacket({ payload, school, mine }: Ctx, photo: (name: string
   })
 }
 
-/** The sample info packet, made once, with the same people and traditions the rest of the demo has. */
-async function ensureInfoPacket({ payload, school, mine }: Ctx, photo: (name: string) => number | undefined) {
-  const slug = 'info-packet'
-  const there = await payload.find({ collection: 'pages', where: { and: [mine, { slug: { equals: slug } }] }, limit: 1, depth: 0, draft: true, overrideAccess: true, select: { slug: true } })
-  if (there.docs[0]) return
-  const staff = (await payload.find({ collection: 'staff', where: mine, pagination: false, depth: 0, overrideAccess: true })).docs
-  const face = (name: string) => (staff.find((s) => s.name === name)?.photo as number | null | undefined) ?? undefined
-  const more = ([
-    ['girls-soccer-field', 'Every middle schooler who tries out makes the team'],
-    ['cactus-mural', 'Student art fills the hallways'],
-    ['service-cleanup', 'The whole school serves together twice a year'],
-    ['tablet-teamwork', 'Robotics starts in sixth grade'],
-    ['basketball-gym', 'Home games are free, and grandparents get loud'],
-  ] as const).flatMap(([name, caption]) => (photo(name) ? [{ image: photo(name)!, caption }] : []))
-  const sections = infoPacket(school.name, {
-    cover: photo('smiling-uniform-kids'),
-    head: { name: 'Dr. Laura Bennett', role: 'Head of School', photo: face('Dr. Laura Bennett') ?? photo('high-five') },
-    day: {
-      title: 'A Wednesday in second grade',
-      intro: 'Not a special day. Just a normal one.',
-      moments: [
-        { marker: '7:45', title: 'At the front door', text: 'Monica Reed, our Elementary principal, is there every morning, whatever the weather. She says good morning to each child by name.', image: photo('hallway-artwork') },
-        { marker: '8:15', title: 'Chapel', text: 'Older students lead the singing. Parents are welcome any Wednesday, coffee in hand.', image: photo('uniform-class-looking-up') },
-        { marker: '9:00', title: 'Reading and writing', text: 'Phonics in small groups, then letters. Every month, each child in Emily Carter’s class writes to a grandparent.', image: photo('two-girls-writing') },
-        { marker: '10:15', title: 'Recess', text: 'Outside, unless it is pouring. Nobody plays alone for long.', image: photo('playground-recess') },
-        { marker: '2:15', title: 'Art', text: 'Paint on the table, paint on the sleeves. The best work goes up in the hallway, and all of it goes home.', image: photo('brush-painting') },
-        { marker: '3:00', title: 'Home again', text: 'Your child leaves with a book to read and something to tell you at dinner. In the fall, it is usually the monarch butterflies.' },
-      ],
-    },
-    teachers: [
-      { name: 'Monica Reed', role: 'Elementary Principal', text: 'Knows every Elementary child’s name by the end of the first week.', photo: face('Monica Reed') },
-      { name: 'Emily Carter', role: '2nd Grade Teacher', text: 'Raises monarch butterflies with her class every fall.', photo: face('Emily Carter') },
-      { name: 'Robert Hayes', role: 'Middle School Principal', text: 'Has spent 22 years with middle schoolers and would not trade them.', photo: face('Robert Hayes') },
-      { name: 'Daniel Ruiz', role: 'High School Math', text: 'Was a civil engineer first. He still brings real bridge plans to class.', photo: face('Daniel Ruiz') },
-    ],
-    years: {
-      intro: 'The years go quickly. Here is some of what they hold.',
-      moments: [
-        { marker: 'Age 5', title: 'A hand to hold', text: 'On the first day of school, every kindergartner walks in beside a senior. They read together and eat lunch together all year.', image: photo('circle-time') },
-        { marker: 'Age 8', title: 'A reader', text: 'The hard work of phonics is done. Now there are favorite authors, and a flashlight under the covers.', image: photo('drawing-together') },
-        { marker: 'Age 12', title: 'Good questions', text: 'An advisor checks in every week, and small groups make room for doubts. Teachers take them seriously and open Scripture together.', image: photo('whiteboard-boy') },
-        { marker: 'Age 15', title: 'Work that matters', text: 'Robotics, chemistry, a part in the musical, a first job. Every student has a plan for what comes next, and adults who ask about it.', image: photo('round-table-study') },
-        { marker: 'Age 18', title: 'The hand that holds', text: 'Now they are the senior, walking a kindergartner through the front door. In May, a teacher speaks about each graduate by name. After all these years, there is plenty to say.', image: photo('teens-writing') },
-      ],
-    },
-    numbers: [
-      { figure: '16', label: 'students in a typical class' },
-      { figure: '96%', label: 'of graduates go on to college' },
-      { figure: '1 in 3', label: 'families receive financial aid' },
-    ],
-    more,
-    quote: { text: 'Our son struggled at his last school. Within a year his teacher had him caught up and loving to read.', who: 'Parent of a 4th grader' },
-    fit: {
-      yes: ['You want faith to be part of the whole school day', 'You want teachers who know your child, and who know you', 'You want to be involved, and to hear from us before small things grow'],
-      no: ['You would rather keep faith and school separate', 'Your child needs a full-time special education program, which we can’t offer yet', 'You are looking for a very large school with a team for every sport'],
-    },
-    visit: 'Come on a normal school day. David Park, our Director of Admissions, hosts every visit himself. You will sit in on a class, meet the teachers and ask us anything. Bring your child along.',
-  })
-  await payload.create({
-    collection: 'pages',
-    data: { school: school.id, title: 'Info Packet', slug, generateSlug: false, isPacket: true, meta: { description: 'A look at the years your child could spend here, from the first morning to graduation.' }, sections, _status: 'published' } as any,
-    overrideAccess: true,
-  })
-}
-
 /** The header and footer menus (Jay, 23 Dec 2026), set once: later changes in School settings stay. */
 async function ensureMenus({ payload, mine }: Ctx) {
   const s = (await payload.find({ collection: 'school-settings', where: mine, limit: 1, depth: 0, draft: true, overrideAccess: true })).docs[0] as any
@@ -418,7 +353,6 @@ export async function ensureSchoolboxContent(payload: Payload, school: School, p
   await ensurePrograms(ctx, photo)
   await ensurePages(ctx, photo)
   await ensurePacket(ctx, photo)
-  await ensureInfoPacket(ctx, photo)
   await ensureMenus(ctx)
   await ensureLogoAndResources(ctx)
   await ensureFeatures(ctx)
