@@ -79,6 +79,11 @@ export function plainText(s: string | null | undefined): string {
     .slice(0, 5000)
 }
 
+const OUT = /\bno (school|classes)\b(?! (uniform|lunch|bus))|\bschools? (is |are )?closed\b|\b(thanksgiving|christmas|winter|mid-?winter|february|fall|autumn|spring|easter|summer) (break|recess|holidays?|vacation)\b/i
+/** An all-day event whose name says students are off. "School resumes after Christmas break" isn't one. */
+export const saysNoSchool = (title: string, allDay: boolean) =>
+  allDay && OUT.test(title) && (/\bno (school|classes)\b/i.test(title) || !/\b(resumes?|returns?|back to school|before|last day)\b/i.test(title))
+
 const richText = (text: string) => plainToRich(text)
 
 /** Reads every event in an ICS file that falls between `from` and `to`. */
@@ -223,6 +228,8 @@ export async function importFeed(payload: Payload, feed: Feed, opts: { text?: st
       description: richText(o.description),
     }
     const hash = hashOf(fields)
+    // Only ever ticked, so one that staff ticked by hand stays.
+    const out = saysNoSchool(o.title, o.allDay) ? { noSchool: true } : {}
     const found: any = byUid.get(o.uid)
     try {
       if (found) {
@@ -233,7 +240,7 @@ export async function importFeed(payload: Payload, feed: Feed, opts: { text?: st
         await payload.update({
           collection: 'events',
           id: found.id,
-          data: { ...fields, importHash: hash, _status: 'published' } as any,
+          data: { ...fields, ...out, importHash: hash, _status: 'published' } as any,
           overrideAccess: true,
           context: ctx,
         })
@@ -246,6 +253,7 @@ export async function importFeed(payload: Payload, feed: Feed, opts: { text?: st
           collection: 'events',
           data: {
             ...fields,
+            ...out,
             slug,
             generateSlug: false,
             school,

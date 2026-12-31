@@ -1,13 +1,14 @@
 import { useLocalSearchParams } from 'expo-router'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { addToCalendar } from '@/lib/calendar'
 import { gradeList } from '@/lib/follow'
 import { useSchool, useSchoolApi } from '@/lib/school'
-import { color, space } from '@/lib/tokens'
+import { space } from '@/lib/tokens'
 import type { EventDetail } from '@/lib/types'
 import { factLines } from '@/lib/when'
+import { Fact } from '@/ui/Fact'
 import { Html } from '@/ui/Html'
-import { Button, Icon, OfflineNote, Photo, styles, Type, Waiting, type IconName } from '@/ui/kit'
+import { Button, OfflineNote, Photo, Type, Waiting } from '@/ui/kit'
 import { Detail } from '@/ui/Screen'
 
 export default function Event() {
@@ -17,7 +18,7 @@ export default function Event() {
   const e = event.data
   const home = from === 'Home'
   return (
-    <Detail back={home ? 'Home' : 'Events'} home={home ? '/home' : '/events'} share={e?.url ? { title: e.title, url: e.url } : null}>
+    <Detail back={home ? 'Home' : 'Calendar'} home={home ? '/home' : '/events'} share={e?.url ? { title: e.title, url: e.url } : null}>
       <Waiting on={event} missing="This Event Was Taken Down" />
       {e ? (
         <View style={{ paddingTop: e.photo ? 0 : space.s8, gap: space.s20 }}>
@@ -27,6 +28,7 @@ export default function Event() {
             <Type as="title">{e.title}</Type>
             <View style={{ gap: space.s12 }}>
               <Fact icon="time-outline" lines={factLines(e, config.data?.timezone ?? 'America/New_York')} />
+              {e.noSchool ? <Fact icon="school-outline" lines={['No School']} /> : null}
               {e.location ? <Fact icon="location-outline" lines={[e.location]} /> : null}
               {e.grades.length ? <Fact icon="people-outline" lines={[`For ${gradeList(e.grades)}`]} /> : null}
             </View>
@@ -38,16 +40,3 @@ export default function Event() {
     </Detail>
   )
 }
-
-function Fact({ icon, lines }: { icon: IconName; lines: string[] }) {
-  return (
-    <View style={s.fact}>
-      <Icon name={icon} size={24} color={color.muted} />
-      <View style={styles.fill}>
-        {lines.map((l) => <Type key={l} style={{ color: color.ink }}>{l}</Type>)}
-      </View>
-    </View>
-  )
-}
-
-const s = StyleSheet.create({ fact: { flexDirection: 'row', gap: space.s12 } })

@@ -6,12 +6,14 @@ import { load } from '@/lib/api'
 import { currentWeek, listDate, notOver, today } from '@/lib/days'
 import { squareMark } from '@/lib/links'
 import { open } from '@/lib/open'
+import { useCalendar } from '@/lib/class-events'
 import { useFamily } from '@/lib/family'
 import { withGrades } from '@/lib/follow'
 import { toDoCount } from '@/lib/session'
 import { useGradeApi, useSchool } from '@/lib/school'
 import { color, radius, space } from '@/lib/tokens'
-import type { Announcement, NewsItem, NewsPage, SchoolEvent, ThisWeek } from '@/lib/types'
+import { eventKey } from '@/lib/together'
+import type { Announcement, NewsItem, NewsPage, ThisWeek } from '@/lib/types'
 import { EventRow } from '@/ui/EventRow'
 import { Button, Empty, Filters, OfflineNote, Panel, Photo, Row, styles, Tap, TextLink, Type, usePull, Waiting } from '@/ui/kit'
 
@@ -26,7 +28,7 @@ export default function Home() {
   const [category, setCategory] = useState('')
   const filter = category ? `?category=${encodeURIComponent(category)}` : ''
   const notices = useGradeApi<{ announcements: Announcement[] }>('/announcements')
-  const events = useGradeApi<{ events: SchoolEvent[] }>('/events')
+  const calendar = useCalendar()
   const week = useGradeApi<{ thisWeek: ThisWeek | null }>('/this-week')
   const news = useGradeApi<NewsPage>(`/news${filter}`)
 
@@ -38,7 +40,7 @@ export default function Home() {
     setMore('idle')
   }, [filter, code, news.data])
 
-  const pull = usePull(() => Promise.all([config.refresh(), notices.refresh(), events.refresh(), week.refresh(), family.refresh(), news.refresh()]), insets.top)
+  const pull = usePull(() => Promise.all([config.refresh(), notices.refresh(), calendar.refresh(), week.refresh(), family.refresh(), news.refresh()]), insets.top)
   const showOlder = useCallback(async () => {
     setMore('loading')
     try {
@@ -70,7 +72,7 @@ export default function Home() {
   const urgent = showing.find((a) => a.style === 'urgent')
   const notice = showing.find((a) => a.style !== 'urgent')
   const thisWeek = currentWeek(week.data?.thisWeek, now)
-  const next = notOver(events.data?.events ?? [], now).slice(0, 3)
+  const next = notOver(calendar.events ?? [], now).slice(0, 3)
   // The school's first two family links, e.g. Pay Tuition and Lunch Menu. All of them are on More.
   const quick = school.families.flatMap((g) => g.links).slice(0, 2)
   const mark = squareMark(school)
@@ -119,7 +121,7 @@ export default function Home() {
       {next.length > 0 ? (
         <View style={[styles.gutter, { marginTop: 28 }]}>
           <Type as="section">Coming Up</Type>
-          {next.map((e, i) => <EventRow key={e.slug} event={e} first={i === 0} from="Home" />)}
+          {next.map((e, i) => <EventRow key={eventKey(e)} event={e} first={i === 0} from="Home" />)}
         </View>
       ) : null}
 

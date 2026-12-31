@@ -37,6 +37,7 @@ import { requestOrigin, urlsFor } from './urls'
  *   GET    /api/app/v1/classes          signed out: whether the school has classes, and where teachers post; signed in: their children's class posts, ?before=<time>
  *   POST   /api/app/v1/classes/react    { post, face }: one emoji a parent; null takes it back
  *   POST   /api/app/v1/classes/comment  { post, body }; DELETE { comment } takes back their own
+ *   GET    /api/app/v1/classes/events   what's on their children's class calendars, and the children's grades
  *   GET    /api/app/v1/classes/messages  their children's teachers; ?with=<teacher> opens one conversation and marks it read
  *   POST   /api/app/v1/classes/messages  { to, body }
  *   POST   /api/app/v1/alert           { id }: Banner Connect sent or changed an urgent alert; we go and read it (connect-alert.ts)

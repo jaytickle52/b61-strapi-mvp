@@ -85,7 +85,7 @@ const collections: NonNullable<Parameters<typeof mcpPlugin>[0]['collections']> =
   events: {
     enabled: write,
     description:
-      "A school's calendar events (start/end times in the school's time zone; `allDay` for day-long events). Events imported from a calendar feed are overwritten by the next import, so edit the source calendar instead. Creates and updates are saved as drafts.",
+      "A school's calendar events (start/end times in the school's time zone; `allDay` for day-long events, `noSchool` when students are off). Events imported from a calendar feed are overwritten by the next import, so edit the source calendar instead. Creates and updates are saved as drafts.",
   },
   staff: {
     enabled: write,

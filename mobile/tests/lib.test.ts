@@ -6,7 +6,8 @@ import { readSession, toDoCount, toDoLine } from '../src/lib/session'
 import { addMonths, byMonth, currentWeek, monthMarks, monthWeeks, notOver, onDay, today } from '../src/lib/days'
 import { dayLabel, factLines, rowDetail, savedWhen, timeRange } from '../src/lib/when'
 import { byLine, commentCount, joined, postedWhen, withFace, dueWhen, sentWhen } from '../src/lib/posts'
-import type { ClassFeed } from '../src/lib/types'
+import { eventKey, forTheirGrades, inMonth, together } from '../src/lib/together'
+import type { ClassEvent, ClassFeed, SchoolEvent } from '../src/lib/types'
 import { htmlBlocks } from '../src/lib/html'
 import { activeGrades, gradeList, readFollow, showCode, tidyCode, withGrades } from '../src/lib/follow'
 import { calendarTimes, dial, googleUrl, subscribeUrl } from '../src/lib/links'
@@ -185,4 +186,19 @@ test('Classes: when it was posted, by whom, and older posts kept', () => {
   assert.deepEqual(withFace(a, 'wow').faces.map((f) => f.count), [1, 1])
   assert.deepEqual(withFace(a, null).faces.map((f) => f.count), [1, 0])
   assert.deepEqual([0, 1, 2].map(commentCount), ['Comment', '1 comment', '2 comments'])
+})
+
+test('calendar: school days and class events are one list', () => {
+  const school = (slug: string, more: Partial<SchoolEvent>) => ({ slug, title: slug, allDay: true, grades: [], ...more }) as SchoolEvent
+  const party = { id: '7', title: 'Thanksgiving party', classes: ['K5'], allDay: false, startsAt: '2027-11-23T15:00:00.000Z', firstDay: '2027-11-23', lastDay: '2027-11-23' } as unknown as ClassEvent
+  const off = school('thanksgiving', { noSchool: true, startsAt: '2027-11-24T05:00:00.000Z', firstDay: '2027-11-24', lastDay: '2027-11-26' })
+  const game = school('game', { allDay: false, startsAt: '2027-11-23T14:00:00.000Z', firstDay: '2027-11-23', lastDay: '2027-11-23', grades: ['12th Grade'] })
+  const fair = school('fair', { startsAt: '2027-11-23T05:00:00.000Z', firstDay: '2027-11-23', lastDay: '2027-11-23' })
+  assert.deepEqual(together([off, game, fair], [party]).map(eventKey), ['fair', 'game', 'class-7', 'thanksgiving'])
+  assert.deepEqual(inMonth([party], '2027-11'), [party])
+  assert.deepEqual(inMonth([party], '2027-12'), [])
+  const offered = [{ value: 'k5', label: 'K5' }, { value: '12', label: '12th Grade' }]
+  assert.deepEqual(forTheirGrades([off, game], ['k5'], offered), [off])
+  assert.deepEqual(forTheirGrades([off, game], [], offered), [off, game])
+  assert.deepEqual(forTheirGrades([off, game], ['gone'], offered), [off, game])
 })

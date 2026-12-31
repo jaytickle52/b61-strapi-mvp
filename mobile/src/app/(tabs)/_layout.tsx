@@ -53,7 +53,7 @@ export default function TabLayout() {
       <Tabs.Screen name="home" options={tab('Home', 'home', 'home-outline')} />
       {/* Only at a school whose teachers post to classes. */}
       <Tabs.Screen name="classes" options={{ ...tab('Classes', 'images', 'images-outline'), ...(classes.data?.on ? {} : { href: null }) }} />
-      <Tabs.Screen name="events" options={tab('Events', 'calendar', 'calendar-outline')} />
+      <Tabs.Screen name="events" options={tab('Calendar', 'calendar', 'calendar-outline')} />
       <Tabs.Screen name="directory" options={tab('Directory', 'people', 'people-outline')} />
       <Tabs.Screen name="more" options={tab('More', 'menu', 'menu-outline')} />
     </Tabs>

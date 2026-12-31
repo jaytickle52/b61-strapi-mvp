@@ -68,6 +68,7 @@ export async function ensureFeatureDemo(payload: Payload, school: School) {
         slug: 'teacher-in-service',
         generateSlug: false,
         allDay: true,
+        noSchool: true,
         startsAt: zoned(first).toISOString(),
         endsAt: zoned(addDays(first, 1)).toISOString(),
         audience: 'public',

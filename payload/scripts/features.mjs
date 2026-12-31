@@ -64,7 +64,7 @@ const calendar = () =>
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//B61 test//EN', 'X-WR-CALNAME:Test',
     'BEGIN:VEVENT', 'UID:game@features-test', `DTSTART:${day(2)}T230000Z`, `DTEND:${day(2)}T235900Z`,
     `RRULE:FREQ=WEEKLY;COUNT=${weeks}`, `EXDATE:${day(9)}T230000Z`, 'SUMMARY:Feature test game', 'LOCATION:Gym', 'END:VEVENT',
-    'BEGIN:VEVENT', 'UID:break@features-test', `DTSTART;VALUE=DATE:${day(5)}`, `DTEND;VALUE=DATE:${day(8)}`, 'SUMMARY:Feature test break', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:break@features-test', `DTSTART;VALUE=DATE:${day(5)}`, `DTEND;VALUE=DATE:${day(8)}`, 'SUMMARY:Spring Break (feature test)', 'END:VEVENT',
     'BEGIN:VEVENT', 'UID:cancel@features-test', `DTSTART:${day(3)}T150000Z`, 'STATUS:CANCELLED', 'SUMMARY:Feature test cancelled', 'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n')
@@ -237,8 +237,9 @@ async function main() {
   const i3 = await api('POST', `/calendar-feeds/${f.id}/import`, { token: admin })
   check(i3.json?.result?.removed === 1, 'an event dropped from the calendar is removed')
   const imported = await api('GET', `/events?where[importedFrom][equals]=${f.id}&limit=50&depth=0`, { token: admin })
-  const brk = (imported.json?.docs ?? []).find((e) => e.title === 'Feature test break')
+  const brk = (imported.json?.docs ?? []).find((e) => e.title === 'Spring Break (feature test)')
   check(brk?.allDay === true && brk?._status === 'published', 'an all-day event imports as all-day and published')
+  check(brk?.noSchool === true && !(imported.json?.docs ?? []).some((e) => e.title === 'Feature test game' && e.noSchool), '\u2026 marked No School when its name says so, and nothing else is')
   check((await page('/events', 'cedar-ridge')).text.includes('Feature test game'), 'imported events show on the website')
   const anonFeed = await api('GET', `/calendar-feeds/${f.id}`)
   check(anonFeed.status === 200 && anonFeed.json?.name && !('url' in (anonFeed.json ?? {})), "visitors see a feed's name but never its address")

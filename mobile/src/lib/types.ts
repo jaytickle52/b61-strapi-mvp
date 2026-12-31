@@ -58,6 +58,8 @@ export type SchoolEvent = {
   slug: string
   title: string
   allDay: boolean
+  /** School is out. Missing in a copy saved by an older app. */
+  noSchool?: boolean
   startsAt: string
   endsAt: string | null
   firstDay: string
@@ -145,6 +147,23 @@ export type ClassPost = {
 export type Homework = { id: string; classId: string; title: string; html: string; due: string; author: string; files: ClassFile[] }
 export type ClassChild = { id: string; firstName: string; grade: string | null; classes: string[] }
 export type ClassFeed = { timezone: string; children: ClassChild[]; classes: { id: string; name: string; teachers: string[] }[]; more: boolean; posts: ClassPost[]; homework?: Homework[]; messages?: { on: boolean; unread: number } }
+/** Something a teacher added to a class's calendar. */
+export type ClassEvent = {
+  id: string
+  title: string
+  /** Names of this parent's children's classes it's for. */
+  classes: string[]
+  allDay: boolean
+  startsAt: string
+  endsAt: string | null
+  firstDay: string
+  lastDay: string
+  location: string | null
+  html: string
+  text: string | null
+}
+/** `grades` are the children's. */
+export type ClassEvents = { grades: string[]; events: ClassEvent[] }
 /** One of this parent's children's teachers, and the newest thing said. */
 export type TeacherTalk = { id: string; name: string; classes: string[]; canWrite: boolean; unread: number; last: { body: string; at: string; mine: boolean } | null }
 export type TeacherList = { timezone: string; teachers: TeacherTalk[] }

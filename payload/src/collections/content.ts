@@ -157,6 +157,13 @@ export const Events: CollectionConfig = {
       admin: { description: 'No start time: a holiday, a break, a whole-day trip. Spanning several days? Set the last day in "Ends".' },
     },
     {
+      name: 'noSchool',
+      label: 'No school',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { description: 'Students are off: a holiday, a break, a teacher work day. The school app marks it No School.' },
+    },
+    {
       type: 'row',
       fields: [
         {
