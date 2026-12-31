@@ -3,8 +3,9 @@ import escapeHTML from 'escape-html'
 import { PLATFORM_FROM_ADDRESS, PLATFORM_FROM_NAME } from './adapter'
 
 /*
- * Who a school's email comes from, and the branded wrapper every school email
- * uses (form notifications, confirmations, test emails, password resets).
+ * Who a school's email comes from, and the branded wrapper the school's
+ * own emails use (form notifications, confirmations, test emails). Emails about
+ * an editor account use the admin's look instead: ./admin.
  */
 
 export type SchoolSender = {

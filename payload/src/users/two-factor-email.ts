@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import escapeHTML from 'escape-html'
-import { brandedEmail, schoolSender } from '../email/school'
+import { adminEmail, emailAddress, emailHeading, emailNote } from '../email/admin'
+import { schoolSender } from '../email/school'
 
 /**
  * Tells the account owner that two-factor sign-in was turned on or reset, so a
@@ -17,16 +18,16 @@ export async function notifyTwoFactorChange(payload: Payload, user: any, change:
     change === 'on'
       ? 'Two-factor sign-in was turned on for your website editor account. From now on, signing in asks for a code from your authenticator app after your password.'
       : 'A Banner 61 admin turned off two-factor sign-in on your website editor account (for example, after a lost phone). Sign in with your password and set it up again.'
-  const body = `<h1 style="font:700 22px/1.3 Georgia,serif;margin:16px 0">${escapeHTML(subject)}</h1>
-<p>${escapeHTML(what)}</p>
-<p style="color:#555;font-size:14px">${escapeHTML(user.email)} · ${escapeHTML(when)}</p>
-<p><strong>Didn't do this?</strong> Reply to this email or contact Banner 61 right away${process.env.B61_SUPPORT_EMAIL ? ` (${escapeHTML(process.env.B61_SUPPORT_EMAIL)})` : ''}.</p>`
+  const body = `${emailHeading(subject)}
+<p style="margin:0 0 16px">${escapeHTML(what)}</p>
+${emailNote(`${emailAddress(user.email)} · ${escapeHTML(when)}`)}
+<p style="margin:0 0 16px"><strong>Didn't do this?</strong> Reply to this email or contact Banner 61 right away${process.env.B61_SUPPORT_EMAIL ? ` (${escapeHTML(process.env.B61_SUPPORT_EMAIL)})` : ''}.</p>`
   await payload.sendEmail({
     to: user.email,
     from: sender.from,
     replyTo: process.env.B61_SUPPORT_EMAIL || sender.replyTo,
     subject,
-    html: brandedEmail(sender, body),
+    html: adminEmail(sender.schoolName, body),
     b61: { school: sender.school, kind: 'security' },
   } as any)
 }

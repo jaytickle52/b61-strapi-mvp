@@ -1,7 +1,9 @@
 import type { Access, CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig, Where } from 'payload'
 import { APIError } from 'payload'
 import { idOf, isB61Admin, managesAnySchool, MANAGERS, schoolsWith } from '../access'
-import { brandedEmail, schoolSender, siteOrigin } from '../email/school'
+import escapeHTML from 'escape-html'
+import { adminEmail, emailAddress, emailButton, emailHeading, emailNote } from '../email/admin'
+import { schoolSender, siteOrigin } from '../email/school'
 import { inviteEndpoint, resendInviteEndpoint } from '../users/invite'
 import { resetTwoFactorEndpoint } from '../users/two-factor-reset'
 
@@ -157,7 +159,7 @@ export const Users: CollectionConfig = {
     },
   },
   auth: {
-    // Password reset emails carry the school's name, logo and color.
+    // Password reset emails match the admin and name the school.
     forgotPassword: {
       generateEmailSubject: async (args: any) => {
         const sender = await schoolSender(args.req.payload, args.user?.tenants?.[0]?.tenant)
@@ -170,12 +172,12 @@ export const Users: CollectionConfig = {
           siteOrigin() ||
           (req.headers?.get?.('origin') ?? (req.headers?.get?.('host') ? `https://${req.headers.get('host')}` : ''))
         const link = `${origin.replace(/\/$/, '')}/admin/reset/${token}`
-        return brandedEmail(
-          sender,
-          `<h1 style="font:700 22px/1.3 Georgia,serif;margin:16px 0">Reset your password</h1>
-<p>Someone asked to reset the password for ${user?.email ?? 'your account'} on the ${sender.schoolName} website editor.</p>
-<p style="margin:28px 0"><a href="${link}" style="background:${sender.color};color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:600;display:inline-block">Choose a new password</a></p>
-<p style="color:#555;font-size:14px">The link works for one hour. If you didn't ask for this, you can ignore this email; your password stays the same.</p>`,
+        return adminEmail(
+          sender.schoolName,
+          `${emailHeading('Reset your password')}
+<p style="margin:0 0 16px">Someone asked to reset the password for ${user?.email ? emailAddress(user.email) : 'your account'} on the ${escapeHTML(sender.schoolName)} website editor.</p>
+${emailButton(link, 'Choose a new password')}
+${emailNote("The link works for one hour. If you didn't ask for this, you can ignore this email; your password stays the same.")}`,
         )
       },
     },
