@@ -174,12 +174,16 @@ Ask AI was dropped from this thread at Jay's request (14 Nov 2026).
   (`banner-connect-app` `src/app/globals.css`): Figtree, blue buttons, corners, menu icons, light
   and dark. It replaces the ink buttons and red accents. Styling only. Give a new collection a menu
   icon there (`#nav-<slug>`), and look over the main screens after a Payload update.
+  On 31 Dec Jay asked for the review screen's big, friendly look everywhere: 16px text, bold headings, taller
+  menu links, buttons and rows, a blue box on the page you're on, green "Published". Spacing still
+  comes from Payload's `--base` (20px); only the text grew.
 - `src/brand/Dashboard.tsx` (the `dashboard` view) replaces Payload's own dashboard and its collection
   cards, which repeated the left menu. It shows the welcome, then `src/analytics/DashboardAnalytics.tsx`:
   the last 28 days from Google Analytics, sent after the rest of the page (Suspense) so a slow
   answer from Google never holds up the dashboard. Payload's `beforeDashboard`, `afterDashboard` and
   widgets don't show here.
-- `src/brand/Welcome.tsx`: greeting, shortcuts (by role), "Last 7 days" (form answers, for Editors/School Admins),
+- `src/brand/Welcome.tsx`: greeting, a blue card with the next thing to do (the newest titled draft, or
+  Edit pages), shortcuts (by role), "Last 7 days" (form answers, for Editors/School Admins),
   "Not published yet" (latest drafts across pages, news, events, programs, staff), help line.
   `src/brand/school.ts`: `selectedSchool()` reads the admin's School menu (`payload-tenant`
   cookie), falling back to the account's first school.

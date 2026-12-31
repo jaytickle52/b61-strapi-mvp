@@ -25,8 +25,14 @@ export async function Welcome({ payload, user, school }: { payload: Payload; use
   const site = school ? schoolSiteUrl(school) : null
   const help = support()
 
-  const actions: { href: string; label: string; hint: string; external?: boolean }[] = [
-    { href: '/admin/collections/pages', label: 'Edit pages', hint: 'Change words and photos' },
+  const [glance, drafts, hiddenLive, stale] = school
+    ? await Promise.all([atAGlance(payload, school.id, publisher), unpublished(payload, school.id), hiddenWithDomain(payload, school), staleAnnouncements(payload, school.id)])
+    : [[], [], false, []]
+  // The newest thing still waiting to be published. Something with no title yet is no help here.
+  const resume = drafts.find((d) => d.title?.trim())
+
+  const actions: { href: string; label: string; hint: string }[] = [
+    ...(resume ? [{ href: '/admin/collections/pages', label: 'Edit pages', hint: 'Change words and photos' }] : []),
     { href: '/admin/collections/news/create', label: 'Write a news post', hint: 'Share what\'s happening' },
     { href: '/admin/collections/events/create', label: 'Add an event', hint: 'Put it on the calendar' },
     { href: '/admin/collections/media', label: 'Photos', hint: 'Upload and organize' },
@@ -34,12 +40,7 @@ export async function Welcome({ payload, user, school }: { payload: Payload; use
     ...(publisher ? [{ href: '/admin/collections/school-settings', label: 'School settings', hint: 'Contact details, colors, menus' }] : []),
     ...(school && canManagePeopleAt(user, school.id) ? [{ href: '/admin/collections/users', label: 'People', hint: 'Invite and manage staff' }] : []),
     { href: '/admin/analytics', label: 'Analytics', hint: 'Who\'s visiting the site' },
-    ...(site ? [{ href: site, label: 'View the website', hint: 'Opens in a new tab', external: true }] : []),
   ]
-
-  const [glance, drafts, hiddenLive, stale] = school
-    ? await Promise.all([atAGlance(payload, school.id, publisher), unpublished(payload, school.id), hiddenWithDomain(payload, school), staleAnnouncements(payload, school.id)])
-    : [[], [], false, []]
 
   return (
     <div className="b61-welcome">
@@ -85,9 +86,24 @@ export async function Welcome({ payload, user, school }: { payload: Payload; use
         </div>
       )}
 
+      <div className="b61-welcome__card">
+        <div>
+          <span>{resume ? 'Pick up where you left off' : 'Your website'}</span>
+          <strong>{resume ? resume.title : 'Change words and photos on any page'}</strong>
+        </div>
+        <div className="b61-welcome__go">
+          <a href={resume ? `/admin/collections/${resume.slug}/${resume.id}` : '/admin/collections/pages'}>{resume ? 'Keep editing' : 'Edit pages'}</a>
+          {site && (
+            <a href={site} target="_blank" rel="noreferrer" className="is-quiet">
+              View the website
+            </a>
+          )}
+        </div>
+      </div>
+
       <nav className="b61-welcome__actions" aria-label="Shortcuts">
         {actions.map((a) => (
-          <a key={a.href} href={a.href} className="b61-welcome__action" {...(a.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+          <a key={a.href} href={a.href} className="b61-welcome__action">
             <strong>{a.label}</strong>
             <span>{a.hint}</span>
           </a>
