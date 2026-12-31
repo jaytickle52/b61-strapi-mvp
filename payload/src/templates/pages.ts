@@ -1,7 +1,7 @@
 import { toBody } from '../b61/kit/body'
 import { cardsFrom, statsFrom } from '../b61/demo'
 import type { ThemeName } from '../b61/lib/style'
-import { tuitionPacket } from './packets'
+import { infoPacket, tuitionPacket } from './packets'
 import { schoolboxGuidance, schoolboxHome } from './schoolbox'
 
 /*
@@ -256,6 +256,15 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       ]),
       cta('See a class in action', 'Visit during the school day and see how our students learn.', [['Schedule a visit', '/schedule-a-visit'], ['Request information', '/inquire']]),
     ],
+  },
+  {
+    key: 'info-packet',
+    label: 'Info packet',
+    description: 'Takes the place of a school brochure or viewbook PDF: a cover, a letter, what you believe, one ordinary day, your teachers, the years from first day to graduation, and who the school suits. Hidden from Google, and it prints well.',
+    title: 'Info Packet',
+    slug: 'about-our-school',
+    packet: true,
+    sections: (c) => infoPacket(c.schoolName),
   },
   {
     key: 'tuition-packet',

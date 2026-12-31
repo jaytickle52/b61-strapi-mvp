@@ -20,6 +20,11 @@ html:has(.b61-packet) { --b61-sticky-h: 60px; }
   .b61-packet__inside li:first-child { border-top: 1px solid var(--b61-border); }
 }
 
+/* Faces, two across on a phone: four full-width portraits in a row would bury the chapter after them. */
+@media (min-width: 360px) and (max-width: 767px) {
+  .b61-packet .b61-cards__region--media-image .b61-cards__grid--c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+}
+
 /* ---- Chapter bar ---- */
 .b61-pbar { position: fixed; inset: 0 0 auto; z-index: 45; background: var(--b61-surface, #fff); color: var(--b61-ink); border-bottom: 1px solid var(--b61-border); font-family: var(--b61-font-ui); visibility: hidden; transform: translateY(-100%); }
 .b61-pbar.is-shown { visibility: visible; transform: none; }
@@ -64,9 +69,12 @@ html:has(.b61-packet) { --b61-sticky-h: 60px; }
   .b61-packet__letterhead { height: 1.2in; }
   .b61-packet__cover .b61-hero { height: 9.75in; min-height: 0 !important; }
   .b61-packet__inside { break-before: page; padding-block: 0 30px; }
+  .b61-packet__inside nav { display: block; }
+  .b61-packet__inside ol { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5in; }
+  .b61-packet__inside li:first-child { border-top: 0; }
   .b61-packet__inside li a { padding-block: 9px; }
   /* A section stays on one page when it fits, so a chapter's name never parts from its words. */
-  .b61-packet :is(.b61-split, .b61-tui, .b61-cards, .b61-quote, .b61-acc, .b61-cta) { break-inside: avoid; }
+  .b61-packet :is(.b61-split, .b61-tui, .b61-cards, .b61-quote, .b61-acc, .b61-cta, .b61-tml, .b61-stats, .b61-gallery) { break-inside: avoid; }
   .b61-packet .b61-split__inner { display: grid !important; grid-template-columns: 1.4fr 1fr; gap: 0.4in; align-items: center; }
   .b61-packet .b61-split__media { min-width: 0; }
   .b61-packet .b61-split :is(.b61-split__frame, .b61-split__frame-media, .b61-split__item--single) { height: auto !important; min-height: 0 !important; aspect-ratio: auto !important; }
@@ -76,6 +84,22 @@ html:has(.b61-packet) { --b61-sticky-h: 60px; }
   .b61-packet .b61-acc__toggle { padding-block: 12px 4px; min-height: 0; }
   .b61-packet .b61-acc__panel-body { padding-block: 0 12px; }
   .b61-packet .b61-cards__grid--c3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px; }
+  .b61-packet .b61-cards__grid--c4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px; }
+  .b61-packet .b61-cards__grid--c4 .b61-cards__card { padding: 8px !important; }
+  .b61-packet .b61-stats__region--cols3 .b61-stats__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .b61-packet .b61-gallery__nav { display: none; }
+  .b61-packet .b61-gallery__strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; overflow: visible; }
+  .b61-packet .b61-gallery__item { width: auto; min-width: 0; }
+  .b61-packet .b61-gallery__item img { width: 100%; height: 1.3in; }
+  .b61-packet .b61-tml__list--list .b61-tml__moment { grid-template-columns: 0.8in minmax(0, 1fr) 1.7in; gap: 0.3in; padding-block: 8px; }
+  .b61-packet .b61-tml__list--list .b61-tml__photo { height: 0.85in; aspect-ratio: auto; }
+  .b61-packet .b61-tml__list--photos { grid-template-columns: 1fr 1fr; gap: 18px 0.4in; padding-bottom: 0; }
+  .b61-packet .b61-tml__list--photos .b61-tml__moment { margin-block: 0 !important; }
+  .b61-packet .b61-tml__list--photos .b61-tml__photo { height: 1.5in; aspect-ratio: auto !important; }
+  .b61-packet .b61-tml__list--photos .b61-tml__marker { font-size: 2.5rem; inset: auto 16px 14px; }
+  .b61-packet .b61-tml__list--photos .b61-tml__words { margin-top: 10px; }
+  .b61-packet .b61-tml__list--photos .b61-tml__moment:last-child:nth-child(odd) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4in; align-items: center; }
+  .b61-packet .b61-tml__head { margin-bottom: 16px; }
   .b61-packet .b61-acc__panel { display: block; visibility: visible; }
   .b61-packet .b61-acc__panel-body { opacity: 1; translate: none; }
   .b61-packet :is(h1, h2, h3, h4, [class*='__eyebrow']) { break-after: avoid; }

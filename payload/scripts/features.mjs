@@ -936,7 +936,14 @@ async function main() {
     check((seen.match(/href="#part-/g) ?? []).length >= 5 && /id="part-tuition"/.test(seen), '… and lists its chapters')
     const open = await api('GET', '/pages?where[slug][equals]=tuition-and-aid-packet&depth=0')
     check(open.status === 200 && open.json?.totalDocs === 0, "the public API doesn't list packets")
-    for (const id of [doc?.id, twin?.id]) if (id) await api('DELETE', `/pages/${id}`, { token: admin })
+
+    const info = (await api('POST', '/pages/from-template', { token: admin, body: { template: 'info-packet', school: harbor, title: `Info ${RUN}` } })).json
+    const infoDoc = (await api('GET', `/pages/${info?.id}?draft=true&depth=0`, { token: admin })).json
+    check(infoDoc?.isPacket === true && infoDoc.meta?.noindex === true && (infoDoc.sections ?? []).filter((s) => s.blockType === 'b61Timeline').length === 2, 'the Info packet template makes a hidden draft with its two timelines')
+    const infoSeen = visible((await page('/info-packet', 'schoolbox')).text)
+    check(infoSeen.includes('7:45') && infoSeen.includes('Age 18') && (infoSeen.match(/class="b61-tml__moment[ "]/g) ?? []).length === 11, 'the demo info packet shows a school day and the years to graduation')
+    check(!/class="b61-hdr"/.test(infoSeen) && /id="part-a-good-fit"/.test(infoSeen), '… as a packet, with its chapters')
+    for (const id of [doc?.id, twin?.id, infoDoc?.id]) if (id) await api('DELETE', `/pages/${id}`, { token: admin })
   }
 
   // ----- Tidy up --------------------------------------------------------------

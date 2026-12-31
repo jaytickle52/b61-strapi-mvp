@@ -624,7 +624,20 @@
 
 :where(.b61-cards, .b61-gallery, .b61-pillars, .b61-split, .b61-stats, .b61-tabs, .b61-acc)
   .breakdance-rich-text-styles ul {
+  list-style: disc;
   list-style-image: var(--b61-list-marker);
+}
+
+/* Payload: the site's base styles take the markers off every list, so a list
+   typed into a card showed as run-together lines. Put them back, with a little
+   air between items. */
+:where(.b61-cards, .b61-gallery, .b61-pillars, .b61-split, .b61-stats, .b61-tabs, .b61-acc)
+  .breakdance-rich-text-styles ol {
+  list-style: decimal;
+}
+:where(.b61-cards, .b61-gallery, .b61-pillars, .b61-split, .b61-stats, .b61-tabs, .b61-acc)
+  .breakdance-rich-text-styles :where(li + li) {
+  margin-top: 0.4em;
 }
 
 
