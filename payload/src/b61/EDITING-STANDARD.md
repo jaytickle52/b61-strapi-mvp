@@ -551,3 +551,12 @@ A packet is a page made to replace a designed PDF. It uses the same sections as 
 - **Tuition Table** takes plain dollar amounts and works out the rest: monthly payments, brother and
   sister savings and the family estimate. The highest tuition is paid in full and the savings come
   off the others. **0** in Other costs shows as "Included". An empty price shows as **[Amount]**.
+
+## 26. The Timeline (Dec 2026)
+
+- **Timeline**: moments in order, each with a time, an age or a year, a title, a sentence or two and a
+  photo if there is one. **Look: List** gives each moment a row (a school day). **Look: Photos** sets
+  the marker large on each photo, in two staggered columns on a wide screen (a child's years at the
+  school); an odd one out closes the story full width. A moment with no photo shows its marker on the
+  school color.
+- In a packet, a four-across Card Grid with photos shows two across on a phone.

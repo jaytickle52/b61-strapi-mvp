@@ -939,6 +939,22 @@ async function main() {
     for (const id of [doc?.id, twin?.id]) if (id) await api('DELETE', `/pages/${id}`, { token: admin })
   }
 
+  // ----- Timeline ------------------------------------------------------------
+  console.log('\nTimeline')
+  {
+    const slug = `timeline-${RUN}`
+    const moments = [{ marker: '8:15', title: 'Chapel', text: 'Older students lead.' }, { marker: '10:15', title: 'Recess' }]
+    const made = await api('POST', '/pages', { token: admin, body: { school: harbor, title: `Timeline ${RUN}`, slug, _status: 'published', sections: [
+      { blockType: 'b61Timeline', heading: [{ text: 'A normal day' }], look: 'list', moments },
+      { blockType: 'b61Timeline', heading: [{ text: 'The years' }], look: 'photos', moments: [{ marker: 'Age 5', title: 'A hand to hold' }] },
+    ] } })
+    const seen = visible((await page(`/${slug}`, 'harbor-oaks')).text)
+    check(made.status === 201 && (seen.match(/class="b61-tml__moment[ "]/g) ?? []).length === 3 && seen.includes('8:15') && seen.includes('Older students lead.'), 'a Timeline shows each moment with its time, title and text')
+    check(/<ol class="b61-tml__list b61-tml__list--list"/.test(seen) && /<ol class="b61-tml__list b61-tml__list--photos"/.test(seen), '… in both looks, as an ordered list')
+    const id = made.json?.doc?.id
+    if (id) await api('DELETE', `/pages/${id}`, { token: admin })
+  }
+
   // ----- Tidy up --------------------------------------------------------------
   const mine = await api('GET', `/announcements?where[title][like]=${RUN}&limit=50&depth=0&draft=true`, { token: admin })
   for (const a of mine.json?.docs ?? []) await api('DELETE', `/announcements/${a.id}`, { token: admin })

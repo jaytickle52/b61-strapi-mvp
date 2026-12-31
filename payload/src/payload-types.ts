@@ -902,6 +902,91 @@ export interface Page {
               [k: string]: unknown;
             } | null;
             headingLevel?: ('auto' | 'h2' | 'h3' | 'h4') | null;
+            moments?:
+              | {
+                  marker: string;
+                  title: string;
+                  text?: string | null;
+                  /**
+                   * To set the focal point, click the pencil on the photo, then Edit image.
+                   */
+                  image?: (number | null) | Media;
+                  id?: string | null;
+                }[]
+              | null;
+            buttons?:
+              | {
+                  label: string;
+                  variant: 'primary' | 'secondary' | 'light' | 'link';
+                  action?: ('link' | 'video') | null;
+                  link?: {
+                    type?: ('page' | 'document' | 'url') | null;
+                    page?: (number | null) | Page;
+                    document?: (number | null) | Document;
+                    url?: string | null;
+                  };
+                  /**
+                   * A YouTube or Vimeo link, or upload a video. The player loads only when someone presses play.
+                   */
+                  video?: string | null;
+                  fullWidth?: boolean | null;
+                  id?: string | null;
+                }[]
+              | null;
+            look?: ('list' | 'photos') | null;
+            padTop?: ('normal' | 'tight' | 'none') | null;
+            padBottom?: ('normal' | 'tight' | 'none') | null;
+            surface?: ('none' | 'soft' | 'dark' | 'accent') | null;
+            eyebrowRule?: ('site' | 'none' | 'leading' | 'trailing' | 'both') | null;
+            entrance?: ('on' | 'off') | null;
+            /**
+             * Lets a button or menu link jump here: link to #pricing on this page, or /page-address#pricing from another.
+             */
+            anchor?: string | null;
+            /**
+             * Banner 61 only. Style it in School settings > Look > Custom CSS.
+             */
+            cssClass?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'b61Timeline';
+          }
+        | {
+            eyebrow?: string | null;
+            /**
+             * Select words and press Emphasize to set them apart. Shift+Enter starts a new line on wider screens.
+             */
+            heading?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            intro?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            headingLevel?: ('auto' | 'h2' | 'h3' | 'h4') | null;
             grades?:
               | {
                   name: string;
@@ -7305,6 +7390,51 @@ export interface PagesSelect<T extends boolean = true> {
               anchor?: T;
               bandWidth?: T;
               pullUp?: T;
+              cssClass?: T;
+              id?: T;
+              blockName?: T;
+            };
+        b61Timeline?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              intro?: T;
+              headingLevel?: T;
+              moments?:
+                | T
+                | {
+                    marker?: T;
+                    title?: T;
+                    text?: T;
+                    image?: T;
+                    id?: T;
+                  };
+              buttons?:
+                | T
+                | {
+                    label?: T;
+                    variant?: T;
+                    action?: T;
+                    link?:
+                      | T
+                      | {
+                          type?: T;
+                          page?: T;
+                          document?: T;
+                          url?: T;
+                        };
+                    video?: T;
+                    fullWidth?: T;
+                    id?: T;
+                  };
+              look?: T;
+              padTop?: T;
+              padBottom?: T;
+              surface?: T;
+              eyebrowRule?: T;
+              entrance?: T;
+              anchor?: T;
               cssClass?: T;
               id?: T;
               blockName?: T;
