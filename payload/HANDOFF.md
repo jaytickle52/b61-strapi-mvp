@@ -327,6 +327,18 @@ Plan: Claude Doc "Schoolbox setup in Base Camp: build plan". Code in `src/setup/
   returns a fresh preview link. Off until `PAYLOAD_BASE_CAMP_KEY` (32+ characters) is set here and, with the same
   value, in Base Camp's Convex settings. It refuses Live schools, schools with no stage and a school whose name
   isn't one Base Camp sent. Pressing again only makes a new link, unless their invite ran out unused.
+- **Review mode (31 Dec 2026, `src/review/`, checks in `scripts/review.mjs`):** while a school is in Review, its
+  own people get a short editor. The first screen lists their pages with a "looks good" tick, the next page to open
+  and the finish date; the menu is Your review, Photos and Staff; each page has "Back to your review" and "This page
+  looks good", and opens with the live preview beside the form. Going Live brings the full editor back. Banner 61
+  always has the full editor, and `/admin?view=school` shows Banner 61 the school's screen.
+  - Ticks, the date and the Your site link are in `schools.review` (Banner 61 only), not on the pages, so a tick
+    makes no page version. Schools change only their ticks, through `POST /api/schools/review/check`. A tick stays
+    when the page is edited later.
+  - Nobody at a school in Review can publish (`draftWriters`, `guardPublishing`): the site goes live all at once at
+    launch. The menu is only tidied; the rest is still reachable by address, under the usual rules.
+  - The date and link come with Share drafts (`editBy`, `portalUrl`). Without them the screen leaves the date out and
+    points to the link the school was sent. A date that has passed isn't shown.
 
 ## Working rules with Jay
 

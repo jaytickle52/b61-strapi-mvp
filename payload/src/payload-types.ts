@@ -4807,6 +4807,15 @@ export interface School {
     | number
     | boolean
     | null;
+  review?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -10455,6 +10464,7 @@ export interface SchoolsSelect<T extends boolean = true> {
   sharedId?: T;
   setupStage?: T;
   setupSpots?: T;
+  review?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -83,6 +83,8 @@ export const Pages: CollectionConfig = {
   versions: drafts,
   indexes: [{ fields: ['school', 'slug'], unique: true }],
   fields: [
+    // For a school in Review: back, "This page looks good" and how to edit (src/review).
+    { name: 'reviewBar', type: 'ui', admin: { disableListColumn: true, components: { Field: '@/review/PageBar#PageBar' } } },
     { name: 'title', type: 'text', required: true },
     slugField({ disableUnique: true }),
     // Which Element library version built this page (demo only; see b61/library.ts).
